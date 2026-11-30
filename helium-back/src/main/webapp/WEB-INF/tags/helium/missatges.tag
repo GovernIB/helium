@@ -1,7 +1,12 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn"%>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags"%>
-<c:forEach var="attributeName" items="${pageContext.request.attributeNames}">
+<%
+	request.setAttribute(
+		"missatgesAttributeNames",
+		java.util.Collections.list(request.getAttributeNames()));
+%>
+<c:forEach var="attributeName" items="${missatgesAttributeNames}">
 	<c:if test="${not fn:contains(attributeName, '.') && fn:contains(attributeName, 'ommand')}">
 		<spring:hasBindErrors name="${attributeName}">
 			<c:if test="${not empty errors.globalErrors}">

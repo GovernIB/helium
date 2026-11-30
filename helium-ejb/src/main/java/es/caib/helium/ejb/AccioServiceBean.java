@@ -83,7 +83,7 @@ public class AccioServiceBean extends AbstractServiceEjb<AccioService> implement
 			PaginacioParamsDto paginacioParams) throws NoTrobatException {
 		return delegateService.findPerDatatable(
 				expedientTipusId,
-				expedientTipusId,
+				definicioProcesId,
 				filtre,
 				paginacioParams);
 	}

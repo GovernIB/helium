@@ -316,6 +316,19 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	}
 
 	@Override
+	public List<WProcessInstance> findProcessInstancesWithProcessDefinitionId(String processDefinitionId) {
+		List<ProcessInstance> instancies = processEngine
+			.getRuntimeService()
+			.createProcessInstanceQuery()
+			.processDefinitionId(processDefinitionId)
+			.list();
+
+		return instancies.stream()
+			.map(FlowableEngineImpl::toWProcessInstance)
+			.collect(Collectors.toList());
+	}
+
+	@Override
 	public List<WProcessInstance> getProcessInstanceTree(String rootProcessInstanceId) {
 		List<WProcessInstance> wPis = new ArrayList<>();
 		WProcessInstance processInstance = getProcessInstance(rootProcessInstanceId);

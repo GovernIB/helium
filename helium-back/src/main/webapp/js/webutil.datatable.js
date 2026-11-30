@@ -1108,6 +1108,8 @@
 		var pluginName = 'webutilDatatable';
         return this.each(function() {
             if (undefined == $(this).data(pluginName)) {
+            	if (options && typeof options !== 'object')
+            		return;
                 var plugin = new $.webutilDatatable(this, options);
                 $(this).data(pluginName, plugin);
             } else if (options && typeof options !== 'object') {
