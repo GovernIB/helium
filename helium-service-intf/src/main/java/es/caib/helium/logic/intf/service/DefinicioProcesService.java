@@ -75,6 +75,9 @@ public interface DefinicioProcesService {
 	 * @param incloureGlobals
 	 * 			  Especifica si incloure les definicions de procés amb expedientTipus null en cas d'especificar
 	 * 				un expedientTipusId.
+	 * @param nomesGlobalsUtilitzades
+	 *            Amb un expedientTipusId i incloureGlobals, inclou només les globals que criden (directament o a través
+	 *            d'altres subprocessos) les darreres versions de les definicions de procés del tipus d'expedient.
 	 * @param filtre
 	 *            Text per a filtrar els resultats.
 	 * @param string
@@ -86,6 +89,7 @@ public interface DefinicioProcesService {
 			Long entornId,
 			Long expedientTipusId,
 			boolean incloureGlobals,
+			boolean nomesGlobalsUtilitzades,
 			String filtre,
 			PaginacioParamsDto paginacioParams);
 

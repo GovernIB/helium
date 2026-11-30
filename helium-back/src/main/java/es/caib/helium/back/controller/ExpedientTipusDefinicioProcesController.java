@@ -68,7 +68,7 @@ public class ExpedientTipusDefinicioProcesController extends BaseExpedientTipusC
 	DatatablesResponse datatable(
 			HttpServletRequest request,
 			@PathVariable Long expedientTipusId,
-			@RequestParam(required = false)
+			@RequestParam(required = false, defaultValue = "false") boolean totesGlobals,
 			Model model) {
 		EntornDto entornActual = SessionHelper.getSessionManager(request).getEntornActual();
 		PaginacioParamsDto paginacioParams = DatatablesHelper.getPaginacioDtoFromRequest(request);
@@ -79,6 +79,8 @@ public class ExpedientTipusDefinicioProcesController extends BaseExpedientTipusC
 						entornActual.getId(),
 						expedientTipusId,
 						true,
+						// Per defecte, només les globals que criden les definicions del tipus
+						!totesGlobals,
 						paginacioParams.getFiltre(),
 						paginacioParams));
 	}

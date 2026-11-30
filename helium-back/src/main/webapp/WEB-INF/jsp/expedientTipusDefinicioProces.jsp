@@ -93,14 +93,17 @@
 		</table>
 		<script id="rowhrefTemplate" type="text/x-jsrender">../definicioProces/{{:bpmKey}}/{{:id}}</script>
 		<script id="tableExpedientTipusDefinicioProcesButtonsTemplate" type="text/x-jsrender">
+			<div class="botons-titol text-right">
+				<button type="button" id="botoGlobalsNoUtilitzades" class="btn btn-default" aria-pressed="false"
+						title="<spring:message code="expedient.tipus.definicioProces.llistat.globals.totes.info"/>">
+					<span class="fa fa-globe"></span>&nbsp;<spring:message code="expedient.tipus.definicioProces.llistat.globals.totes"/></button>
 			{{if ${potDissenyarExpedientTipusAdmin} }}
-				<div class="botons-titol text-right">
 					<a class="btn btn-default" href="../definicioProces/desplegar?expedientTipusId=${expedientTipus.id}" data-toggle="modal">
 						<span class="fa fa-download"></span>&nbsp;<spring:message code="comu.filtre.desplegar"/></a>
 					<a class="btn btn-primary" href="<c:url value="/expedientTipus/${expedientTipus.id}/definicionsProces/new" />">
 						<span class="fa fa-object-group"></span>&nbsp;<spring:message code="definicio.proces.pipelles.pipella.editor"/></a>
-				</div>
 			{{/if}}
+			</div>
 		</script>
 	</c:when>
 	<c:otherwise>
@@ -123,6 +126,14 @@ $(document).ready(function() {
 	// Afegeix la funció javascript pel template de la columna inicial
 	var templateHelpers = {inicial: inicialFunction};
 	$.views.helpers(templateHelpers);
+
+	// Botó per mostrar també les definicions globals que no crida cap definició del tipus d'expedient
+	$(document).off('click.globalsNoUtilitzades').on('click.globalsNoUtilitzades', '#botoGlobalsNoUtilitzades', function() {
+		var $boto = $(this);
+		var totes = !$boto.hasClass('active');
+		$boto.toggleClass('active', totes).attr('aria-pressed', totes);
+		$('#expedientTipusDefinicioProces').webutilDatatable('refresh', {totesGlobals: totes});
+	});
 
 	// Events quan la taula es pinta
 	$('#expedientTipusDefinicioProces').on('draw.dt', function() {

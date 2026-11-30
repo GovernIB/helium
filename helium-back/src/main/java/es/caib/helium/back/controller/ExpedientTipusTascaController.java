@@ -155,6 +155,7 @@ public class ExpedientTipusTascaController extends BaseTascaDissenyController {
 							entornActual.getId(),
 							expedientTipusId,
 							false,
+							false,
 							null,
 							paginacioParams).getContingut();
 			// Construeix les possibles opcions per la selecció de la definició de procés

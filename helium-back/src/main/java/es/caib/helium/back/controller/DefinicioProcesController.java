@@ -107,6 +107,7 @@ public class DefinicioProcesController extends BaseDefinicioProcesController {
 						entornActual.getId(),
 						null, // expedientTipusId
 						true, // incloure globals
+						false, // totes les globals
 						paginacioParams.getFiltre(),
 						paginacioParams));
 	}

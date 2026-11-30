@@ -4,7 +4,9 @@
 package es.caib.helium.logic.service;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -178,6 +180,50 @@ public class DefinicioProcesServiceImpl implements DefinicioProcesService {
 	}
 
 	/**
+	 * Claus (bpmKey) dels processos que criden (activitats de crida), directament o a través d'altres subprocessos,
+	 * les darreres versions de les definicions de procés del tipus d'expedient i, si n'hereta, del tipus pare.
+	 */
+	private Set<String> getClausProcessosCridats(Long entornId, ExpedientTipus expedientTipus, boolean ambHerencia) {
+		List<DefinicioProces> definicions = new ArrayList<DefinicioProces>(
+				definicioProcesRepository.findListDarreraVersioByAll(entornId, false, expedientTipus.getId(), false));
+		if (ambHerencia) {
+			definicions.addAll(definicioProcesRepository.findListDarreraVersioByAll(
+					entornId,
+					false,
+					expedientTipus.getExpedientTipusPare().getId(),
+					false));
+		}
+		Set<String> claus = new HashSet<String>();
+		Set<String> visitades = new HashSet<String>();
+		Deque<String> pendents = new ArrayDeque<String>();
+		for (DefinicioProces definicio : definicions) {
+			if (definicio.getBpmId() != null) {
+				pendents.add(definicio.getBpmId());
+			}
+		}
+		while (!pendents.isEmpty()) {
+			String bpmId = pendents.poll();
+			if (!visitades.add(bpmId)) {
+				continue;
+			}
+			List<WProcessDefinition> cridats;
+			try {
+				cridats = workflowEngineApi.getSubProcessDefinitions(bpmId);
+			} catch (Exception ex) {
+				logger.warn("No s'han pogut consultar els subprocessos de la definició de procés " + bpmId, ex);
+				continue;
+			}
+			for (WProcessDefinition cridat : cridats) {
+				if (cridat != null) {
+					claus.add(cridat.getKey());
+					pendents.add(cridat.getId());
+				}
+			}
+		}
+		return claus;
+	}
+
+	/**
 	 * {@inheritDoc}
 	 */
 	@Override
@@ -230,6 +276,7 @@ public class DefinicioProcesServiceImpl implements DefinicioProcesService {
 			Long entornId,
 			Long expedientTipusId,
 			boolean incloureGlobals,
+			boolean nomesGlobalsUtilitzades,
 			String filtre,
 			PaginacioParamsDto paginacioParams) {
 		logger.debug(
@@ -242,6 +289,14 @@ public class DefinicioProcesServiceImpl implements DefinicioProcesService {
 		// Determina si hi ha herència
 		boolean ambHerencia = HerenciaHelper.ambHerencia(expedientTipus);
 
+		// Globals: totes, o només les que criden les definicions del tipus d'expedient. La consulta no admet una llista buida.
+		boolean totesGlobals = expedientTipus == null || !nomesGlobalsUtilitzades;
+		Set<String> clausGlobals = totesGlobals || !incloureGlobals
+				? new HashSet<String>()
+				: getClausProcessosCridats(entornId, expedientTipus, ambHerencia);
+		if (clausGlobals.isEmpty()) {
+			clausGlobals.add("");
+		}
 		Page<DefinicioProces> page = definicioProcesRepository.findByFiltrePaginat(
 				entornId,
 				expedientTipusId == null,
@@ -250,6 +305,8 @@ public class DefinicioProcesServiceImpl implements DefinicioProcesService {
 				filtre == null || "".equals(filtre),
 				filtre != null? filtre : "",
 				ambHerencia,
+				totesGlobals,
+				clausGlobals,
 				paginacioHelper.toSpringDataPageable(
 						paginacioParams));
 

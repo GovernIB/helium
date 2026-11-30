@@ -12,6 +12,7 @@ import {
 } from 'bpmn-js-properties-panel';
 import FlowablePropertiesProviderModule from './flowable/FlowablePropertiesProviderModule';
 import TraduccionsModule from './helium/traduccions';
+import ElementsNoSuportatsModule from './helium/ElementsNoSuportats';
 import {establirHandlers, fetchHandlers, getHandlersSync} from './flowable/handlers';
 import {demanarRepintat, enviarIde, esModeIde, registrarIde} from './ide';
 
@@ -182,6 +183,7 @@ const App = () => {
                 BpmnPropertiesProviderModule,
                 FlowablePropertiesProviderModule,
                 TraduccionsModule,
+                ElementsNoSuportatsModule,
                 //CamundaPlatformPropertiesProviderModule
             ],
             moddleExtensions: {

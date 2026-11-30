@@ -308,3 +308,9 @@ html[data-tema="fosc"] .helium-tooltip {
 	color: var(--ide-text);
 	border: 1px solid var(--fosc-vora);
 }
+
+/* Ajuda de l'àmbit de les dades (activitat de crida i subprocés) */
+.helium-ajuda { margin: 0 12px 8px; }
+.helium-ajuda p { margin: 0 0 6px; }
+.helium-ajuda ul { margin: 0; padding-left: 18px; }
+.helium-ajuda li { margin-bottom: 4px; }

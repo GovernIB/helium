@@ -22,6 +22,7 @@ export type TextFieldConfig = {
 export type CheckboxConfig = {
     property: string;
     label: string;
+    description?: string;
     defaultValue?: boolean;
 };
 
@@ -73,6 +74,7 @@ export function createEntryFactories(prefix: string): EntryFactories {
                 element,
                 id,
                 label: translate(config.label),
+                description: config.description,
                 getValue: () => {
                     const value = element.businessObject.get(prop);
                     return value ?? config.defaultValue ?? false;

@@ -3,6 +3,7 @@
  */
 package es.caib.helium.persistence.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -224,6 +225,10 @@ public interface DefinicioProcesRepository extends JpaRepository<DefinicioProces
 	 * @param esNullFiltre
 	 * @param filtre
 	 * @param ambHerencia
+	 * @param totesGlobals
+	 *            Amb incloureGlobals, indica si s'inclouen totes les globals o només les de clausGlobals.
+	 * @param clausGlobals
+	 *            Claus (bpmKey) de les globals que s'inclouen quan totesGlobals és fals. No pot ser buida.
 	 * @param pageable
 	 * @return
 	 */
@@ -235,7 +240,8 @@ public interface DefinicioProcesRepository extends JpaRepository<DefinicioProces
 						// Heretats
 			"			or (:ambHerencia = true " +
 			"					and dp.expedientTipus.id = (select etp.expedientTipusPare.id from ExpedientTipus etp where etp.id = :expedientTipusId) ) " +
-			"			or (:incloureGlobals = true and dp.expedientTipus is null)) " +
+			"			or (:incloureGlobals = true and dp.expedientTipus is null " +
+			"					and (:totesGlobals = true or dp.bpmKey in (:clausGlobals)))) " +
 			"	and (:ambHerencia = false " +
 			"		or dp.id not in ( " +
 						// Llistat de sobreescrits
@@ -270,6 +276,8 @@ public interface DefinicioProcesRepository extends JpaRepository<DefinicioProces
 			@Param("esNullFiltre") boolean esNullFiltre,
 			@Param("filtre") String filtre,
 			@Param("ambHerencia") boolean ambHerencia,
+			@Param("totesGlobals") boolean totesGlobals,
+			@Param("clausGlobals") Collection<String> clausGlobals,
 			Pageable pageable);
 
 	/** Consulta de les claus bpmKeys de les definicions de procés per entorn

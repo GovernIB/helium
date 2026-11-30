@@ -68,9 +68,10 @@ public class DefinicioProcesServiceBean extends AbstractServiceEjb<DefinicioProc
 			Long entornId,
 			Long expedientTipusId,
 			boolean incloureGlobals,
+			boolean nomesGlobalsUtilitzades,
 			String filtre,
 			PaginacioParamsDto paginacioParams) {
-		return delegateService.findPerDatatable(entornId, expedientTipusId, incloureGlobals, filtre, paginacioParams);
+		return delegateService.findPerDatatable(entornId, expedientTipusId, incloureGlobals, nomesGlobalsUtilitzades, filtre, paginacioParams);
 	}
 
 	@Override

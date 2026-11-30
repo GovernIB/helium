@@ -17,6 +17,7 @@ import { createJavaPropertiesGroup, esTipusHandler, getTypeValue } from './JavaP
 import { createHeliumParametresGroup } from '../helium/HeliumHandlerPropertiesGroup';
 import { createJavaFieldsPropertiesGroup } from './JavaFieldsPropertiesGroup';
 import { createDadesSubprocesGroup } from '../helium/DadesSubprocesGroup';
+import { createAjudaAmbitGroup } from '../helium/AjudaAmbitGroup';
 
 const LOW_PRIORITY = 50;
 
@@ -85,8 +86,12 @@ FlowablePropertiesProvider.prototype.getGroups = function (
         }
         if (is(element, 'bpmn:CallActivity')) {
             groups.push(createCallActivityPropertiesGroup());
+            groups.push(createAjudaAmbitGroup());
             groups.push(createDadesSubprocesGroup('entrada'));
             groups.push(createDadesSubprocesGroup('sortida'));
+        }
+        if (is(element, 'bpmn:SubProcess')) {
+            groups.push(createAjudaAmbitGroup());
         }
         if (is(element, 'bpmn:Activity')) {
             groups.push(createAsyncPropertiesGroup(element));
@@ -387,6 +392,8 @@ const BusinessKey = createTextField({
 const InheritVariables = createCheckbox({
     property: 'inheritVariables',
     label: 'Heretar les variables',
+    description: "Copia les variables del motor (Flowable) al subprocés. No copia les dades de l'expedient: per a "
+        + "això, usa les dades d'entrada.",
     defaultValue: false,
 });
 

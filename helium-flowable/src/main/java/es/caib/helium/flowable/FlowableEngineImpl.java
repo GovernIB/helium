@@ -185,13 +185,19 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 		for (FlowElement element : elements) {
 		    if (element instanceof CallActivity) {
 		        CallActivity call = (CallActivity) element;
+		        if (call.getCalledElement() == null || call.getCalledElement().isBlank()) {
+		        	continue;
+		        }
 		        ProcessDefinition pd = processEngine
 		        						.getRepositoryService()
 						        	        .createProcessDefinitionQuery()
 						        	        .processDefinitionKey(call.getCalledElement())
 						        	        .latestVersion()
 						        	        .singleResult();
-		        subprocessos.add(toWProcessDefinition(pd));
+		        // Procés cridat no desplegat (o calledElement amb una expressió): no es pot resoldre
+		        if (pd != null) {
+		        	subprocessos.add(toWProcessDefinition(pd));
+		        }
 		    } else if (element instanceof SubProcess) {
 		    	cercarSubprocessos(((SubProcess) element).getFlowElements(), subprocessos);
             }
