@@ -12,9 +12,12 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -100,6 +103,7 @@ import net.conselldemallorca.helium.core.model.hibernate.ExecucioMassivaExpedien
 import net.conselldemallorca.helium.core.security.ExtendedPermission;
 import net.conselldemallorca.helium.core.model.hibernate.Expedient;
 import net.conselldemallorca.helium.core.model.hibernate.ExpedientTipus;
+import net.conselldemallorca.helium.core.model.hibernate.ExpedientTipusUnitatOrganitzativa;
 import net.conselldemallorca.helium.core.model.hibernate.Persona;
 import net.conselldemallorca.helium.core.model.hibernate.Termini;
 import net.conselldemallorca.helium.core.util.CsvHelper;
@@ -145,6 +149,7 @@ import net.conselldemallorca.helium.v3.core.repository.ExecucioMassivaExpedientR
 import net.conselldemallorca.helium.v3.core.repository.ExecucioMassivaRepository;
 import net.conselldemallorca.helium.v3.core.repository.ExpedientRepository;
 import net.conselldemallorca.helium.v3.core.repository.ExpedientTipusRepository;
+import net.conselldemallorca.helium.v3.core.repository.ExpedientTipusUnitatOrganitzativaRepository;
 import net.conselldemallorca.helium.v3.core.repository.PersonaRepository;
 
 /**
@@ -182,6 +187,8 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 	private AccioRepository accioRepository;
 	@Resource
 	private AnotacioRepository anotacioRepository;
+	@Resource
+	private ExpedientTipusUnitatOrganitzativaRepository expedientTipusUnitatOrganitzativaRepository;
 	@Resource
 	private ExpedientHelper expedientHelper;
 	@Resource
@@ -2409,6 +2416,34 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 					},
 					auth);
 			
+			//Afegim els expedientTipus amb procediment comú permesos depenent de permisos amb UOs
+			List<ExpedientTipusUnitatOrganitzativa> expTipUnitOrgList = expedientTipusUnitatOrganitzativaRepository
+																			.findByExpedientTipusId(expedientTipus.getId());
+			if(expTipUnitOrgList!=null && !expTipUnitOrgList.isEmpty()) {
+				permisosHelper.filterGrantedAny(
+						expTipUnitOrgList,
+						new ObjectIdentifierExtractor<ExpedientTipusUnitatOrganitzativa>() {
+							@Override
+							public Long getObjectIdentifier(ExpedientTipusUnitatOrganitzativa expedientTipusUnitatOrganitzativa) {
+								return expedientTipusUnitatOrganitzativa.getId();
+							}
+						},
+						ExpedientTipusUnitatOrganitzativa.class,
+						new Permission[] {
+							BasePermission.ADMINISTRATION,
+							ExtendedPermission.DEFPROC_UPDATE
+						},
+						auth);
+				List<ExpedientTipus> expedientTipusIdsPermesosProcedimetComu = expedientTipusHelper.expedientsTipusComunsPermesos(expTipUnitOrgList);
+				//Convinem les llistes sense que hi hagi duplicats
+				if(expedientTipusIdsPermesosProcedimetComu!=null && !expedientTipusIdsPermesosProcedimetComu.isEmpty()) {
+					Set<ExpedientTipus> set = new LinkedHashSet<ExpedientTipus>(expedientTipusPermes);
+					set.addAll(expedientTipusIdsPermesosProcedimetComu);
+					expedientTipusPermes=new ArrayList<ExpedientTipus>(set);
+					Collections.sort(expedientTipusPermes, new ComparadorExpedientTipusCodi());
+				}
+			}
+			
 			if(expedientTipusPermes.isEmpty()) {
 				estat = ExecucioMassivaEstat.ESTAT_ERROR;
 				String errMsg = "L'usuari " + ome.getExecucioMassiva().getUsuari() + " no te permisos sobre el tipus d'expedient " + expedientTipus.getCodi() + " (" + expedientTipus.getId() + ") ";
@@ -2702,5 +2737,12 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 					parametresMonitor);	
 		}
 	}
+	
+	public class ComparadorExpedientTipusCodi implements Comparator<ExpedientTipus> {
+		public int compare(ExpedientTipus e1, ExpedientTipus e2) {
+			return e1.getCodi().compareToIgnoreCase(e2.getCodi());
+		}
+	}
+	
 	private static final Log logger = LogFactory.getLog(ExecucioMassivaService.class);
 }
