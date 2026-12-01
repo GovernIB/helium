@@ -32,13 +32,12 @@
 		margin: 0 0 0 0;
 		padding: .2em .5em;
 	}
-	#definicioProces-info-accio {
-		margin-top: 1em;
-	}
 </style>
 
 <c:choose>
 	<c:when test="${not empty definicioProces}">
+		<div class="row">
+		<div class="${potDissenyarDefinicioProcesAdmin ? 'col-md-9' : 'col-md-12'}">
 		<form class="well">
 			<div id="definicioProces-info" class="row">
 				<div class="col-md-12">
@@ -73,19 +72,25 @@
 							</dd>
 						</c:if>
 					</dl>
-					<!-- Menú d'accions -->
-					<c:if test="${potDissenyarDefinicioProcesAdmin}">
-						<div id="expedientTipus-info-accio" class="dropdown">
-							<a class="btn btn-primary dropdown-toggle" data-toggle="dropdown" href="<c:url value="/expedientTipus/${expedientTipus.id}}/imatgeProces"/>"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.eines"/>&nbsp;<span class="caret"></span></a>
-							<ul class="dropdown-menu">
-								<li><a data-toggle="modal" href="<c:url value="/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/update"/>"><span class="fa fa-pencil"></span>&nbsp;<spring:message code="definicio.proces.accio.modificar"/></a></li>
-								<li><a id="accioEsborrar" href='<c:url value="/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/delete"/>' data-rdt-link-ajax="true" data-confirm="<spring:message code="definicio.proces.pipelles.confirmacio.esborrar"/>"><span class="fa fa-trash-o"></span>&nbsp;<spring:message code="comu.boto.esborrar"/></a></li>
-							</ul>
-						</div>
-					</c:if>
 				</div>
 			</div>
 		</form>
+		</div>
+		<c:if test="${potDissenyarDefinicioProcesAdmin}">
+			<div class="col-md-3">
+				<div id="definicioProces-info-accio" class="panel panel-default info-eines">
+					<div class="panel-heading"><strong><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.eines"/></strong></div>
+					<div class="panel-body">
+						<a class="btn btn-default btn-block" data-toggle="modal" href="<c:url value="/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/update"/>"><span class="fa fa-pencil"></span>&nbsp;<spring:message code="definicio.proces.accio.modificar"/></a>
+						<a class="btn btn-default btn-block" data-toggle="modal" href="<c:url value="/definicioProces/${definicioProces.bpmKey}/exportar?definicioProcesId=${definicioProces.id}"/>"><span class="fa fa-sign-out"></span>&nbsp;<spring:message code="comu.filtre.exportar"/></a>
+						<a class="btn btn-default btn-block" data-toggle="modal" href="<c:url value="/definicioProces/importar?definicioProcesId=${definicioProces.id}"/>"><span class="fa fa-sign-in"></span>&nbsp;<spring:message code="comu.importar"/></a>
+						<div class="eines-separador"></div>
+						<a class="btn btn-danger btn-block" href="<c:url value="/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/delete"/>" data-confirm="<spring:message code="definicio.proces.pipelles.confirmacio.esborrar"/>"><span class="fa fa-trash-o"></span>&nbsp;<spring:message code="comu.boto.esborrar"/></a>
+					</div>
+				</div>
+			</div>
+		</c:if>
+		</div>
 	</c:when>
 	<c:otherwise>
 		<div class="well well-small"><spring:message code='definicio.proces.detall.cap'/></div>

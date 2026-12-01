@@ -37,12 +37,11 @@
 		margin: 0 0 0 0;
 		padding: .2em .5em;
 	}
-	#expedientTipus-info-accio {
-		margin-top: 1em;
-	}
 </style>
 <c:choose>
 	<c:when test="${not empty expedientTipus}">
+		<div class="row">
+		<div class="${potDissenyarExpedientTipusDelegat ? 'col-md-9' : 'col-md-12'}">
 		<form class="well">
 			<div id="expedientTipus-info" class="row">
 				<div class="col-md-12">
@@ -113,34 +112,36 @@
 						</c:if>
 
 					</dl>
-					<c:if test="${potDissenyarExpedientTipusDelegat}">
-						<div id="expedientTipus-info-accio" class="dropdown">
-							<a class="btn btn-primary dropdown-toggle" data-toggle="dropdown" href="<c:url value="/expedientTipus/${expedientTipus.id}}/imatgeProces"/>"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.eines"/>&nbsp;<span class="caret"></span></a>
-							<ul class="dropdown-menu">
-								<c:if test="${ potDissenyarExpedientTipusAdmin }">
-									<li><a data-toggle="modal" href="<c:url value="/expedientTipus/${expedientTipus.id}/update"/>"><span class="fa fa-pencil"></span>&nbsp;<spring:message code="expedient.tipus.info.accio.modificar"/></a></li>
-									<li><a data-toggle="modal" href="<c:url value="/expedientTipus/${expedientTipus.id}/exportar"/>"><span class="fa fa-sign-out"></span>&nbsp;<spring:message code="comu.filtre.exportar"/></a></li>
-									<li><a data-toggle="modal" href="<c:url value="/expedientTipus/importar?expedientTipusId=${expedientTipus.id}"/>"><span class="fa fa-sign-in"></span>&nbsp;<spring:message code="comu.importar"/></a></li>
-								</c:if>
-								<c:if test="${expedientTipus.tipus eq 'FLOW'}">
-									<c:if test="${ potDissenyarExpedientTipusDelegat}">
-										<li><a href="<c:url value="/expedientTipus/${expedientTipus.id}/propagarPlantilles"/>" title="<spring:message code="exptipus.info.propagar.plantilles.info"/>" ><span class="fa fa-cog"></span>&nbsp;<spring:message code="exptipus.info.propagar.plantilles"/></a></li>
-										<li><a href="<c:url value="/expedientTipus/${expedientTipus.id}/propagarConsultes"/>" title="<spring:message code="exptipus.info.propagar.consultes.info"/>" ><span class="fa fa-cog"></span>&nbsp;<spring:message code="exptipus.info.propagar.consultes"/></a></li>
-									</c:if>
-									<c:if test="${ potDissenyarExpedientTipusAdmin }">
-										<li><a data-toggle="modal" href="<c:url value="/expedientTipus/${expedientTipus.id}/propagarHandlers"/>" title="<spring:message code="expedient.info.propagar.handlers.info"/>" ><span class="fa fa-cog"></span>&nbsp;<spring:message code="expedient.info.propagar.handlers"/> ...</a></li>
-									</c:if>
-								</c:if>
-								<c:if test="${potDissenyarEntorn or potAdministrarEntorn}">
-									<li class="divider"></li>
-									<li><a href="<c:url value="/expedientTipus/${expedientTipus.id}/delete"/>" data-confirm="<spring:message code="expedient.tipus.llistat.confirmacio.esborrar"/>"><span class="fa fa-trash-o"></span>&nbsp;<spring:message code="expedient.llistat.accio.esborrar"/></a></li>
-								</c:if>
-							</ul>
-						</div>
-					</c:if>
 				</div>
 			</div>
 		</form>
+		</div>
+		<c:if test="${potDissenyarExpedientTipusDelegat}">
+			<div class="col-md-3">
+				<div id="expedientTipus-info-accio" class="panel panel-default info-eines">
+					<div class="panel-heading"><strong><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.eines"/></strong></div>
+					<div class="panel-body">
+						<c:if test="${ potDissenyarExpedientTipusAdmin }">
+							<a class="btn btn-default btn-block" data-toggle="modal" href="<c:url value="/expedientTipus/${expedientTipus.id}/update"/>"><span class="fa fa-pencil"></span>&nbsp;<spring:message code="expedient.tipus.info.accio.modificar"/></a>
+							<a class="btn btn-default btn-block" data-toggle="modal" href="<c:url value="/expedientTipus/${expedientTipus.id}/exportar"/>"><span class="fa fa-sign-out"></span>&nbsp;<spring:message code="comu.filtre.exportar"/></a>
+							<a class="btn btn-default btn-block" data-toggle="modal" href="<c:url value="/expedientTipus/importar?expedientTipusId=${expedientTipus.id}"/>"><span class="fa fa-sign-in"></span>&nbsp;<spring:message code="comu.importar"/></a>
+						</c:if>
+						<c:if test="${expedientTipus.tipus eq 'FLOW'}">
+							<a class="btn btn-default btn-block" href="<c:url value="/expedientTipus/${expedientTipus.id}/propagarPlantilles"/>" title="<spring:message code="exptipus.info.propagar.plantilles.info"/>"><span class="fa fa-files-o"></span>&nbsp;<spring:message code="exptipus.info.propagar.plantilles"/></a>
+							<a class="btn btn-default btn-block" href="<c:url value="/expedientTipus/${expedientTipus.id}/propagarConsultes"/>" title="<spring:message code="exptipus.info.propagar.consultes.info"/>"><span class="fa fa-search"></span>&nbsp;<spring:message code="exptipus.info.propagar.consultes"/></a>
+							<c:if test="${ potDissenyarExpedientTipusAdmin }">
+								<a class="btn btn-default btn-block" data-toggle="modal" href="<c:url value="/expedientTipus/${expedientTipus.id}/propagarHandlers"/>" title="<spring:message code="expedient.info.propagar.handlers.info"/>"><span class="fa fa-code"></span>&nbsp;<spring:message code="expedient.info.propagar.handlers"/>...</a>
+							</c:if>
+						</c:if>
+						<c:if test="${potDissenyarEntorn or potAdministrarEntorn}">
+							<div class="eines-separador"></div>
+							<a class="btn btn-danger btn-block" href="<c:url value="/expedientTipus/${expedientTipus.id}/delete"/>" data-confirm="<spring:message code="expedient.tipus.llistat.confirmacio.esborrar"/>"><span class="fa fa-trash-o"></span>&nbsp;<spring:message code="expedient.llistat.accio.esborrar"/></a>
+						</c:if>
+					</div>
+				</div>
+			</div>
+		</c:if>
+		</div>
 	</c:when>
 	<c:otherwise>
 		<div class="well well-small"><spring:message code='expedient.dada.expedient.cap'/></div>

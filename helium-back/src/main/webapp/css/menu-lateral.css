@@ -1,0 +1,121 @@
+/*
+ * Menú lateral plegable de les pantalles de disseny (tipus d'expedient i definició de procés), que substitueix les
+ * pestanyes. Estructura: .amb-menu-lateral > nav.menu-lateral (ul.nav-stacked amb li[id^=pipella-]) + .menu-lateral-contingut.
+ */
+.amb-menu-lateral {
+	display: flex;
+	align-items: flex-start;
+}
+.menu-lateral {
+	flex: 0 0 230px;
+	width: 230px;
+	margin-right: 15px;
+	position: sticky;
+	top: 10px;
+	max-height: calc(100vh - 20px);
+	overflow-y: auto;
+	overflow-x: hidden;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	background-color: #f8f8f8;
+	padding: 4px;
+	transition: flex-basis .15s, width .15s;
+}
+.menu-lateral.comprimit {
+	flex-basis: 48px;
+	width: 48px;
+}
+.menu-lateral-commutar {
+	display: block;
+	width: 100%;
+	text-align: right;
+	color: #777;
+	padding: 2px 8px 6px;
+	border: 0;
+	background: none;
+}
+.menu-lateral-commutar:hover {
+	color: #333;
+}
+.menu-lateral.comprimit .menu-lateral-commutar {
+	text-align: center;
+	padding: 2px 0 6px;
+}
+.menu-lateral .nav > li > a {
+	padding: 6px 9px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: #333;
+	border-radius: 3px;
+}
+.menu-lateral .nav > li > a:hover {
+	background-color: #e7e7e7;
+}
+.menu-lateral .nav > li.active > a,
+.menu-lateral .nav > li.active > a:hover,
+.menu-lateral .nav > li.active > a:focus {
+	background-color: #428bca;
+	color: #fff;
+}
+.menu-lateral .nav > li + li {
+	margin-top: 1px;
+}
+.menu-lateral .menu-icona {
+	width: 18px;
+	text-align: center;
+}
+.menu-lateral .menu-text {
+	margin-left: 8px;
+}
+.menu-lateral .menu-grup {
+	font-size: 11px;
+	text-transform: uppercase;
+	color: #999;
+	padding: 10px 9px 3px;
+	white-space: nowrap;
+	overflow: hidden;
+}
+.menu-lateral .menu-separador {
+	border-top: 1px solid #ddd;
+	margin: 6px 4px;
+}
+.menu-lateral.comprimit .menu-text {
+	display: none;
+}
+.menu-lateral.comprimit .nav > li > a {
+	text-align: center;
+	padding: 6px 0;
+}
+.menu-lateral.comprimit .menu-grup {
+	height: 0;
+	padding: 0;
+	margin: 6px 4px;
+	border-top: 1px solid #ddd;
+	font-size: 0;
+}
+.menu-lateral-contingut {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.menu-lateral-contingut .contingut-carregant {
+	margin-top: 4em;
+	text-align: center;
+}
+
+/* Plafó d'eines de la pestanya d'informació: tots els botons amb la mateixa mida */
+.info-eines .panel-body .btn {
+	text-align: left;
+	white-space: normal;
+}
+.info-eines .panel-body .btn + .btn {
+	margin-top: 6px;
+}
+.info-eines .panel-body .btn .fa {
+	width: 1.3em;
+	text-align: center;
+}
+.info-eines .eines-separador {
+	border-top: 1px solid #e5e5e5;
+	margin: 10px 0;
+}

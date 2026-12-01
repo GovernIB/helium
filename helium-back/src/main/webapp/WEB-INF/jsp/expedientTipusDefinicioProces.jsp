@@ -74,7 +74,7 @@
 						<div class="dropdown">
 							<button class="btn btn-primary" data-toggle="dropdown"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.accions"/>&nbsp;<span class="caret"></span></button>
 							<ul class="dropdown-menu">
-								<li><a href="../definicioProces/{{:bpmKey}}/{{:id}}" class="consultar-expedient"><span class="fa fa-folder-open"></span>&nbsp;<spring:message code="expedient.tipus.definicioProces.llistat.definicioProces.dissenyar"/></a></li>
+								<li><a href="../definicioProces/{{:bpmKey}}/{{:id}}?origen=expedientTipus" class="consultar-expedient"><span class="fa fa-folder-open"></span>&nbsp;<spring:message code="expedient.tipus.definicioProces.llistat.definicioProces.dissenyar"/></a></li>
 								{{if ${!heretat && potDissenyarExpedientTipusAdmin} }}
 									<li><a data-toggle="ajax" class="btn-inicial" data-bpmkey="{{:bpmKey}}" href="${expedientTipus.id}/definicionsProces/{{:id}}/inicial"><span class="fa fa-flag-checkered"></span>&nbsp;<spring:message code="expedient.tipus.definicioProces.llistat.definicioProces.inicial"/></a></li>
 									<li><a data-toggle="modal" href="${expedientTipus.id}/definicionsProces/{{:id}}/incorporar"><span class="fa fa-download"></span>&nbsp;<spring:message code="expedient.tipus.definicioProces.llistat.definicioProces.incorporar"/></a></li>
@@ -91,7 +91,7 @@
 				</tr>
 			</thead>
 		</table>
-		<script id="rowhrefTemplate" type="text/x-jsrender">../definicioProces/{{:bpmKey}}/{{:id}}</script>
+		<script id="rowhrefTemplate" type="text/x-jsrender">../definicioProces/{{:bpmKey}}/{{:id}}?origen=expedientTipus</script>
 		<script id="tableExpedientTipusDefinicioProcesButtonsTemplate" type="text/x-jsrender">
 			<div class="botons-titol text-right">
 				<button type="button" id="botoGlobalsNoUtilitzades" class="btn btn-default" aria-pressed="false"

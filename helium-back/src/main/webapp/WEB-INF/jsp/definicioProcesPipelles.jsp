@@ -17,7 +17,6 @@
 														or definicioProces.expedientTipus.permisDesignAdmin
 														or definicioProces.expedientTipus.permisDesignDeleg}"/>
 
-<h1>potDissenyarExpedientTipusAdmin: ${potDissenyarExpedientTipusAdmin }</h1>
 <c:set var="expedientTipusCodi">
 	<c:choose>
 		<c:when test="${definicioProces.expedientTipus != null}">
@@ -45,14 +44,9 @@
 	<script src="<c:url value="/js/webutil.datatable.js"/>"></script>
 	<script src="<c:url value="/js/webutil.modal.js"/>"></script>
 	<script src="<c:url value="/js/jsrender.min.js"/>"></script>
+<link href="<c:url value="/css/menu-lateral.css"/>" rel="stylesheet"/>
+<script src="<c:url value="/js/menu-lateral.js"/>"></script>
 <style type="text/css">
-	#definicioProces-pipelles .tab-pane {
-		margin-top: .6em;
-	}
-	.contingut-carregant {
-		margin-top: 4em;
-		text-align: center;
-	}
 	.edita {
 		color: #428bca
 	}
@@ -63,100 +57,31 @@
 		float: right;
 		margin-top: -4px;
 	}
-	.wrapper {
-	    position:relative;
-	    margin:0 auto;
-	    overflow:hidden;
-		padding:5px;
-	  	height:50px;
+	#definicioProces-versio {
+		padding-top: 10px;
+		padding-bottom: 10px;
+		margin-bottom: 15px;
 	}
-	.pipelles {
-	    position:absolute;
-	    left:0px;
-	    top:0px;
-	  	min-width:3000px;
-	  	margin-left:0px;
-	    margin-top:0px;
-	}
-	.pipelles li{
-		display:table-cell;
-	    position:relative;
-	    text-align:center;
-	    cursor:grab;
-	    cursor:-webkit-grab;
-	    color:#efefef;
-	    vertical-align:middle;
-	}
-	.scroller {
-	  text-align:center;
-	  cursor:pointer;
-	  display:none;
-	  padding:7px;
-	  padding-top:11px;
-	  white-space:no-wrap;
-	  vertical-align:middle;
-	  background-color:#fff;
-	}
-	.scroller-right{
-	  float:right;
-	}
-	.scroller-left {
-	  float:left;
+	#definicioProces-versio .form-group {
+		margin-bottom: 0;
 	}
 </style>
 <script type="text/javascript">
-	var hidWidth;
-	var scrollBarWidths = 40;
-
 	$(document).ready(function() {
-		$('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
-			var targetHref = $(e.target).attr('href');
-			var loaded = $(targetHref).data('loaded')
-			if (true) {			//Condició per carregar cada vegada les pipelles
-				carregaTab(targetHref);
-			}
-		})
-		<c:choose>
-			<c:when test="${not empty pipellaActiva}">$('#definicioProces-pipelles li#pipella-${pipellaActiva} a').click();</c:when>
-			<c:otherwise>$('#definicioProces-pipelles li:first a').click();</c:otherwise>
-		</c:choose>
-
-		$(window).on('resize', function(e) {
-			reAdjust();
+		heliumMenuLateral({
+			menu: '#definicioProces-menu',
+			clau: 'helium.disseny.menuComprimit',
+			pipellaActiva: '${pipellaActiva}',
+			pipellaInicial: 'detall',
+			textPlegar: '<spring:message code="expedient.tipus.menu.plegar" javaScriptEscape="true"/>',
+			textDesplegar: '<spring:message code="expedient.tipus.menu.desplegar" javaScriptEscape="true"/>',
+			carregar: carregaTab
 		});
-
-		$('.scroller-right').click(function() {
-
-			$('.scroller-left').fadeIn('slow');
-			$('.scroller-right').fadeOut('slow');
-
-			$('.pipelles').animate({
-				left : "+=" + widthOfHidden() + "px"
-			}, 'slow', function() {
-
-			});
-		});
-
-		$('.scroller-left').click(function() {
-
-			$('.scroller-right').fadeIn('slow');
-			$('.scroller-left').fadeOut('slow');
-
-			$('.pipelles').animate({
-				left : "-=" + getLeftPosi() + "px"
-			}, 'slow', function() {
-
-			});
-		});
-
-		reAdjust();
 	});
 
 	function carregaTab(targetHref) {
 		//mostrem cada cop l'icona de càrrega
 		$(targetHref).html('<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>');
-		///////////////
-
 		$(targetHref).load(
 			$(targetHref).data('href'),
 			function (responseText, textStatus, jqXHR) {
@@ -168,44 +93,6 @@
 			}
 		);
 	}
-
-	var widthOfList = function() {
-		var itemsWidth = 0;
-		$('.pipelles li').each(function() {
-			var itemWidth = $(this).outerWidth();
-			itemsWidth += itemWidth;
-		});
-		return itemsWidth;
-	};
-
-	var widthOfHidden = function() {
-		return (($('.wrapper').outerWidth()) - widthOfList() - getLeftPosi())
-				- scrollBarWidths;
-	};
-
-	var getLeftPosi = function() {
-		if ($('.pipelles').size() > 0)
-			return $('.pipelles').position().left;
-		else
-			return 0;
-	};
-
-	var reAdjust = function() {
-		if (($('.wrapper').outerWidth()) < widthOfList()) {
-			$('.scroller-right').show();
-		} else {
-			$('.scroller-right').hide();
-		}
-
-		if (getLeftPosi() < 0) {
-			$('.scroller-left').show();
-		} else {
-			$('.item').animate({
-				left : "-=" + getLeftPosi() + "px"
-			}, 'slow');
-			$('.scroller-left').hide();
-		}
-	}
 </script>
 
 </head>
@@ -214,47 +101,33 @@
 <c:choose>
 	<c:when test="${not empty definicioProces and potDissenyarDefinicioProcesDeleg}">
 
-		<form class="well" style="padding-top: 10px; padding-bottom:10px;">
-			<div class="row">
-				<div class="col-sm-10">
-					<hel:inputSelect required="false" emptyOption="false" name="versions" textKey="definicio.proces.pipelles.definicio.proces.actual" optionItems="${versions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
-				</div>
-				<div class="col-sm-2 text-right">
-					<c:if test="${potDissenyarDefinicioProcesAdmin}">
-						<div id="versioAccions" class="dropdown" style="margin-right: -10px;">
-							<button class="btn btn-primary" data-toggle="dropdown"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.accions"/>&nbsp;<span class="caret"></span></button>
-							<ul class="dropdown-menu">
-								<li><a id="accioExportar" data-toggle="modal" data-modal-id="accioExportarDiv" href='<c:url value="/definicioProces/${definicioProces.bpmKey}/exportar?definicioProcesId=${definicioProces.id}"/>'><span class="fa fa-sign-out"></span>&nbsp;<spring:message code="comu.filtre.exportar"/></a></li>
-								<li><a id="accioImportar" data-toggle="modal" data-modal-id="accioImportarDiv" href='<c:url value="/definicioProces/importar?definicioProcesId=${definicioProces.id}"/>'><span class="fa fa-sign-in"></span>&nbsp;<spring:message code="comu.importar"/></a></li>
-								<li><a id="accioModificar" data-toggle="modal" href="<c:url value="/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/update"/>"><span class="fa fa-pencil"></span>&nbsp;<spring:message code="definicio.proces.accio.modificar"/></a></li>
-								<li><a id="accioEsborrar" href='<c:url value="/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/delete"/>' data-rdt-link-ajax="true" data-confirm="<spring:message code="definicio.proces.pipelles.confirmacio.esborrar"/>"><span class="fa fa-trash-o"></span>&nbsp;<spring:message code="comu.boto.esborrar"/></a></li>
-							</ul>
-						</div>
-					</c:if>
-				</div>
-			</div>
-		</form>
-
-	<div class="row">
-		<div id="definicioProces-pipelles" class="col-md-12">
-			<div class="scroller scroller-left"><i class="glyphicon glyphicon-chevron-left"></i></div>
-  			<div class="scroller scroller-right"><i class="glyphicon glyphicon-chevron-right"></i></div>
-  			<div class="wrapper">
-				<ul class="nav nav-tabs pipelles" role="tablist">
-					<li id="pipella-detall"><a href="#contingut-detall" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.detalls"/></a></li>
-					<c:if test="${potDissenyarDefinicioProcesAdmin}">
-						<li id="pipella-tasques"><a href="#contingut-tasques" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.tasques"/></a></li>
-						<li id="pipella-variables"><a href="#contingut-variables" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.variables"/></a></li>
-					</c:if>
-					<li id="pipella-documents"><a href="#contingut-documents" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.documents"/></a></li>
-					<c:if test="${potDissenyarDefinicioProcesAdmin}">
-						<li id="pipella-terminis"><a href="#contingut-terminis" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.terminis"/></a></li>
-						<li id="pipella-accions"><a href="#contingut-accions" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.accions"/></a></li>
-						<li id="pipella-editor"><a href="#contingut-editor" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.editor"/></a></li>
-						<li id="pipella-recursos"><a href="#contingut-recursos" role="tab" data-toggle="tab"><spring:message code="definicio.proces.pipelles.pipella.recursos"/></a></li>
-					</c:if>
-				</ul>
-			</div>
+	<div id="definicioProces-pipelles" class="amb-menu-lateral">
+		<nav id="definicioProces-menu" class="menu-lateral">
+			<button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button>
+			<ul class="nav nav-pills nav-stacked" role="tablist">
+				<li id="pipella-detall"><a href="#contingut-detall" role="tab" data-toggle="tab"><span class="fa fa-fw fa-info-circle menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.detalls"/></span></a></li>
+				<c:if test="${potDissenyarDefinicioProcesAdmin}">
+				<li id="pipella-tasques"><a href="#contingut-tasques" role="tab" data-toggle="tab"><span class="fa fa-fw fa-clipboard menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.tasques"/></span></a></li>
+				<li id="pipella-variables"><a href="#contingut-variables" role="tab" data-toggle="tab"><span class="fa fa-fw fa-list-alt menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.variables"/></span></a></li>
+				</c:if>
+				<li id="pipella-documents"><a href="#contingut-documents" role="tab" data-toggle="tab"><span class="fa fa-fw fa-file-text-o menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.documents"/></span></a></li>
+				<c:if test="${potDissenyarDefinicioProcesAdmin}">
+				<li id="pipella-terminis"><a href="#contingut-terminis" role="tab" data-toggle="tab"><span class="fa fa-fw fa-clock-o menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.terminis"/></span></a></li>
+				<li id="pipella-accions"><a href="#contingut-accions" role="tab" data-toggle="tab"><span class="fa fa-fw fa-bolt menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.accions"/></span></a></li>
+				<li id="pipella-editor"><a href="#contingut-editor" role="tab" data-toggle="tab"><span class="fa fa-fw fa-object-group menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.editor"/></span></a></li>
+				<li id="pipella-recursos"><a href="#contingut-recursos" role="tab" data-toggle="tab"><span class="fa fa-fw fa-paperclip menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.recursos"/></span></a></li>
+				</c:if>
+				<%-- Accés des de la pipella de definicions de procés del tipus d'expedient: opció per tornar-hi --%>
+				<c:if test="${param.origen == 'expedientTipus' and not empty definicioProces.expedientTipus}">
+					<li class="menu-separador"></li>
+					<li><a href="<c:url value="/expedientTipus/${definicioProces.expedientTipus.id}?pipellaActiva=definicions-proces"/>"><span class="fa fa-fw fa-arrow-left menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.menu.tornar.tipus"/></span></a></li>
+				</c:if>
+			</ul>
+		</nav>
+		<div class="menu-lateral-contingut">
+			<form id="definicioProces-versio" class="well form-horizontal">
+				<hel:inputSelect required="false" emptyOption="false" name="versions" textKey="definicio.proces.pipelles.definicio.proces.actual" optionItems="${versions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
+			</form>
 			<div class="tab-content">
 				<div id="contingut-detall" class="tab-pane" data-href="<c:url value="/nodeco/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/detall"/>">
 					<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>
@@ -298,14 +171,9 @@
 					$('#contingut-accions').data('href',  '<c:url value="/nodeco/definicioProces/${definicioProces.bpmKey}/"/>'+definicioProcesId+'/accions');
 					$('#contingut-editor').data('href',  '<c:url value="/nodeco/definicioProces/${definicioProces.bpmKey}/"/>'+definicioProcesId+'/editor');
 					$('#contingut-recursos').data('href',  '<c:url value="/nodeco/definicioProces/${definicioProces.bpmKey}/"/>'+definicioProcesId+'/recurs');
-					$('#accioExportarDiv').remove();
-					$('#accioExportar').attr('href',  '<c:url value="/definicioProces/${definicioProces.bpmKey}/exportar?definicioProcesId="/>'+definicioProcesId );
-					$('#accioImportarDiv').remove();
-					$('#accioImportar').attr('href',  '<c:url value="/definicioProces/importar?definicioProcesId="/>'+definicioProcesId );
-					$('#accioEsborrar').attr('href',  '<c:url value="/definicioProces/${definicioProces.bpmKey}/"/>'+definicioProcesId+'/delete' );
-					window.history.pushState(null, null, '<c:url value="/definicioProces/${definicioProces.bpmKey}/"/>'+definicioProcesId);
-					// recarrega la pestanya activa
-					carregaTab($('#definicioProces-pipelles li#'+$('.active').attr('id')+' a').attr('href'));
+					window.history.pushState(null, null, '<c:url value="/definicioProces/${definicioProces.bpmKey}/"/>'+definicioProcesId + window.location.search);
+					// recarrega la pipella activa
+					carregaTab($('#definicioProces-menu li.active > a').attr('href'));
 				});
 			});
 		//]]>

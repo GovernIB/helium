@@ -324,6 +324,12 @@ public class DefinicioProcesController extends BaseDefinicioProcesController {
 		DefinicioProcesDto definicioProces = null;
 		if (entornActual != null) {
 			definicioProces = definicioProcesService.findById(definicioProcesId);
+			// Tipus d'expedient amb els permisos, per al plafó d'eines
+			if (definicioProces != null && definicioProces.getExpedientTipus() != null)
+				definicioProces.setExpedientTipus(
+						expedientTipusService.findAmbIdPermisDissenyarDelegat(
+								entornActual.getId(),
+								definicioProces.getExpedientTipus().getId()));
 			model.addAttribute("definicioProces", definicioProces);
 			if (definicioProces != null) {
 				model.addAttribute("subDefinicionsProces",
