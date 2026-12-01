@@ -36,7 +36,42 @@ public class PaginacioHelper {
 
 
 
+	/** Propietat de desempat de totes les consultes paginades: totes les entitats tenen {@code id}. */
+	private static final String PROPIETAT_DESEMPAT = "id";
+
+	/**
+	 * Paginació per a una consulta, amb l'ordenació demanada i, al final, el desempat per {@code id}. Sense desempat,
+	 * les files amb el mateix valor a la columna ordenada (p. ex. el tipus d'un camp) no tenen un ordre fix i la base
+	 * de dades en pot repetir o ometre entre pàgines. La consulta ha de ser JPQL sobre una entitat amb {@code id} i
+	 * sense {@code distinct} ni {@code group by} (Oracle no permet ordenar per una columna que no és al select).
+	 */
 	public <T> Pageable toSpringDataPageable(
+			PaginacioParamsDto dto,
+			Map<String, String> mapeigPropietatsOrdenacio) {
+		return PageRequest.of(
+				dto.getPaginaNum(),
+				dto.getPaginaTamany(),
+				ambDesempat(ordenacio(dto, mapeigPropietatsOrdenacio), PROPIETAT_DESEMPAT));
+	}
+	public <T> Pageable toSpringDataPageable(
+			PaginacioParamsDto dto) {
+		return toSpringDataPageable(dto, null);
+	}
+
+	/**
+	 * Com {@link #toSpringDataPageable(PaginacioParamsDto)}, amb altres propietats de desempat abans de l'{@code id}
+	 * (p. ex. el codi, perquè l'ordre entre files iguals tingui sentit per a l'usuari).
+	 */
+	public Pageable toSpringDataPageableAmbDesempat(
+			PaginacioParamsDto dto,
+			String... propietatsDesempat) {
+		return PageRequest.of(
+				dto.getPaginaNum(),
+				dto.getPaginaTamany(),
+				ambDesempat(ambDesempat(ordenacio(dto, null), propietatsDesempat), PROPIETAT_DESEMPAT));
+	}
+
+	private static Sort ordenacio(
 			PaginacioParamsDto dto,
 			Map<String, String> mapeigPropietatsOrdenacio) {
 		List<Order> orders = new ArrayList<Order>();
@@ -48,22 +83,23 @@ public class PaginacioHelper {
 					String mapeig = mapeigPropietatsOrdenacio.get(ordre.getCamp());
 					if (mapeig != null)
 						propietat = mapeig;
-				} else {
-					propietat = ordre.getCamp();
 				}
 				orders.add(new Order(
 						direccio,
 						propietat));
 			}
 		}
-		return PageRequest.of(
-				dto.getPaginaNum(),
-				dto.getPaginaTamany(),
-				Sort.by(orders));
+		return Sort.by(orders);
 	}
-	public <T> Pageable toSpringDataPageable(
-			PaginacioParamsDto dto) {
-		return toSpringDataPageable(dto, null);
+
+	/** Afegeix al final, en ordre ascendent, les propietats que l'ordenació encara no té. */
+	static Sort ambDesempat(Sort sort, String... propietats) {
+		for (String propietat: propietats) {
+			if (sort.getOrderFor(propietat) == null) {
+				sort = sort.and(Sort.by(Sort.Direction.ASC, propietat));
+			}
+		}
+		return sort;
 	}
 
 

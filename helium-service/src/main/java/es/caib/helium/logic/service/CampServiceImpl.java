@@ -390,8 +390,10 @@ public class CampServiceImpl implements CampService {
 						filtre == null || "".equals(filtre),
 						filtre,
 						ambHerencia,
-						paginacioHelper.toSpringDataPageable(
-								paginacioParams)),
+						// Desempat per codi (i id): ordenant per tipus o múltiple, les pàgines repetien variables
+						paginacioHelper.toSpringDataPageableAmbDesempat(
+								paginacioParams,
+								"codi")),
 				CampDto.class);
 
 		// Omple els comptador de validacions i de membres
