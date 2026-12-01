@@ -163,4 +163,27 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 	public List<Document> findSobreescrits(@Param("expedientTipusId") Long expedientTipusId);
 
 
+
+	/** Codis dels documents "No retrocedir valor" del tipus d'expedient (amb herència i sobreescriptures). */
+	@Query(	"select d.codi from " +
+			"    Document d " +
+			"where " +
+			"	d.ignored = true " +
+			"	and (d.id not in ( " +
+			"			select ds.id " +
+			"			from Document da " +
+			"				join da.expedientTipus et with et.id = :expedientTipusId, " +
+			"				Document ds " +
+			"			where " +
+			"				ds.codi = da.codi " +
+			"			 	and ds.expedientTipus.id = et.expedientTipusPare.id " +
+			"		) " +
+			"	) " +
+			"   and (d.expedientTipus.id = :expedientTipusId " +
+			"			or (d.expedientTipus.id = (select etp.expedientTipusPare.id from ExpedientTipus etp where etp.id = :expedientTipusId) )) ")
+	List<String> findCodisIgnoratsByExpedientTipus(@Param("expedientTipusId") Long expedientTipusId);
+
+	/** Codis dels documents "No retrocedir valor" de la definició de procés. */
+	@Query("select d.codi from Document d where d.ignored = true and d.definicioProces.id = :definicioProcesId")
+	List<String> findCodisIgnoratsByDefinicioProces(@Param("definicioProcesId") Long definicioProcesId);
 }

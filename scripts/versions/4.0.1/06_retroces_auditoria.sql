@@ -1,0 +1,89 @@
+-- Retrocés de la tramitació i auditoria unificada (docs/proposta-retroaccio-auditoria.md, fases 1, 2, 3 i 5).
+
+-- 1. Auditoria: hel_expedient_log ampliada (una fila per operació, amb les niades enllaçades a l'operació)
+ALTER TABLE HEL_EXPEDIENT_LOG ADD (
+	CATEGORIA				VARCHAR2(32 CHAR),
+	ORIGEN					VARCHAR2(32 CHAR),
+	RESULTAT				VARCHAR2(16 CHAR),
+	ERROR					VARCHAR2(1024 CHAR),
+	DESCRIPCIO				VARCHAR2(1024 CHAR),
+	OPERACIO_PARE_ID		NUMBER(19),
+	EXECUCIO_MASSIVA_ID		NUMBER(19),
+	EXPEDIENT_TIPUS_ID		NUMBER(19),
+	ENTORN_ID				NUMBER(19),
+	EXPEDIENT_NUMERO		VARCHAR2(255 CHAR)
+);
+
+-- Codis (i, si es configura, valors resumits) del que ha canviat cada operació
+ALTER TABLE HEL_EXPEDIENT_LOG ADD (RESUM_CANVIS CLOB)
+	LOB (RESUM_CANVIS) STORE AS HEL_EXPLOG_RESUM_LOB (TABLESPACE HELIUM2_LOB);
+
+-- L'auditoria es conserva quan s'esborra l'expedient: la fila queda sense expedient i amb el número desnormalitzat
+ALTER TABLE HEL_EXPEDIENT_LOG MODIFY (EXPEDIENT_ID NULL);
+
+UPDATE HEL_EXPEDIENT_LOG L SET
+	(EXPEDIENT_TIPUS_ID, ENTORN_ID, EXPEDIENT_NUMERO) = (
+		SELECT E.TIPUS_ID, E.ENTORN_ID, E.NUMERO FROM HEL_EXPEDIENT E WHERE E.ID = L.EXPEDIENT_ID),
+	RESULTAT = 'OK';
+
+CREATE INDEX HEL_EXPLOG_EXP_DATA_I ON HEL_EXPEDIENT_LOG (EXPEDIENT_ID, DATA);
+CREATE INDEX HEL_EXPLOG_TIPUS_DATA_I ON HEL_EXPEDIENT_LOG (EXPEDIENT_TIPUS_ID, DATA);
+CREATE INDEX HEL_EXPLOG_USUARI_DATA_I ON HEL_EXPEDIENT_LOG (USUARI, DATA);
+CREATE INDEX HEL_EXPLOG_PARE_I ON HEL_EXPEDIENT_LOG (OPERACIO_PARE_ID);
+
+-- hel_registre ja no s'escriu (la informació és a hel_expedient_log). Les dades existents es conserven; la taula
+-- s'eliminarà en una versió posterior.
+COMMENT ON TABLE HEL_REGISTRE IS 'Obsoleta des de la 4.0.1: no s''hi escriu. Vegeu HEL_EXPEDIENT_LOG.';
+
+-- 2. Informació de retrocés: una fila comprimida per operació, separada de l'auditoria i purgable
+CREATE TABLE HEL_RETROCES_OPERACIO (
+	ID						NUMBER(19)			NOT NULL,
+	EXPEDIENT_ID			NUMBER(19)			NOT NULL,
+	EXPEDIENT_TIPUS_ID		NUMBER(19)			NOT NULL,
+	LOG_ID					NUMBER(19)			NOT NULL,
+	DATA					TIMESTAMP(6)		NOT NULL,
+	ESTAT					VARCHAR2(16 CHAR)	NOT NULL,
+	BLOQUEJANT				NUMBER(1)			DEFAULT 0 NOT NULL,
+	TEMPORAL				NUMBER(1)			DEFAULT 0 NOT NULL,
+	TE_DOCUMENTS			NUMBER(1)			DEFAULT 0 NOT NULL,
+	RETROCES_LOG_ID			NUMBER(19),
+	MIDA					NUMBER(10)			NOT NULL,
+	DADES					BLOB				NOT NULL
+)
+LOB (DADES) STORE AS HEL_RETROCES_OP_DADES_LOB (TABLESPACE HELIUM2_LOB);
+
+ALTER TABLE HEL_RETROCES_OPERACIO ADD (
+	CONSTRAINT HEL_RETROCES_OPERACIO_PK PRIMARY KEY (ID),
+	CONSTRAINT HEL_RETROCES_OP_LOG_UK UNIQUE (LOG_ID),
+	CONSTRAINT HEL_RETROCES_OP_EXPEDIENT_FK FOREIGN KEY (EXPEDIENT_ID) REFERENCES HEL_EXPEDIENT (ID)
+);
+
+CREATE INDEX HEL_RETROCES_OP_EXP_DATA_I ON HEL_RETROCES_OPERACIO (EXPEDIENT_ID, DATA);
+CREATE INDEX HEL_RETROCES_OP_TIPUS_DATA_I ON HEL_RETROCES_OPERACIO (EXPEDIENT_TIPUS_ID, DATA);
+
+-- Seqüència amb salt de 50 (allocationSize de l'entitat): evita la contenció sobre HEL_IDGEN
+CREATE SEQUENCE HEL_RETROCES_OPERACIO_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
+
+-- 3. Purga programada: bloqueig entre nodes i dades de la darrera execució
+CREATE TABLE HEL_RETROCES_PURGA (
+	CODI					VARCHAR2(32 CHAR)	NOT NULL,
+	NODE					VARCHAR2(255 CHAR),
+	DATA_INICI				TIMESTAMP(6),
+	DATA_FI					TIMESTAMP(6),
+	EXPEDIENTS				NUMBER(19),
+	OPERACIONS				NUMBER(19),
+	DOCUMENTS				NUMBER(19),
+	ERROR					VARCHAR2(1024 CHAR)
+);
+ALTER TABLE HEL_RETROCES_PURGA ADD (CONSTRAINT HEL_RETROCES_PURGA_PK PRIMARY KEY (CODI));
+INSERT INTO HEL_RETROCES_PURGA (CODI, DATA_FI) VALUES ('RETROCES', SYSTIMESTAMP);
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_OPERACIO TO WWW_HELIUM2;
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_PURGA TO WWW_HELIUM2;
+GRANT SELECT ON HEL_RETROCES_OPERACIO_SEQ TO WWW_HELIUM2;
+
+-- Propietats (opcionals, valor per defecte entre parèntesis; totes es poden sobreescriure per tipus d'expedient
+-- afegint ".tipus.<codi>"): es.caib.helium.retroces.actiu (true), .purga.dies (90), .purga.dies.finalitzat (15),
+-- .purga.max.operacions (200), .purga.cron (0 0 2 * * *), .purga.lot (1000), .purga.durada.max.minuts (60),
+-- .valor.max.bytes (262144), .document.max.bytes (5242880), .limit.operacions (0), .limit.dies (0) i
+-- es.caib.helium.auditoria.valors (false).

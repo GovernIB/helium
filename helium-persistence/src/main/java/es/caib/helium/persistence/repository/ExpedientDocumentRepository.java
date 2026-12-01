@@ -194,4 +194,10 @@ public interface ExpedientDocumentRepository extends JpaRepository<ExpedientDocu
 		@Param("taskId") String taskId);
 
 
+
+	@Query("FROM ExpedientDocument ed WHERE ed.documentStore.id = :documentStoreId")
+	public List<ExpedientDocument> findByDocumentStoreId(@Param("documentStoreId") Long documentStoreId);
+
+	@Query("select count(ed) FROM ExpedientDocument ed WHERE ed.documentStore.id = :documentStoreId")
+	public long countByDocumentStoreId(@Param("documentStoreId") Long documentStoreId);
 }

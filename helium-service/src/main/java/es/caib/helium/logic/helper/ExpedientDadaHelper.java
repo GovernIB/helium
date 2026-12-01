@@ -24,6 +24,9 @@ import es.caib.helium.persistence.entity.*;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import es.caib.helium.logic.retroces.RetrocesHelper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +56,10 @@ public class ExpedientDadaHelper {
 	private final ExpedientRepository expedientRepository;
 	private final VariableHelper variableHelper;
 	private final JdbcTemplate jdbcTemplate;
+	/** Captura dels canvis per a l'auditoria i el retrocés (opcional: les proves creen el helper sense Spring). */
+	@Autowired(required = false)
+	@Lazy
+	private RetrocesHelper retrocesHelper;
 
 	// Objectes estàtics per fer la conversió JSON/Map
 	private static final ObjectMapper mapper;
@@ -100,9 +107,11 @@ public class ExpedientDadaHelper {
 			} else {
 				dades = new HashMap<String, DadesValor>();
 			}
+			String anterior = valorJson(dades, varCodi);
 			dades.put(varCodi, varValor != null ? new DadesValor(valorPerJson(varValor), DadaTipusEnum.getTipusByClass(varValor.getClass())) : null);
 			expedientDadesEntity.setDades(mapToDades(dades));
 			expedientDadesRepository.saveAndFlush(expedientDadesEntity);
+			notificarCanvi(expedient, expedientDadesEntity, varCodi, anterior, valorJson(dades, varCodi));
 		} catch(Exception e) {
 			throw new RuntimeException("Error fixant valor json a les dades per conversió de les dades.", e);
 		}
@@ -135,7 +144,9 @@ public class ExpedientDadaHelper {
 
 			for(Map.Entry<String, Object> variable :  variablesProcessades.entrySet()) {
 				Object varValor = variable.getValue();
+				String anterior = valorJson(dades, variable.getKey());
 				dades.put(variable.getKey(), new DadesValor(valorPerJson(varValor), DadaTipusEnum.getTipusByClass(varValor == null? String.class : varValor.getClass())));
+				notificarCanvi(expedient, expedientDadesEntity, variable.getKey(), anterior, valorJson(dades, variable.getKey()));
 			}
 			expedientDadesEntity.setDades(mapToDades(dades));
 		} catch(Exception e) {
@@ -245,8 +256,10 @@ public class ExpedientDadaHelper {
 			Map<String, DadesValor> dades;
 			if (expedientDadesEntity.getDades() != null) {
 				dades = dadesToMap(expedientDadesEntity.getDades());
+				String anterior = valorJson(dades, varCodi);
 				dades.remove(varCodi);
 				expedientDadesEntity.setDades(mapToDades(dades));
+				notificarCanvi(expedient, expedientDadesEntity, varCodi, anterior, null);
 			}
 		} catch(Exception e) {
 			throw new RuntimeException("Error fixant valor json a les dades per conversió de les dades.", e);
@@ -522,6 +535,97 @@ public class ExpedientDadaHelper {
 		args.add(value);
 
 		return jdbcTemplate.queryForObject(query.toString(), args.toArray(), Integer.class);
+	}
+
+	/**
+	 * Valor d'una variable tal com està desat (el {@code DadesValor} en JSON): "null" si hi és amb valor nul, null si
+	 * no hi és. El fa servir el retrocés per comparar i mostrar valors.
+	 */
+	public String getDadaJson(Expedient expedient, String processId, String taskId, String varCodi) {
+		ExpedientDades expedientDadesEntity = this.getDades(expedient, processId, taskId);
+		if (expedientDadesEntity == null || expedientDadesEntity.getDades() == null) {
+			return null;
+		}
+		try {
+			return valorJson(dadesToMap(expedientDadesEntity.getDades()), varCodi);
+		} catch (JsonProcessingException e) {
+			throw new RuntimeException("Error llegint el valor json de les dades.", e);
+		}
+	}
+
+	/**
+	 * Torna una variable al valor desat (el {@code DadesValor} en JSON, com el retorna {@link #getDadaJson}): null
+	 * l'elimina. El canvi es captura com qualsevol altre (així es pot refer un retrocés).
+	 */
+	public void restaurarDadaJson(Expedient expedient, String processId, String taskId, String varCodi, String json) {
+		ExpedientDades expedientDadesEntity = this.getDades(expedient, processId, taskId);
+		if (expedientDadesEntity == null) {
+			if (json == null) {
+				return;
+			}
+			expedientDadesEntity = new ExpedientDades();
+			expedientDadesEntity.setExpedient(expedient);
+			expedientDadesEntity.setExpedientTipus(expedient.getTipus());
+			expedientDadesEntity.setProcessId(processId);
+			expedientDadesEntity.setTaskId(taskId);
+			expedientDadesEntity.setPrincipal(esPrincipal(expedient, processId, taskId));
+			expedientDadesRepository.save(expedientDadesEntity);
+		}
+		try {
+			Map<String, DadesValor> dades = expedientDadesEntity.getDades() != null
+					? dadesToMap(expedientDadesEntity.getDades())
+					: new HashMap<String, DadesValor>();
+			String anterior = valorJson(dades, varCodi);
+			if (json == null) {
+				dades.remove(varCodi);
+			} else {
+				dades.put(varCodi, mapper.readValue(json, DadesValor.class));
+			}
+			expedientDadesEntity.setDades(mapToDades(dades));
+			notificarCanvi(expedient, expedientDadesEntity, varCodi, anterior, valorJson(dades, varCodi));
+		} catch (JsonProcessingException e) {
+			throw new RuntimeException("Error restaurant el valor json de les dades.", e);
+		}
+	}
+
+	/** Copia les dades d'una tasca a una altra (p. ex. a la tasca que es torna a crear en retrocedir). */
+	public void copiarDadesTasca(Expedient expedient, String processId, String taskIdOrigen, String taskIdDesti) {
+		ExpedientDades origen = expedientDadesRepository.findByTaskId(taskIdOrigen);
+		if (origen == null || origen.getDades() == null) {
+			return;
+		}
+		try {
+			for (Map.Entry<String, DadesValor> dada : dadesToMap(origen.getDades()).entrySet()) {
+				restaurarDadaJson(
+						expedient,
+						processId != null ? processId : origen.getProcessId(),
+						taskIdDesti,
+						dada.getKey(),
+						dada.getValue() != null ? mapper.writeValueAsString(dada.getValue()) : "null");
+			}
+		} catch (JsonProcessingException e) {
+			throw new RuntimeException("Error copiant les dades de la tasca.", e);
+		}
+	}
+
+	private static String valorJson(Map<String, DadesValor> dades, String varCodi) throws JsonProcessingException {
+		if (dades == null || !dades.containsKey(varCodi)) {
+			return null;
+		}
+		DadesValor valor = dades.get(varCodi);
+		return valor != null ? mapper.writeValueAsString(valor) : "null";
+	}
+
+	private void notificarCanvi(Expedient expedient, ExpedientDades expedientDades, String varCodi, String anterior, String nou) {
+		if (retrocesHelper != null) {
+			retrocesHelper.dadaModificada(
+					expedient != null ? expedient : expedientDades.getExpedient(),
+					expedientDades.getProcessId(),
+					expedientDades.getTaskId(),
+					varCodi,
+					anterior,
+					nou);
+		}
 	}
 
 	public void deleteByExpedient(Long expedientId) {

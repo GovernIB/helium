@@ -3,6 +3,7 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.retroces.RetrocesHelper;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -949,11 +950,6 @@ public class TascaServiceImpl implements TascaService {
 				null,
 				false,
 				false);
-		expedientRegistreHelper.crearRegistreIniciarTasca(
-				tasca.getExpedientId(),
-				taskInstanceid,
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				"Agafar tasca \"" + tasca.getTitol() + "\"");
 		tascaHelper.refreshExpedientTasca(taskInstanceid);
 		return tasca;
 	}
@@ -979,11 +975,6 @@ public class TascaServiceImpl implements TascaService {
 				null,
 				false,
 				false);
-		expedientRegistreHelper.crearRegistreIniciarTasca(
-				tasca.getExpedientId(),
-				taskInstanceId,
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				"Amollar tasca \"" + tasca.getTitol() + "\"");
 		tascaHelper.refreshExpedientTasca(taskInstanceId);
 		return tasca;
 	}
@@ -1021,19 +1012,6 @@ public class TascaServiceImpl implements TascaService {
 		if (user == null) {
 			user = SecurityContextHolder.getContext().getAuthentication().getName();
 		}
-		if (taskInstanceId != null) {
-			expedientRegistreHelper.crearRegistreEsborrarDocumentTasca(
-					expedient.getId(),
-					taskInstanceId,
-					user,
-					documentCodi);
-		} else {
-			expedientRegistreHelper.crearRegistreEsborrarDocumentInstanciaProces(
-					expedient.getId(),
-					task.getProcessInstanceId(),
-					user,
-					documentCodi);
-		}
 	}
 
 	@Override
@@ -1045,10 +1023,6 @@ public class TascaServiceImpl implements TascaService {
 		boolean signat = false;
 		DocumentDto dto = documentHelper.signarDocumentTascaAmbToken(tascaId, token, signatura);
 		if (dto != null) {
-			expedientRegistreHelper.crearRegistreSignarDocument(
-					dto.getProcessInstanceId(),
-					SecurityContextHolder.getContext().getAuthentication().getName(),
-					dto.getDocumentCodi());
 			signat = true;
 		}
 		return signat;
@@ -1122,22 +1096,6 @@ public class TascaServiceImpl implements TascaService {
 		if (user == null) {
 			user = SecurityContextHolder.getContext().getAuthentication().getName();
 		}
-		if (creat) {
-			expedientRegistreHelper.crearRegistreCrearDocumentTasca(
-					expedient.getId(),
-					taskInstanceId,
-					user,
-					documentCodi,
-					arxiuNom);
-		} else {
-			expedientRegistreHelper.crearRegistreModificarDocumentTasca(
-					expedient.getId(),
-					taskInstanceId,
-					user,
-					documentCodi,
-					arxiuNomAntic,
-					arxiuNom);
-		}
 		return documentStoreId;
 	}
 
@@ -1171,18 +1129,6 @@ public class TascaServiceImpl implements TascaService {
 		//workflowEngineApi.setTaskInstanceVariables(taskInstanceId, variablesProcessades, false);
 		tascaHelper.refreshExpedientTasca(taskInstanceId);
 		this.expedientDadaHelper.setDades(expedient, task.getProcessInstanceId(), taskInstanceId, variablesProcessades);
-		if (task.getStartTime() == null) {
-			Registre registre = new Registre(
-					new Date(),
-					expedient.getId(),
-					usuari,
-					Registre.Accio.MODIFICAR,
-					Registre.Entitat.TASCA,
-					taskInstanceId);
-//			registre.setMissatge("Iniciar tasca \"" + tascaHelper.getTitolPerTasca(task, tasca) + "\"");
-			registre.setMissatge("Iniciar tasca \"" + task.getTaskName() + "\"");
-			registreRepository.save(registre);
-		}
 	}
 
 	@Override
@@ -1219,15 +1165,6 @@ public class TascaServiceImpl implements TascaService {
 		workflowEngineApi.startTaskInstance(taskInstanceId);
 		tascaHelper.refreshExpedientTasca(taskInstanceId, true);
 
-		Registre registre = new Registre(
-				new Date(),
-				expedient.getId(),
-				usuari,
-				Registre.Accio.MODIFICAR,
-				Registre.Entitat.TASCA,
-				taskInstanceId);
-		registre.setMissatge("Validar \"" + task.getTaskName() + "\"");
-		registreRepository.save(registre);
 	}
 
 	@Override
@@ -1252,15 +1189,6 @@ public class TascaServiceImpl implements TascaService {
 				usuari);
 		tascaHelper.restaurarTasca(tascaId);
 
-		Registre registre = new Registre(
-				new Date(),
-				expedient.getId(),
-				usuari,
-				Registre.Accio.MODIFICAR,
-				Registre.Entitat.TASCA,
-				tascaId);
-		registre.setMissatge("Restaurar \"" + task.getTaskName() + "\"");
-		registreRepository.save(registre);
 	}
 
 	@Override
@@ -1522,17 +1450,10 @@ public class TascaServiceImpl implements TascaService {
 			Tasca tasca = tascaRepository.findByBpmNameAndDefinicioProcesBpmId(
 					task.getTaskName(),
 					task.getProcessDefinitionId());
-			Registre registre = new Registre(
-					new Date(),
-					expedient.getId(),
-					usuari,
-					Registre.Accio.FINALITZAR,
-					Registre.Entitat.TASCA,
-					tascaId);
 
-			registre.setMissatge("Finalitzar \"" + tascaHelper.getTitolPerTasca(task, tasca) + "\"");
-			registreRepository.save(registre);
 		} catch (Exception ex) {
+			// L'intent fallit queda a l'auditoria amb aquest missatge (la transacció es desfarà)
+			RetrocesHelper.marcarError(ex);
 			throw new TramitacioException(
 					expedient.getEntorn().getId(),
 					expedient.getEntorn().getCodi(),
@@ -1751,19 +1672,6 @@ public class TascaServiceImpl implements TascaService {
 //		variables.put(codiVariable, valor);
 //		workflowEngineApi.setTaskInstanceVariables(task.getId(), variables, false);
 
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				auth.getName(),
-				Registre.Accio.MODIFICAR,
-				Registre.Entitat.TASCA,
-				task.getProcessInstanceId());
-		registreRepository.save(registre);
-		registre.setMissatge("Modificar variable '" + codiVariable + "'");
-		if (valorVell != null)
-			registre.setValorVell(valorVell.toString());
-		if (valor != null)
-			registre.setValorNou(valor.toString());
 	}
 
 	@Override

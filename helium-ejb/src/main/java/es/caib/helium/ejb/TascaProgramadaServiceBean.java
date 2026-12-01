@@ -61,6 +61,18 @@ public class TascaProgramadaServiceBean extends AbstractServiceEjb<TascaPrograma
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public void purgarRetroces() {
+		delegateService.purgarRetroces();
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN"})
+	public void purgarRetroces(Long expedientTipusId, Long expedientId) {
+		delegateService.purgarRetroces(expedientTipusId, expedientId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public void migrarExpedientsDocumentsArxiu() {
 		delegateService.migrarExpedientsDocumentsArxiu();
 	}

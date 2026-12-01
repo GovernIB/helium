@@ -1,5 +1,7 @@
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -54,6 +56,10 @@ import es.caib.helium.logic.security.ExtendedPermission;
  */
 @Service
 public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
+	@javax.annotation.Resource
+	@org.springframework.context.annotation.Lazy
+	private ExpedientLoggerHelper expedientLoggerHelper;
+
 
 	@Resource
 	private TerminiRepository terminiRepository;
@@ -192,11 +198,7 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 				false);
 		terminiIniciat.setDataAturada(data);
 		suspendTimers(terminiIniciat);
-		crearRegistreTermini(
-				expedient.getId(),
-				processInstanceId,
-				Registre.Accio.ATURAR,
-				SecurityContextHolder.getContext().getAuthentication().getName());
+		registrarTermini(expedient.getId(), processInstanceId, ExpedientLogAccioTipus.TERMINI_PAUSAR, terminiIniciat);
 	}
 
 	/**
@@ -231,11 +233,7 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 		terminiIniciat.setDiesAturat(terminiIniciat.getDiesAturat() + diesAturat);
 		terminiIniciat.setDataAturada(null);
 		resumeTimers(terminiIniciat);
-		crearRegistreTermini(
-				expedient.getId(),
-				processInstanceId,
-				Registre.Accio.REPRENDRE,
-				SecurityContextHolder.getContext().getAuthentication().getName());
+		registrarTermini(expedient.getId(), processInstanceId, ExpedientLogAccioTipus.TERMINI_CONTINUAR, terminiIniciat);
 	}
 
 	/**
@@ -268,11 +266,7 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 				false);
 		terminiIniciat.setDataCancelacio(data);
 		suspendTimers(terminiIniciat);
-		crearRegistreTermini(
-				expedient.getId(),
-				processInstanceId,
-				Registre.Accio.CANCELAR,
-				SecurityContextHolder.getContext().getAuthentication().getName());
+		registrarTermini(expedient.getId(), processInstanceId, ExpedientLogAccioTipus.TERMINI_CANCELAR, terminiIniciat);
 	}
 
 	/**
@@ -559,20 +553,17 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 			workflowEngineApi.resumeTimer(timerId, terminiIniciat.getDataFi());
 	}
 
-	private Registre crearRegistreTermini(
+	/** Auditoria de les operacions sobre terminis (abans només quedaven a hel_registre, que no es consultava). */
+	private void registrarTermini(
 			Long expedientId,
 			String processInstanceId,
-			Registre.Accio accio,
-			String responsableCodi) {
-		Registre registre = new Registre(
-				new Date(),
+			ExpedientLogAccioTipus tipus,
+			TerminiIniciat terminiIniciat) {
+		expedientLoggerHelper.afegirLogExpedientPerProces(
 				expedientId,
-				responsableCodi.toString(),
-				accio,
-				Registre.Entitat.TERMINI,
-				expedientId.toString());
-		registre.setProcessInstanceId(processInstanceId);
-		return registreRepository.save(registre);
+				processInstanceId,
+				tipus,
+				terminiIniciat != null && terminiIniciat.getTermini() != null ? terminiIniciat.getTermini().getNom() : null);
 	}
 
 	private TerminiIniciat comprovarTerminiIniciat(

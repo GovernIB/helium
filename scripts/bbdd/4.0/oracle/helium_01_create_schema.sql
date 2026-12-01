@@ -647,7 +647,44 @@ CREATE TABLE HEL_EXPEDIENT_LOG(
   PROCESS_INSTANCE_ID  VARCHAR2(64 CHAR),
   TARGET_ID            VARCHAR2(255 CHAR)       NOT NULL,
   USUARI               VARCHAR2(255 CHAR)       NOT NULL,
-  EXPEDIENT_ID         NUMBER(19)               NOT NULL
+  EXPEDIENT_ID         NUMBER(19),
+  CATEGORIA            VARCHAR2(32 CHAR),
+  ORIGEN               VARCHAR2(32 CHAR),
+  RESULTAT             VARCHAR2(16 CHAR),
+  ERROR                VARCHAR2(1024 CHAR),
+  DESCRIPCIO           VARCHAR2(1024 CHAR),
+  RESUM_CANVIS         CLOB,
+  OPERACIO_PARE_ID     NUMBER(19),
+  EXECUCIO_MASSIVA_ID  NUMBER(19),
+  EXPEDIENT_TIPUS_ID   NUMBER(19),
+  ENTORN_ID            NUMBER(19),
+  EXPEDIENT_NUMERO     VARCHAR2(255 CHAR)
+);
+
+CREATE TABLE HEL_RETROCES_OPERACIO(
+  ID                   NUMBER(19)               NOT NULL,
+  EXPEDIENT_ID         NUMBER(19)               NOT NULL,
+  EXPEDIENT_TIPUS_ID   NUMBER(19)               NOT NULL,
+  LOG_ID               NUMBER(19)               NOT NULL,
+  DATA                 TIMESTAMP(6)             NOT NULL,
+  ESTAT                VARCHAR2(16 CHAR)        NOT NULL,
+  BLOQUEJANT           NUMBER(1)                DEFAULT 0 NOT NULL,
+  TEMPORAL             NUMBER(1)                DEFAULT 0 NOT NULL,
+  TE_DOCUMENTS         NUMBER(1)                DEFAULT 0 NOT NULL,
+  RETROCES_LOG_ID      NUMBER(19),
+  MIDA                 NUMBER(10)               NOT NULL,
+  DADES                BLOB                     NOT NULL
+);
+
+CREATE TABLE HEL_RETROCES_PURGA(
+  CODI                 VARCHAR2(32 CHAR)        NOT NULL,
+  NODE                 VARCHAR2(255 CHAR),
+  DATA_INICI           TIMESTAMP(6),
+  DATA_FI              TIMESTAMP(6),
+  EXPEDIENTS           NUMBER(19),
+  OPERACIONS           NUMBER(19),
+  DOCUMENTS            NUMBER(19),
+  ERROR                VARCHAR2(1024 CHAR)
 );
 
 CREATE TABLE HEL_EXPEDIENT_RELS

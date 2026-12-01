@@ -303,12 +303,6 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				null,
 				annexosPerNotificar);
 
-		expedientRegistreHelper.crearRegistreCrearDocumentInstanciaProces(
-				expedient.getId(),
-				processInstanceId,
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				documentCodi,
-				arxiuNom);
 
 		return conversioTipusHelper.convertir(documentStoreCreat, DocumentStoreDto.class);
 	}
@@ -387,13 +381,6 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				ntiEstadoElaboracion,
 				ntiTipoDocumental,
 				ntiIdOrigen);
-		expedientRegistreHelper.crearRegistreModificarDocumentInstanciaProces(
-				expedient.getId(),
-				processInstanceId,
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				documentCodi,
-				arxiuNomAntic,
-				arxiuNom);
 
 		return conversioTipusHelper.convertir(documentStoreModificat, DocumentStoreDto.class);
 	}
@@ -609,19 +596,6 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId(), 
 				documentStoreId);
 		String user = SecurityContextHolder.getContext().getAuthentication().getName();
-		if (!documentStore.isAdjunt()) {
-			expedientRegistreHelper.crearRegistreEsborrarDocumentInstanciaProces(
-					expedient.getId(),
-					processInstanceId,
-					user,
-				documentStore.getCodi());
-		} else {
-			expedientRegistreHelper.crearRegistreEsborrarDocumentInstanciaProces(
-					expedient.getId(),
-					processInstanceId,
-					user,
-					documentStore.getAdjuntTitol());
-		}
 	}
 
     @Override
@@ -2417,10 +2391,6 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				documentStore.getNtiIdDocumentoOrigen());
 
 		// Enregistra la firma del document als logs
-		expedientRegistreHelper.crearRegistreSignarDocument(
-				processInstanceId,
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				documentStore.getCodiDocument());
 
 		// Afegeix el log a l'expedient
 		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(

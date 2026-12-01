@@ -1,0 +1,132 @@
+package es.caib.helium.logic.retroces;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
+import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
+import es.caib.helium.persistence.entity.ExpedientLog;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * El que fa una operació sobre un expedient dins una transacció: la fila d'auditoria arrel, les niades i els valors
+ * anteriors de tot el que modifica. Es recull en memòria i s'escriu en una sola inserció en confirmar la transacció
+ * ({@link RetrocesHelper#tancar}).
+ *
+ * @author Limit Tecnologies <limit@limit.es>
+ */
+@Getter
+@Setter
+public class OperacioExpedient {
+
+	private final Long expedientId;
+	private Long expedientTipusId;
+	private Long entornId;
+	private String expedientNumero;
+	private String processInstanceId;
+	private boolean retrocesActiu;
+	private int valorMaxBytes;
+	private int documentMaxBytes;
+	private boolean auditoriaValors;
+	private OrigenOperacioEnumDto origen;
+	private Long execucioMassivaId;
+
+	/** Primera fila d'auditoria de la transacció: l'operació. */
+	private ExpedientLog arrel;
+	/** Files niades (operacions fetes dins l'arrel). */
+	private final List<ExpedientLog> logs = new ArrayList<>();
+	/** Camps de l'expedient en obrir l'operació. */
+	private Map<String, String> campsExpedient;
+	/** Foto del motor d'abans de l'operació. */
+	private EstatMotorDto motor;
+	private final Map<String, RetrocesDelta> deltes = new LinkedHashMap<>();
+	/** Codis de documents per document (deltes de contingut), per filtrar els "No retrocedir valor". */
+	private final Map<Long, String[]> documentsContingut = new LinkedHashMap<>();
+	private final Set<String> codisDades = new TreeSet<>();
+	private final Set<String> codisDocuments = new TreeSet<>();
+	private final Map<String, String> valorsAuditoria = new LinkedHashMap<>();
+	private boolean bloquejant;
+	private String error;
+	/** Informació pròpia d'una operació de retrocés o de refer. */
+	private RetrocesDades extra;
+
+	public OperacioExpedient(Long expedientId) {
+		this.expedientId = expedientId;
+	}
+
+	/** Una variable ha canviat. Els valors són el DadesValor en JSON ("null" si el valor és nul, null si no hi era). */
+	void registrarDada(String p, String k, String codi, String anterior, String nou) {
+		codisDades.add(codi);
+		if (auditoriaValors) {
+			valorsAuditoria.putIfAbsent(codi, RetrocesHelper.resumValorDada(anterior));
+			valorsAuditoria.put(codi + "→", RetrocesHelper.resumValorDada(nou));
+		}
+		if (!retrocesActiu) {
+			return;
+		}
+		String clau = RetrocesDelta.clau(RetrocesDelta.Tipus.DADA, p, k, codi);
+		RetrocesDelta delta = deltes.get(clau);
+		if (delta == null) {
+			delta = new RetrocesDelta(RetrocesDelta.Tipus.DADA, p, k, codi);
+			delta.setE(anterior != null);
+			if (anterior != null && anterior.length() > valorMaxBytes) {
+				delta.setNr(true);
+			} else {
+				delta.setA(anterior);
+			}
+			deltes.put(clau, delta);
+		}
+		delta.setH(RetrocesHelper.hash(nou));
+	}
+
+	/** Un document s'enllaçarà, se substituirà o es desenllaçarà d'un procés o tasca (abans del canvi). */
+	void registrarEnllac(String p, String k, String codi, Long documentStoreAnterior) {
+		codisDocuments.add(codi);
+		if (!retrocesActiu) {
+			return;
+		}
+		String clau = RetrocesDelta.clau(RetrocesDelta.Tipus.DOCUMENT, p, k, codi);
+		if (!deltes.containsKey(clau)) {
+			RetrocesDelta delta = new RetrocesDelta(RetrocesDelta.Tipus.DOCUMENT, p, k, codi);
+			delta.setE(documentStoreAnterior != null);
+			delta.setA(documentStoreAnterior != null ? documentStoreAnterior.toString() : null);
+			deltes.put(clau, delta);
+		}
+	}
+
+	/** Les metadades o el contingut d'un document canviaran (abans del canvi). */
+	void registrarContingut(Long documentStoreId, String codi, String processInstanceId, String anterior, boolean noRestaurable) {
+		codisDocuments.add(codi);
+		if (!retrocesActiu) {
+			return;
+		}
+		String clau = RetrocesDelta.clau(RetrocesDelta.Tipus.DOCUMENT_CONTINGUT, null, null, documentStoreId.toString());
+		if (!deltes.containsKey(clau)) {
+			RetrocesDelta delta = new RetrocesDelta(RetrocesDelta.Tipus.DOCUMENT_CONTINGUT, null, null, documentStoreId.toString());
+			delta.setE(true);
+			delta.setA(anterior);
+			delta.setNr(noRestaurable);
+			deltes.put(clau, delta);
+			documentsContingut.put(documentStoreId, new String[] {codi, processInstanceId});
+		}
+	}
+
+	boolean teCanvis() {
+		return !deltes.isEmpty() || !codisDades.isEmpty() || !codisDocuments.isEmpty();
+	}
+
+	List<ExpedientLog> getTotsElsLogs() {
+		List<ExpedientLog> tots = new ArrayList<>();
+		if (arrel != null) {
+			tots.add(arrel);
+		}
+		tots.addAll(logs);
+		return tots;
+	}
+
+}

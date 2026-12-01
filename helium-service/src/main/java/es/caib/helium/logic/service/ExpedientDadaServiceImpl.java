@@ -116,19 +116,12 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 				new Permission[] {
 						ExtendedPermission.DATA_MANAGE,
 						ExtendedPermission.ADMINISTRATION});
-//		expedientLoggerHelper.afegirLogExpedientPerProces(
-//				processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId(),
-//				ExpedientLogAccioTipus.PROCES_VARIABLE_CREAR,
-//				varCodi);
-		expedientDadaHelper.setDada(expedient, processInstanceId, null, varCodi, varValor);
-		Registre registre = crearRegistreInstanciaProces(
+		expedientLoggerHelper.afegirLogExpedientPerProces(
 				expedientId,
 				processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId(),
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				Registre.Accio.MODIFICAR);
-		registre.setMissatge("Crear variable '" + varCodi + "'");
-		if (varValor != null)
-			registre.setValorNou(varValor.toString());
+				ExpedientLogAccioTipus.PROCES_VARIABLE_CREAR,
+				varCodi);
+		expedientDadaHelper.setDada(expedient, processInstanceId, null, varCodi, varValor);
 	}
 
 	/**
@@ -163,17 +156,6 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 				null,
 				varCodi,
 				varValor);
-		Registre registre = crearRegistreInstanciaProces(
-				expedientId,
-				processInstanceId,
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				Registre.Accio.MODIFICAR);
-		registre.setMissatge("Modificar variable '" + varCodi + "'");
-		if (valorVell != null)
-			registre.setValorVell(valorVell.toString());
-		if (varValor != null)
-			registre.setValorNou(varValor.toString());
-		registre.setProcessInstanceId(processInstanceId);
 
 		expedientDadaHelper.setDada(expedient, processInstanceId, null, varCodi, varValor);
 	}
@@ -203,12 +185,6 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 				varCodi);
 		expedientDadaHelper.deleteDada(e, processInstanceId, null, varCodi);
 
-		Registre registre = crearRegistreInstanciaProces(
-				expedientId,
-				processInstanceId,
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				Registre.Accio.MODIFICAR);
-		registre.setMissatge("Esborrar variable '" + varCodi + "'");
 	}
 
 	/**
@@ -675,20 +651,6 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 
 	/*********************/
 
-	private Registre crearRegistreInstanciaProces(
-			Long expedientId,
-			String processInstanceId,
-			String responsableCodi,
-			Registre.Accio accio) {
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				responsableCodi,
-				accio,
-				Registre.Entitat.INSTANCIA_PROCES,
-				processInstanceId);
-		return registreRepository.save(registre);
-	}
 
 	private static final Logger logger = LoggerFactory.getLogger(ExpedientDadaServiceImpl.class);
 

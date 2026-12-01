@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
+import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -247,6 +249,10 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	private PeticioPinbalRepository peticioPinbalRepository;
 	@Resource
 	private ExpedientTascaRepository expedientTascaRepository;
+	@Autowired
+	private ExpedientLoggerRepository expedientLoggerRepository;
+	@Autowired
+	private RetrocesOperacioRepository retrocesOperacioRepository;
 
 	@Resource
 	private ExpedientTipusUnitatOrganitzativaRepository expedientTipusUnitatOrganitzativaRepository;
@@ -759,6 +765,19 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		expedientDadaHelper.deleteByExpedient(expedient.getId());
 		expedientDocumentHelper.deleteByExpedient(expedient.getId());
 		expedientTascaRepository.deleteByExpedientId(expedient.getId());
+		// La informació de retrocés s'esborra; l'auditoria es conserva desvinculada de l'expedient, amb el número i
+		// el tipus desnormalitzats, i n'hi queda l'esborrat
+		retrocesOperacioRepository.deleteByExpedientId(expedient.getId());
+		expedientLoggerHelper.afegirLogExpedient(
+				expedient.getId(),
+				ExpedientLogAccioTipus.EXPEDIENT_ESBORRAR,
+				expedient.getTitol());
+		expedientLoggerRepository.desnormalitzarExpedient(
+				expedient.getId(),
+				expedient.getNumeroIdentificador(),
+				expedient.getTipus().getId(),
+				expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
+		expedientLoggerRepository.desvincularExpedient(expedient.getId());
 		expedientRepository.delete(expedient);
 		if (expedient.getArxiuUuid() != null && pluginHelper.arxiuExisteixExpedient(expedient.getArxiuUuid())) {
 			try {
@@ -1323,14 +1342,12 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				false);
 		DocumentStore documentStore = documentStoreRepository.findById(documentStoreId).orElse(null);
 		if (documentStore != null && documentStore.isSignat()) {
-			String codi = documentStore.getCodi();
-			documentStore.setSignat(false);
-			expedientRegistreHelper.crearRegistreEsborrarSignatura(
+			expedientLoggerHelper.afegirLogExpedientPerProces(
 					expedient.getId(),
-					expedient.getProcessInstanceId(),
-					SecurityContextHolder.getContext().getAuthentication().getName(),
+					documentStore.getProcessInstanceId() != null ? documentStore.getProcessInstanceId() : expedient.getProcessInstanceId(),
+					ExpedientLogAccioTipus.PROCES_DOCUMENT_SIGNATURA_ESBORRAR,
 					documentStore.getCodi());
-			List<WTaskInstance> tasks = workflowEngineApi.findTaskInstancesForProcessInstance(expedient.getProcessInstanceId(), false);
+			documentStore.setSignat(false);
 		}
 	}
 
@@ -1402,10 +1419,6 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		expedient.setAnulat(true);
 		expedient.setComentariAnulat(motiu);
 		expedientDadaHelper.deleteByExpedient(expedient.getId());
-		crearRegistreExpedient(
-				expedient.getId(),
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				Registre.Accio.ANULAR);
 		mesuresTemporalsHelper.mesuraCalcular(
 				"Anular",
 				"expedient",
@@ -3086,19 +3099,6 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	}
 
 
-	private Registre crearRegistreExpedient(
-			Long expedientId,
-			String responsableCodi,
-			Registre.Accio accio) {
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				responsableCodi,
-				accio,
-				Registre.Entitat.EXPEDIENT,
-				String.valueOf(expedientId));
-		return registreRepository.save(registre);
-	}
 
 	private boolean permetreExecutarAccioExpedient(
 			Accio accio,

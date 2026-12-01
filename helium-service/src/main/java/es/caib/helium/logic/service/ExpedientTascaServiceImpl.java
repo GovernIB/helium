@@ -154,11 +154,6 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 					null);
 			workflowEngineApi.cancelTaskInstance(String.valueOf(tascaId));
 			tascaHelper.refreshExpedientTasca(tascaId);
-			crearRegistreTasca(
-					expedientId,
-					String.valueOf(tascaId),
-					SecurityContextHolder.getContext().getAuthentication().getName(),
-					Registre.Accio.CANCELAR);
 		} else {
 			throw new ValidacioException("L'expedient " + expedient.getIdentificador() + " està aturat");
 		}
@@ -189,11 +184,6 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 					null);
 			workflowEngineApi.suspendTaskInstance(String.valueOf(tascaId));
 			tascaHelper.refreshExpedientTasca(tascaId);
-			crearRegistreTasca(
-					expedientId,
-					String.valueOf(tascaId),
-					SecurityContextHolder.getContext().getAuthentication().getName(),
-					Registre.Accio.ATURAR);
 		} else {
 			throw new ValidacioException("L'expedient " + expedient.getIdentificador() + " està aturat");
 		}
@@ -224,11 +214,6 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 					null);
 			workflowEngineApi.resumeTaskInstance(String.valueOf(tascaId));
 			tascaHelper.refreshExpedientTasca(tascaId);
-			crearRegistreTasca(
-					expedientId,
-					String.valueOf(tascaId),
-					SecurityContextHolder.getContext().getAuthentication().getName(),
-					Registre.Accio.REPRENDRE);
 		} else {
 			throw new ValidacioException("L'expedient " + expedient.getIdentificador() + " està aturat");
 		}
@@ -265,46 +250,12 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 			String currentActors = expedientLoggerHelper.getActorsPerReassignacioTasca(tascaId);
 			expedientLog.setAccioParams(previousActors + "::" + currentActors);
 			String usuari = SecurityContextHolder.getContext().getAuthentication().getName();
-			crearRegistreReassignarTasca(
-					expedient.getId(),
-					tascaId,
-					usuari,
-					expressio);
 			tascaHelper.refreshExpedientTasca(tascaId);
 		} else {
 			throw new ValidacioException("L'expedient " + expedient.getIdentificador() + " està aturat");
 		}
 	}
 
-	private Registre crearRegistreTasca(
-			Long expedientId,
-			String tascaId,
-			String responsableCodi,
-			Registre.Accio accio) {
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				responsableCodi,
-				accio,
-				Registre.Entitat.TASCA,
-				tascaId);
-		return registreRepository.save(registre);
-	}
-	private Registre crearRegistreReassignarTasca(
-			Long expedientId,
-			String tascaId,
-			String responsableCodi,
-			String expression) {
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				responsableCodi,
-				Registre.Accio.MODIFICAR,
-				Registre.Entitat.TASCA,
-				tascaId);
-		registre.setMissatge("Reassignació de la tasca amb l'expressió \"" + expression + "\"");
-		return registreRepository.save(registre);
-	}
 
 	private static final Logger logger = LoggerFactory.getLogger(ExpedientTascaServiceImpl.class);
 

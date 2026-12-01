@@ -11,6 +11,7 @@ import java.util.zip.ZipInputStream;
 import es.caib.helium.bpmn.engine.*;
 import es.caib.helium.commons.dto.TascaOutcomeDto;
 import es.caib.helium.bpmn.api.HeliumApi;
+import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import es.caib.helium.logic.intf.bpmn.MotorHeliumService;
 import groovy.lang.GroovyShell;
 import org.flowable.bpmn.converter.BpmnXMLConverter;
@@ -1007,8 +1008,20 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	@Override
 	public void tokenRedirect(String tokenId, String nodeName, boolean cancelTasks, boolean enterNodeIfTask,
 			boolean executeNode) {
-		// TODO Auto-generated method stub
-
+		// Mou l'execució a l'activitat sense executar les del mig. Les tasques de l'activitat d'origen es tanquen
+		// (Flowable no permet deixar-les obertes en moure l'execució) i, si el destí és una tasca, se'n crea una.
+		Execution execution = processEngine.getRuntimeService()
+			.createExecutionQuery()
+			.executionId(tokenId)
+			.singleResult();
+		if (execution == null) {
+			throw new FlowableObjectNotFoundException("No s'ha trobat l'execució " + tokenId, Execution.class);
+		}
+		processEngine.getRuntimeService()
+			.createChangeActivityStateBuilder()
+			.processInstanceId(execution.getProcessInstanceId())
+			.moveExecutionToActivityId(tokenId, nodeName)
+			.changeState();
 	}
 
 	@Override
@@ -1360,8 +1373,7 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	@Override
 	public void tokenRedirect(long longValue, String nodeName, boolean cancelTasks, boolean enterNodeIfTask,
 			boolean executeNode) {
-		// TODO Auto-generated method stub
-
+		tokenRedirect(Long.toString(longValue), nodeName, cancelTasks, enterNodeIfTask, executeNode);
 	}
 
 	@Override
@@ -1633,6 +1645,24 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 				.getTaskService()
 				.complete(task.getId(), null, variables);
 		}
+	}
+
+
+	// Retrocés
+
+	@Override
+	public EstatMotorDto getEstatMotor(String rootProcessInstanceId) {
+		return new EstatMotorFlowable(processEngine).foto(rootProcessInstanceId);
+	}
+
+	@Override
+	public List<String> comprovarRestauracioEstatMotor(String rootProcessInstanceId, EstatMotorDto estat) {
+		return new EstatMotorFlowable(processEngine).comprovar(rootProcessInstanceId, estat);
+	}
+
+	@Override
+	public Map<String, String> restaurarEstatMotor(String rootProcessInstanceId, EstatMotorDto estat) {
+		return new EstatMotorFlowable(processEngine).restaurar(rootProcessInstanceId, estat);
 	}
 
 }

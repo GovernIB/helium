@@ -70,5 +70,6 @@ INSERT INTO HEL_PARAMETRE (ID, CODI, NOM, DESCRIPCIO, VALOR)
       		 'Data actualització Unitats Organitzatives', 
       		 'Data de la darrera actualització d''unitats organitzatives. Indica la darrera data d''actualització a partir de la qual es demanen els canvis.',
       		 NULL);
-      		 
-      		 
+
+-- Bloqueig de la purga del retrocés
+INSERT INTO HEL_RETROCES_PURGA (CODI, DATA_FI) VALUES ('RETROCES', SYSTIMESTAMP);

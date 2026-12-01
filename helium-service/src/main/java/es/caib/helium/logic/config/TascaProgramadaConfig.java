@@ -1,5 +1,6 @@
 package es.caib.helium.logic.config;
 
+import es.caib.helium.logic.retroces.RetrocesConfig;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -38,6 +39,7 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
 	public static final String comprovarEmailAnotacionsNoAgrupats = "comprovarEmailAnotacionsNoAgrupats";
 	public static final String comprovarEmailAnotacionsAgrupats = "comprovarEmailAnotacionsAgrupats";
 	public static final String migrarExpedientsArxiu = "migrarExpedientsArxiu";
+	public static final String purgarRetroces = "purgarRetroces";
 
 	@Autowired
 	private ApplicationContext applicationContext;
@@ -230,6 +232,23 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
                     }
                 }
     	);
+
+		/** Purga de la informació de retrocés (cron "es.caib.helium.retroces.purga.cron", per defecte a les 02:00). */
+		addTask(
+				purgarRetroces,
+				new Runnable() {
+					@Override
+					public void run() {
+						monitorTasquesService.inici(purgarRetroces);
+						try {
+							getTascaProgramadaService().purgarRetroces();
+							monitorTasquesService.fi(purgarRetroces);
+						} catch (Throwable th) {
+							tractarErrorTascaSegonPla(th, purgarRetroces);
+						}
+					}
+				}
+		);
 	}
 
 	/** Enregistre l'error als logs i marca la tasca amb error. */
@@ -249,6 +268,25 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
 	/** Mètode privat per obtenir la següent data segons el codi de la tasca. */
 	private Trigger getTrigger(String taskCodi) {
 
+		if (taskCodi.equals(purgarRetroces)) {
+			return new Trigger() {
+				@Override
+				public Date nextExecutionTime(TriggerContext triggerContext) {
+					String cron = RetrocesConfig.PURGA_CRON_DEFECTE;
+					try {
+						String valor = GlobalProperties.getInstance().getProperty(RetrocesConfig.PURGA_CRON);
+						if (valor != null && !valor.isBlank()) {
+							cron = valor;
+						}
+					} catch (Exception e) {
+						logger.warn("Error consultant la propietat per la propera execució de la purga del retrocés: " + e.getMessage());
+					}
+					Date nextExecution = new CronTrigger(cron).nextExecutionTime(triggerContext);
+					monitorTasquesService.updateProperaExecucio(purgarRetroces, nextExecution.getTime() - System.currentTimeMillis());
+					return nextExecution;
+				}
+			};
+		}
 		if (taskCodi.equals(comprovarExecucionsMassives)) {
             return new Trigger() {
                 @Override

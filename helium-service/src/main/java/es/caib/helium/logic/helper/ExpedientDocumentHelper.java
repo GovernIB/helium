@@ -25,6 +25,8 @@ import org.apache.tika.mime.MimeType;
 import org.apache.tika.mime.MimeTypeException;
 import org.apache.tika.mime.MimeTypes;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import es.caib.helium.logic.retroces.RetrocesHelper;
 import org.springframework.stereotype.Component;
 
 import javax.activation.MimetypesFileTypeMap;
@@ -46,6 +48,10 @@ public class ExpedientDocumentHelper {
 //	private DocumentNotificacioRepository documentNotificacioRepository;
 	@Autowired
 	private ExpedientDocumentRepository expedientDocumentRepository;
+	/** Captura dels canvis per a l'auditoria i el retrocés (opcional a les proves). */
+	@Autowired(required = false)
+	@Lazy
+	private RetrocesHelper retrocesHelper;
 //	@Autowired
 //	private PortasignaturesRepository portasignaturesRepository;
 //	@Autowired
@@ -394,7 +400,42 @@ public class ExpedientDocumentHelper {
 //	}
 //
 	public void delete(Long documentStoreId) {
+		if (retrocesHelper != null) {
+			for (ExpedientDocument enllac : expedientDocumentRepository.findByDocumentStoreId(documentStoreId)) {
+				retrocesHelper.documentEnllacModificat(
+						enllac.getExpedient(),
+						enllac.getProcessInstanceId(),
+						enllac.getTaskId(),
+						enllac.getCodi(),
+						documentStoreId);
+			}
+		}
 		expedientDocumentRepository.deleteByDocumentStoreId(documentStoreId);
+	}
+
+	/**
+	 * Torna l'enllaç d'un document d'un procés o tasca al document indicat (null l'elimina). El canvi es captura com
+	 * qualsevol altre (així es pot refer un retrocés).
+	 */
+	public void restaurarEnllac(Expedient expedient, String processInstanceId, String taskId, String codi, DocumentStore documentStore) {
+		ExpedientDocument actual = expedientDocumentRepository.findByCodi(codi, expedient.getId(), processInstanceId, taskId);
+		if (documentStore == null) {
+			if (actual != null) {
+				if (retrocesHelper != null) {
+					retrocesHelper.documentEnllacModificat(expedient, processInstanceId, taskId, codi, actual.getDocumentStore().getId());
+				}
+				expedientDocumentRepository.delete(actual);
+			}
+			return;
+		}
+		upsert(documentStore, codi, expedient, processInstanceId, taskId);
+	}
+
+	/** Enllaça a una tasca els documents d'una altra (p. ex. a la tasca que es torna a crear en retrocedir). */
+	public void copiarDocumentsTasca(Expedient expedient, String taskIdOrigen, String taskIdDesti) {
+		for (ExpedientDocument enllac : expedientDocumentRepository.findByTaskId(taskIdOrigen)) {
+			upsert(enllac.getDocumentStore(), enllac.getCodi(), expedient, enllac.getProcessInstanceId(), taskIdDesti);
+		}
 	}
 
 	public void deleteByExpedient(Long expedientId) {
@@ -413,6 +454,14 @@ public class ExpedientDocumentHelper {
 										expedientId,
 										processInstanceId,
 										taskId);
+		if (retrocesHelper != null && expedient != null) {
+			retrocesHelper.documentEnllacModificat(
+					expedient,
+					processInstanceId,
+					taskId,
+					codi,
+					entity != null ? entity.getDocumentStore().getId() : null);
+		}
 		if (entity != null) {
 			entity.setDocumentStore(documentStore);
 		} else {

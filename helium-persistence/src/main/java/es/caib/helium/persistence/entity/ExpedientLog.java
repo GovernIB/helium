@@ -8,6 +8,9 @@ import java.util.Date;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
+import javax.persistence.Lob;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -21,6 +24,9 @@ import javax.persistence.Transient;
 
 import org.hibernate.annotations.ForeignKey;
 
+import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
+
 /**
  * Objecte de domini que representa una entrada de log d'un expedient.
  *
@@ -31,6 +37,8 @@ import org.hibernate.annotations.ForeignKey;
 public class ExpedientLog implements Serializable, GenericEntity<Long> {
 
 	private static int MAX_PARAMETERS_LENGTH = 2048;
+	private static final int MAX_ERROR_LENGTH = 1024;
+	private static final int MAX_DESCRIPCIO_LENGTH = 1024;
 
 	public enum ExpedientLogAccioTipus {
 		PROCES_VARIABLE_CREAR,			// 0
@@ -72,8 +80,28 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		EXPEDIENT_MIGRAR_ARXIU,
 		ANOTACIO_RELACIONAR,
 		PROCES_DOCUMENT_FIRMAR,
-		EXPEDIENT_ESTAT_CANVIAR
+		EXPEDIENT_ESTAT_CANVIAR,
+		// Els valors es desen per ordinal: els nous sempre al final.
+		/** Canvis fets pel sistema (timers, jobs asíncrons del motor) sense cap operació d'usuari. */
+		PROCES_EXECUCIO_AUTOMATICA,		// 40
+		/** Desfà un retrocés. */
+		EXPEDIENT_REFER,
+		EXPEDIENT_ESBORRAR,
+		EXPEDIENT_TOKEN_REDIRIGIR,
+		TERMINI_INICIAR,
+		TERMINI_PAUSAR,					// 45
+		TERMINI_CONTINUAR,
+		TERMINI_CANCELAR,
+		TERMINI_MODIFICAR,
+		PROCES_DOCUMENT_SIGNATURA_ESBORRAR,
+		/** Purga programada de la informació de retrocés (sense expedient). */
+		RETROCES_PURGAR					// 50
 		}
+
+	/** Resultat d'una operació. */
+	public enum ExpedientLogResultat {
+		OK,
+		ERROR}
 
 	public enum ExpedientLogEstat {
 		NORMAL,
@@ -107,6 +135,21 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	private Expedient expedient;
 	private Long iniciadorRetroces;
 
+	// Auditoria
+	private ExpedientLogCategoriaEnumDto categoria;
+	private OrigenOperacioEnumDto origen;
+	private ExpedientLogResultat resultat = ExpedientLogResultat.OK;
+	private String error;
+	private String descripcio;
+	private String resumCanvis;
+	/** Operació dins la qual s'ha fet aquesta (p. ex. una acció dins una tasca, o el retrocés que es refà). */
+	private Long operacioPareId;
+	private Long execucioMassivaId;
+	// Desnormalitzats: cerques transversals i traça dels expedients esborrats
+	private Long expedientTipusId;
+	private Long entornId;
+	private String expedientNumero;
+
 	public ExpedientLog() {}
 	public ExpedientLog(
 			Expedient expedient,
@@ -117,6 +160,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		this.usuari = usuari;
 		this.targetId = targetId;
 		this.accioTipus = accioTipus;
+		this.categoria = categoriaPer(accioTipus);
 	}
 
 	@Id
@@ -200,9 +244,11 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	}
 	public void setAccioTipus(ExpedientLogAccioTipus accioTipus) {
 		this.accioTipus = accioTipus;
+		this.categoria = categoriaPer(accioTipus);
 	}
 
-	@ManyToOne(optional=false)
+	/** Null si l'expedient s'ha esborrat (la traça es conserva amb el número desnormalitzat). */
+	@ManyToOne(optional=true)
 	@JoinColumn(name="expedient_id")
 	@ForeignKey(name="hel_expedient_logs_fk")
 	public Expedient getExpedient() {
@@ -218,6 +264,163 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	}
 	public void setIniciadorRetroces(Long iniciadorRetroces) {
 		this.iniciadorRetroces = iniciadorRetroces;
+	}
+
+	@Column(name="categoria", length=32)
+	@Enumerated(EnumType.STRING)
+	public ExpedientLogCategoriaEnumDto getCategoria() {
+		return categoria;
+	}
+	public void setCategoria(ExpedientLogCategoriaEnumDto categoria) {
+		this.categoria = categoria;
+	}
+
+	@Column(name="origen", length=32)
+	@Enumerated(EnumType.STRING)
+	public OrigenOperacioEnumDto getOrigen() {
+		return origen;
+	}
+	public void setOrigen(OrigenOperacioEnumDto origen) {
+		this.origen = origen;
+	}
+
+	@Column(name="resultat", length=16)
+	@Enumerated(EnumType.STRING)
+	public ExpedientLogResultat getResultat() {
+		return resultat;
+	}
+	public void setResultat(ExpedientLogResultat resultat) {
+		this.resultat = resultat;
+	}
+
+	@Column(name="error", length=1024)
+	public String getError() {
+		return error;
+	}
+	public void setError(String error) {
+		this.error = retallar(error, MAX_ERROR_LENGTH);
+	}
+
+	@Column(name="descripcio", length=1024)
+	public String getDescripcio() {
+		return descripcio;
+	}
+	public void setDescripcio(String descripcio) {
+		this.descripcio = retallar(descripcio, MAX_DESCRIPCIO_LENGTH);
+	}
+
+	/** Codis de les variables i documents afectats (i, si es configura, valors resumits). */
+	@Lob
+	@Column(name="resum_canvis")
+	public String getResumCanvis() {
+		return resumCanvis;
+	}
+	public void setResumCanvis(String resumCanvis) {
+		this.resumCanvis = resumCanvis;
+	}
+
+	@Column(name="operacio_pare_id")
+	public Long getOperacioPareId() {
+		return operacioPareId;
+	}
+	public void setOperacioPareId(Long operacioPareId) {
+		this.operacioPareId = operacioPareId;
+	}
+
+	@Column(name="execucio_massiva_id")
+	public Long getExecucioMassivaId() {
+		return execucioMassivaId;
+	}
+	public void setExecucioMassivaId(Long execucioMassivaId) {
+		this.execucioMassivaId = execucioMassivaId;
+	}
+
+	@Column(name="expedient_tipus_id")
+	public Long getExpedientTipusId() {
+		return expedientTipusId;
+	}
+	public void setExpedientTipusId(Long expedientTipusId) {
+		this.expedientTipusId = expedientTipusId;
+	}
+
+	@Column(name="entorn_id")
+	public Long getEntornId() {
+		return entornId;
+	}
+	public void setEntornId(Long entornId) {
+		this.entornId = entornId;
+	}
+
+	@Column(name="expedient_numero", length=255)
+	public String getExpedientNumero() {
+		return expedientNumero;
+	}
+	public void setExpedientNumero(String expedientNumero) {
+		this.expedientNumero = expedientNumero;
+	}
+
+	private static String retallar(String text, int max) {
+		return text != null && text.length() > max ? text.substring(0, max) : text;
+	}
+
+	/** Tipologia agrupada de cada tipus d'acció. */
+	public static ExpedientLogCategoriaEnumDto categoriaPer(ExpedientLogAccioTipus tipus) {
+		if (tipus == null) {
+			return null;
+		}
+		switch (tipus) {
+			case PROCES_VARIABLE_CREAR:
+			case PROCES_VARIABLE_MODIFICAR:
+			case PROCES_VARIABLE_ESBORRAR:
+			case TASCA_FORM_GUARDAR:
+			case TASCA_FORM_VALIDAR:
+			case TASCA_FORM_RESTAURAR:
+				return ExpedientLogCategoriaEnumDto.DADES;
+			case PROCES_DOCUMENT_AFEGIR:
+			case PROCES_DOCUMENT_MODIFICAR:
+			case PROCES_DOCUMENT_ESBORRAR:
+			case PROCES_DOCUMENT_ADJUNTAR:
+			case PROCES_DOCUMENT_FIRMAR:
+			case PROCES_DOCUMENT_SIGNATURA_ESBORRAR:
+			case TASCA_DOCUMENT_AFEGIR:
+			case TASCA_DOCUMENT_MODIFICAR:
+			case TASCA_DOCUMENT_ESBORRAR:
+			case TASCA_DOCUMENT_SIGNAR:
+				return ExpedientLogCategoriaEnumDto.DOCUMENTS;
+			case PROCES_DOCUMENT_PORTAFIRMES:
+				return ExpedientLogCategoriaEnumDto.INTEGRACIO;
+			case PROCES_SCRIPT_EXECUTAR:
+			case TASCA_ACCIO_EXECUTAR:
+			case EXPEDIENT_ACCIO:
+			case PROCES_EXECUCIO_AUTOMATICA:
+				return ExpedientLogCategoriaEnumDto.EXECUCIO;
+			case TASCA_REASSIGNAR:
+			case TASCA_COMPLETAR:
+			case TASCA_SUSPENDRE:
+			case TASCA_CONTINUAR:
+			case TASCA_CANCELAR:
+			case TASCA_MARCAR_FINALITZAR:
+			case PROCES_LLAMAR_SUBPROCES:
+			case EXPEDIENT_TOKEN_REDIRIGIR:
+				return ExpedientLogCategoriaEnumDto.TRAMITACIO;
+			case TERMINI_INICIAR:
+			case TERMINI_PAUSAR:
+			case TERMINI_CONTINUAR:
+			case TERMINI_CANCELAR:
+			case TERMINI_MODIFICAR:
+				return ExpedientLogCategoriaEnumDto.TERMINIS;
+			case EXPEDIENT_RETROCEDIR:
+			case EXPEDIENT_RETROCEDIR_TASQUES:
+			case EXPEDIENT_REFER:
+			case RETROCES_PURGAR:
+				return ExpedientLogCategoriaEnumDto.RETROCES;
+			case PROCES_ACTUALITZAR:
+			case EXPEDIENT_MIGRAR_ARXIU:
+			case ANOTACIO_RELACIONAR:
+				return ExpedientLogCategoriaEnumDto.ADMINISTRACIO;
+			default:
+				return ExpedientLogCategoriaEnumDto.EXPEDIENT;
+		}
 	}
 
 	@Transient

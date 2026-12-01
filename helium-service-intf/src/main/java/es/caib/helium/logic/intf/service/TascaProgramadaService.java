@@ -39,4 +39,12 @@ public interface TascaProgramadaService {
 	void restartSchedulledTasks(String taskCodi);
 
 	
+
+	/** Purga la informació de retrocés segons les regles configurades (antiguitat, finalització i quota). */
+	public void purgarRetroces();
+
+	/**
+	 * Purga manual de la informació de retrocés d'un tipus d'expedient (segons les regles) o de tot un expedient.
+	 */
+	public void purgarRetroces(Long expedientTipusId, Long expedientId);
 }

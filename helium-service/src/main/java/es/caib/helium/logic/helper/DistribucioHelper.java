@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.helper;
 
+import es.caib.helium.commons.utils.OrigenOperacio;
+import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Array;
@@ -808,6 +810,8 @@ public class DistribucioHelper {
 			Anotacio anotacio,
 			BackofficeArxiuUtils backofficeUtils) throws Exception{
 
+		// Auditoria: les operacions sobre l'expedient venen de la distribució d'anotacions
+		OrigenOperacio.Ambit origen = OrigenOperacio.obrir(OrigenOperacioEnumDto.DISTRIBUCIO, null);
 		try {
 			// Marca que s'està processant
 			this.setProcessant(anotacio.getId(), true);
@@ -1005,6 +1009,7 @@ public class DistribucioHelper {
 			logger.info("Fi el processament de l anotacio de registre amb id de Distribucio =" + (idWs != null ? idWs.getIdentificador() : ""));
 		} finally {
 			this.setProcessant(anotacio.getId(), false);
+			origen.close();
 		}
 	}
 

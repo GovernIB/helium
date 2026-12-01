@@ -1,5 +1,7 @@
 package es.caib.helium.logic.service;
 
+import es.caib.helium.commons.utils.OrigenOperacio;
+import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -999,6 +1001,7 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 		// Programa una interrupció de l'execució en 10 minuts (600 segons)
 		int timeout = this.getTimeoutExecucioMassivaProperty();
 		ScheduledExecutorService scheduler = ThreadUtilsHelium.setTimeout(timeout);
+		OrigenOperacio.Ambit origen = null;
 		try {
 			// Execució de l'acció massiva
 			ExecucioMassivaExpedient ome = execucioMassivaExpedientRepository.findById(ome_id).orElse(null);
@@ -1006,6 +1009,8 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 				throw new NoTrobatException(ExecucioMassivaExpedient.class, ome_id);
 
 			ExecucioMassiva exm = ome.getExecucioMassiva();
+			// Auditoria: les operacions d'aquesta execució queden amb origen MASSIU i enllaçades a l'execució
+			origen = OrigenOperacio.obrir(OrigenOperacioEnumDto.MASSIU, exm.getId());
 			ExecucioMassivaTipus tipus = exm.getTipus();
 			Entorn entorn = entornHelper.getEntornComprovantPermisos(exm.getEntorn(), false);
 
@@ -1193,6 +1198,9 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 				contextTipexp.stop();
 			}
 		} finally {
+			if (origen != null) {
+				origen.close();
+			}
 			scheduler.shutdownNow();
 		}
 	}

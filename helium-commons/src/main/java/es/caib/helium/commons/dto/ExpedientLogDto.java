@@ -3,7 +3,11 @@
  */
 package es.caib.helium.commons.dto;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
+
+import es.caib.helium.commons.utils.ResumCanvis;
 
 
 /**
@@ -25,6 +29,28 @@ public class ExpedientLogDto {
 	private boolean targetTasca;
 	private boolean targetProces;
 	private boolean targetExpedient;
+
+	// Auditoria
+	private String categoria;
+	private String origen;
+	private String resultat;
+	private String error;
+	private String descripcio;
+	private String resumCanvis;
+	private Long operacioPareId;
+	private Long execucioMassivaId;
+	private String expedientNumero;
+	private String processInstanceId;
+	/** Operacions niades (p. ex. una acció executada dins una tasca). */
+	private List<ExpedientLogDto> fills = new ArrayList<ExpedientLogDto>();
+
+	// Retrocés
+	/** Estat de la informació de retrocés (DISPONIBLE, RETROCEDIT, REFET, PARCIAL) o null si no en té. */
+	private String retrocesEstat;
+	/** Té foto del motor: es pot retrocedir fins aquí (mode temporal). */
+	private boolean retrocesTemporal;
+	/** Té efectes que no es poden desfer. */
+	private boolean retrocesBloquejant;
 
 
 
@@ -102,5 +128,38 @@ public class ExpedientLogDto {
 	public void setTargetExpedient(boolean targetExpedient) {
 		this.targetExpedient = targetExpedient;
 	}
+
+
+	public String getCategoria() { return categoria; }
+	public void setCategoria(String categoria) { this.categoria = categoria; }
+	public String getOrigen() { return origen; }
+	public void setOrigen(String origen) { this.origen = origen; }
+	public String getResultat() { return resultat; }
+	public void setResultat(String resultat) { this.resultat = resultat; }
+	public String getError() { return error; }
+	public void setError(String error) { this.error = error; }
+	public String getDescripcio() { return descripcio; }
+	public void setDescripcio(String descripcio) { this.descripcio = descripcio; }
+	public String getResumCanvis() { return resumCanvis; }
+	public void setResumCanvis(String resumCanvis) { this.resumCanvis = resumCanvis; }
+	public Long getOperacioPareId() { return operacioPareId; }
+	public void setOperacioPareId(Long operacioPareId) { this.operacioPareId = operacioPareId; }
+	public Long getExecucioMassivaId() { return execucioMassivaId; }
+	public void setExecucioMassivaId(Long execucioMassivaId) { this.execucioMassivaId = execucioMassivaId; }
+	public String getExpedientNumero() { return expedientNumero; }
+	public void setExpedientNumero(String expedientNumero) { this.expedientNumero = expedientNumero; }
+	public String getProcessInstanceId() { return processInstanceId; }
+	public void setProcessInstanceId(String processInstanceId) { this.processInstanceId = processInstanceId; }
+	public List<ExpedientLogDto> getFills() { return fills; }
+	public void setFills(List<ExpedientLogDto> fills) { this.fills = fills; }
+	public String getRetrocesEstat() { return retrocesEstat; }
+	public void setRetrocesEstat(String retrocesEstat) { this.retrocesEstat = retrocesEstat; }
+	public boolean isRetrocesTemporal() { return retrocesTemporal; }
+	public void setRetrocesTemporal(boolean retrocesTemporal) { this.retrocesTemporal = retrocesTemporal; }
+	public boolean isRetrocesBloquejant() { return retrocesBloquejant; }
+	public void setRetrocesBloquejant(boolean retrocesBloquejant) { this.retrocesBloquejant = retrocesBloquejant; }
+	public boolean isResultatError() { return "ERROR".equals(resultat); }
+	/** Elements del resum de canvis (variables, documents i camps de l'expedient), per mostrar-los per separat. */
+	public List<ResumCanvis.Element> getElementsCanvis() { return ResumCanvis.llegir(resumCanvis); }
 
 }

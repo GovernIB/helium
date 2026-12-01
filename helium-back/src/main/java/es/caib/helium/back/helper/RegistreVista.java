@@ -1,0 +1,211 @@
+package es.caib.helium.back.helper;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.InstanciaProcesDto;
+
+/**
+ * Organitza les operacions del registre d'un expedient per mostrar-les a la pestanya Registre: en una sola taula o en
+ * una per procés, i amb totes les operacions (detallat) o agrupant les de cada tasca en una fila (per tasques).
+ *
+ * Les operacions arriben de la més recent a la més antiga i es manté aquest ordre: una tasca ocupa la posició de la
+ * seva operació més recent.
+ */
+public class RegistreVista {
+
+	public enum Vista { PROCESSOS, UNICA }
+	public enum Agrupacio { DETALL, TASQUES }
+
+	private RegistreVista() {}
+
+	/**
+	 * @param operacions operacions arrel (amb les niades a {@code fills}), de la més recent a la més antiga.
+	 * @param arbre instàncies de procés de l'expedient (la principal primer); pot ser buit (expedients per estats).
+	 * @param processInstancePrincipalId instància de procés principal de l'expedient.
+	 */
+	public static List<Grup> agrupar(
+			List<ExpedientLogDto> operacions,
+			List<InstanciaProcesDto> arbre,
+			String processInstancePrincipalId,
+			Vista vista,
+			Agrupacio agrupacio) {
+		Map<String, Grup> grups = new LinkedHashMap<String, Grup>();
+		Grup unic = new Grup(null, null, true);
+		if (vista == Vista.PROCESSOS && arbre != null) {
+			for (InstanciaProcesDto proces : arbre) {
+				boolean principal = proces.getId().equals(processInstancePrincipalId);
+				grups.put(proces.getId(), new Grup(proces.getId(), principal ? null : proces.getTitol(), principal));
+			}
+		}
+		Map<String, Tasca> tasques = new LinkedHashMap<String, Tasca>();
+		for (ExpedientLogDto operacio : operacions) {
+			Grup grup = vista == Vista.PROCESSOS && !grups.isEmpty()
+					? grupPer(grups, operacio.getProcessInstanceId(), processInstancePrincipalId)
+					: unic;
+			String tascaId = agrupacio == Agrupacio.TASQUES ? tascaId(operacio) : null;
+			if (tascaId == null) {
+				grup.files.add(new Fila(operacio, null));
+				continue;
+			}
+			Tasca tasca = tasques.get(tascaId);
+			if (tasca == null) {
+				tasca = new Tasca(tascaId);
+				tasques.put(tascaId, tasca);
+				grup.files.add(new Fila(null, tasca));
+			}
+			tasca.afegir(operacio);
+		}
+		if (vista != Vista.PROCESSOS || grups.isEmpty()) {
+			List<Grup> resposta = new ArrayList<Grup>();
+			resposta.add(unic);
+			return resposta;
+		}
+		return new ArrayList<Grup>(grups.values());
+	}
+
+	/** Grup de la instància de procés; si ja no és a l'arbre (subprocés esborrat), en crea un al final. */
+	private static Grup grupPer(Map<String, Grup> grups, String processInstanceId, String principalId) {
+		if (processInstanceId == null) {
+			Grup principal = principalId != null ? grups.get(principalId) : null;
+			return principal != null ? principal : grups.values().iterator().next();
+		}
+		Grup grup = grups.get(processInstanceId);
+		if (grup == null) {
+			grup = new Grup(processInstanceId, processInstanceId, false);
+			grup.desconegut = true;
+			grups.put(processInstanceId, grup);
+		}
+		return grup;
+	}
+
+	/** Tasca d'una operació: la de l'operació mateixa o, si no, la primera acció niada que en tingui. */
+	static String tascaId(ExpedientLogDto operacio) {
+		if (operacio.isTargetTasca() && operacio.getTargetId() != null) {
+			return operacio.getTargetId();
+		}
+		for (ExpedientLogDto fill : operacio.getFills()) {
+			if (fill.isTargetTasca() && fill.getTargetId() != null) {
+				return fill.getTargetId();
+			}
+		}
+		return null;
+	}
+
+	private static boolean esCompletar(ExpedientLogDto log) {
+		if ("TASCA_COMPLETAR".equals(log.getAccioTipus())) {
+			return true;
+		}
+		for (ExpedientLogDto fill : log.getFills()) {
+			if ("TASCA_COMPLETAR".equals(fill.getAccioTipus())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Taula de la pestanya: una per procés o una de sola. */
+	public static class Grup {
+		private final String processInstanceId;
+		private final String titol;
+		private final boolean principal;
+		private boolean desconegut;
+		private final List<Fila> files = new ArrayList<Fila>();
+
+		Grup(String processInstanceId, String titol, boolean principal) {
+			this.processInstanceId = processInstanceId;
+			this.titol = titol;
+			this.principal = principal;
+		}
+		public String getProcessInstanceId() { return processInstanceId; }
+		public String getTitol() { return titol; }
+		public boolean isPrincipal() { return principal; }
+		/** La instància de procés ja no existeix (p. ex. un subprocés eliminat en retrocedir). */
+		public boolean isDesconegut() { return desconegut; }
+		public List<Fila> getFiles() { return files; }
+	}
+
+	/** Fila de primer nivell: una operació o una tasca (vista per tasques). */
+	public static class Fila {
+		private final ExpedientLogDto operacio;
+		private final Tasca tasca;
+
+		Fila(ExpedientLogDto operacio, Tasca tasca) {
+			this.operacio = operacio;
+			this.tasca = tasca;
+		}
+		public ExpedientLogDto getOperacio() { return operacio; }
+		public Tasca getTasca() { return tasca; }
+		public boolean isEsTasca() { return tasca != null; }
+	}
+
+	/** Operacions d'una mateixa tasca, de la més recent a la més antiga. */
+	public static class Tasca {
+		private final String id;
+		private String nom;
+		private Date dataInici;
+		private Date dataFi;
+		private final Set<String> usuaris = new LinkedHashSet<String>();
+		private final List<ExpedientLogDto> operacions = new ArrayList<ExpedientLogDto>();
+		private ExpedientLogDto operacioCompletar;
+		private boolean error;
+		private boolean retrocedida = true;
+
+		Tasca(String id) {
+			this.id = id;
+		}
+
+		void afegir(ExpedientLogDto operacio) {
+			operacions.add(operacio);
+			if (nom == null) {
+				nom = nomTasca(operacio);
+			}
+			if (dataFi == null || (operacio.getData() != null && operacio.getData().after(dataFi))) {
+				dataFi = operacio.getData();
+			}
+			if (dataInici == null || (operacio.getData() != null && operacio.getData().before(dataInici))) {
+				dataInici = operacio.getData();
+			}
+			if (operacio.getUsuari() != null) {
+				usuaris.add(operacio.getUsuari());
+			}
+			if (operacioCompletar == null && esCompletar(operacio) && !"RETROCEDIT".equals(operacio.getRetrocesEstat())) {
+				operacioCompletar = operacio;
+			}
+			error |= operacio.isResultatError();
+			retrocedida &= "RETROCEDIT".equals(operacio.getRetrocesEstat());
+		}
+
+		private String nomTasca(ExpedientLogDto operacio) {
+			if (operacio.isTargetTasca() && operacio.getDescripcio() != null) {
+				return operacio.getDescripcio();
+			}
+			for (ExpedientLogDto fill : operacio.getFills()) {
+				if (id.equals(fill.getTargetId()) && fill.getDescripcio() != null) {
+					return fill.getDescripcio();
+				}
+			}
+			return null;
+		}
+
+		public String getId() { return id; }
+		public String getNom() { return nom != null ? nom : id; }
+		public Date getDataInici() { return dataInici; }
+		public Date getDataFi() { return dataFi; }
+		public String getUsuaris() { return String.join(", ", usuaris); }
+		public List<ExpedientLogDto> getOperacions() { return operacions; }
+		/** Operació (no retrocedida) més recent que completa la tasca: és des d'on es pot retrocedir fins aquí. */
+		public ExpedientLogDto getOperacioCompletar() { return operacioCompletar; }
+		public boolean isCompletada() { return operacioCompletar != null; }
+		public boolean isError() { return error; }
+		/** Totes les operacions de la tasca s'han retrocedit. */
+		public boolean isRetrocedida() { return retrocedida; }
+	}
+
+}

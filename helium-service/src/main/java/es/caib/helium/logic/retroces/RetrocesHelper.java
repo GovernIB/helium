@@ -1,0 +1,696 @@
+package es.caib.helium.logic.retroces;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.codahale.metrics.MetricRegistry;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
+import es.caib.helium.commons.utils.OrigenOperacio;
+import es.caib.helium.logic.intf.service.WorkflowEngineApi;
+import es.caib.helium.persistence.entity.DefinicioProces;
+import es.caib.helium.persistence.entity.DocumentStore;
+import es.caib.helium.persistence.entity.Expedient;
+import es.caib.helium.persistence.entity.ExpedientDocument;
+import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogResultat;
+import es.caib.helium.persistence.entity.ExpedientTipus;
+import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.persistence.repository.CampRepository;
+import es.caib.helium.persistence.repository.DefinicioProcesRepository;
+import es.caib.helium.persistence.repository.DocumentRepository;
+import es.caib.helium.persistence.repository.DocumentStoreRepository;
+import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
+import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.ExpedientRepository;
+import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Captura de les operacions sobre expedients per a l'auditoria i el retrocés.
+ *
+ * <p>Cada transacció té un {@link OperacioContext}. La primera fila d'auditoria d'un expedient dins la transacció és
+ * l'operació; les que s'hi afegeixin després en pengen ({@code operacio_pare_id}). Els helpers que escriuen dades
+ * ({@code ExpedientDadaHelper}, {@code ExpedientDocumentHelper}, {@code DocumentHelperV3}) avisen de cada canvi amb el
+ * valor anterior, i els camps de l'expedient es comparen amb els que tenia en obrir l'operació. En confirmar la
+ * transacció s'escriu una sola fila comprimida a {@code hel_retroces_operacio} (si el tipus té el retrocés actiu) i
+ * el resum de canvis a l'auditoria. Si la transacció es desfà, l'intent queda a l'auditoria amb resultat ERROR.</p>
+ *
+ * @author Limit Tecnologies <limit@limit.es>
+ */
+@Slf4j
+@Component
+public class RetrocesHelper {
+
+	public static final String USUARI_SISTEMA = "Sistema";
+
+	/** Operacions que guarden la foto del motor (poden ser destí d'un retrocés temporal o d'un refer). */
+	private static final Set<ExpedientLogAccioTipus> AMB_FOTO_MOTOR = EnumSet.of(
+		ExpedientLogAccioTipus.TASCA_COMPLETAR,
+		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
+		ExpedientLogAccioTipus.EXPEDIENT_REFER);
+
+	static final ObjectMapper MAPPER = new ObjectMapper()
+		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+	@Autowired
+	private RetrocesConfig config;
+	@Autowired
+	private ExpedientRepository expedientRepository;
+	@Autowired
+	private ExpedientLoggerRepository expedientLoggerRepository;
+	@Autowired
+	private RetrocesOperacioRepository retrocesOperacioRepository;
+	@Autowired
+	private ExpedientDocumentRepository expedientDocumentRepository;
+	@Autowired
+	private DocumentStoreRepository documentStoreRepository;
+	@Autowired
+	private CampRepository campRepository;
+	@Autowired
+	private DocumentRepository documentRepository;
+	@Autowired
+	private DefinicioProcesRepository definicioProcesRepository;
+	@Autowired
+	@Lazy
+	private WorkflowEngineApi workflowEngineApi;
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+	@Autowired(required = false)
+	private MetricRegistry metricRegistry;
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Operacions i auditoria
+
+	/** Operació en curs sobre l'expedient (es crea si no n'hi ha). Null si no hi ha cap transacció d'escriptura. */
+	public OperacioExpedient operacio(Expedient expedient) {
+		if (expedient == null || expedient.getId() == null) {
+			return null;
+		}
+		OperacioContext context = OperacioContext.obtenir(this);
+		if (context == null || context.isTancat()) {
+			return null;
+		}
+		return context.getOperacions().computeIfAbsent(expedient.getId(), id -> crearOperacio(expedient));
+	}
+
+	/**
+	 * Assegura que hi ha una operació oberta per a l'expedient: els camps de l'expedient es comparen amb els que té
+	 * ara. Es crida abans que un handler o un script pugui modificar l'expedient (p. ex. en una execució del motor
+	 * sense cap operació d'usuari).
+	 */
+	public void obrirOperacio(Expedient expedient) {
+		operacio(expedient);
+	}
+
+	public boolean isActiu(Expedient expedient) {
+		return expedient != null && config.isActiu(expedient.getTipus());
+	}
+
+	/**
+	 * Desa una fila d'auditoria: hi afegeix l'origen, el tipus i el número de l'expedient i, si ja hi ha una operació
+	 * en curs, la penja d'aquesta. La primera de la transacció és l'operació.
+	 */
+	public ExpedientLog desarLog(ExpedientLog expedientLog) {
+		OperacioExpedient operacio = operacio(expedientLog.getExpedient());
+		omplirAuditoria(expedientLog, expedientLog.getExpedient(), operacio);
+		if (operacio != null && operacio.getArrel() != null) {
+			expedientLog.setOperacioPareId(operacio.getArrel().getId());
+		}
+		ExpedientLog desat = expedientLoggerRepository.save(expedientLog);
+		if (operacio != null) {
+			if (operacio.getArrel() == null) {
+				operacio.setArrel(desat);
+				if (operacio.isRetrocesActiu() && AMB_FOTO_MOTOR.contains(desat.getAccioTipus())) {
+					capturarMotor(operacio);
+				}
+			} else {
+				operacio.getLogs().add(desat);
+			}
+		}
+		return desat;
+	}
+
+	/** Informació d'una operació de retrocés o de refer que s'ha de desar amb els seus canvis. */
+	public void setDadesRetroces(Expedient expedient, RetrocesDades dades) {
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio != null) {
+			operacio.setExtra(dades);
+		}
+	}
+
+	/** Marca l'operació com a bloquejant (té efectes que no es poden desfer). */
+	public void marcarBloquejant(Expedient expedient) {
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio != null) {
+			operacio.setBloquejant(true);
+		}
+	}
+
+	/**
+	 * Desa el motiu de l'error a les operacions en curs: si la transacció es desfà, l'intent fallit queda a
+	 * l'auditoria amb aquest missatge.
+	 */
+	public static void marcarError(Throwable error) {
+		OperacioContext context = OperacioContext.actual();
+		if (context == null || error == null) {
+			return;
+		}
+		Throwable causa = error;
+		while (causa.getCause() != null && causa.getCause() != causa && causa.getMessage() == null) {
+			causa = causa.getCause();
+		}
+		String missatge = causa.getMessage() != null
+				? causa.getMessage()
+				: causa.getClass().getSimpleName();
+		for (OperacioExpedient operacio : context.getOperacions().values()) {
+			if (operacio.getError() == null) {
+				operacio.setError(missatge);
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Captura (la criden els helpers que escriuen)
+
+	/**
+	 * Una variable de l'expedient ha canviat. Els valors són el {@code DadesValor} en JSON: "null" si la variable hi
+	 * és amb valor nul i null si no hi és.
+	 */
+	public void dadaModificada(Expedient expedient, String processId, String taskId, String codi, String anterior, String nou) {
+		if (Objects.equals(anterior, nou)) {
+			return;
+		}
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio != null) {
+			operacio.registrarDada(processId, taskId, codi, anterior, nou);
+		}
+	}
+
+	/** Abans d'enllaçar, substituir o desenllaçar un document d'un procés o d'una tasca. */
+	public void documentEnllacModificat(Expedient expedient, String processId, String taskId, String codi, Long documentStoreAnterior) {
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio != null) {
+			operacio.registrarEnllac(processId, taskId, codi, documentStoreAnterior);
+		}
+	}
+
+	/** Abans de modificar les metadades o el contingut d'un document. */
+	public void documentContingutModificat(Expedient expedient, DocumentStore documentStore) {
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio == null || documentStore == null || documentStore.getId() == null) {
+			return;
+		}
+		if (!operacio.isRetrocesActiu()) {
+			operacio.getCodisDocuments().add(documentStore.getCodi());
+			return;
+		}
+		boolean noRestaurable = documentStore.getArxiuUuid() != null
+				|| (documentStore.getArxiuContingut() != null
+					&& documentStore.getArxiuContingut().length > operacio.getDocumentMaxBytes());
+		String anterior = noRestaurable ? null : escriure(metadadesDocument(documentStore, true));
+		operacio.registrarContingut(
+				documentStore.getId(),
+				documentStore.getCodi(),
+				documentStore.getProcessInstanceId(),
+				anterior,
+				noRestaurable);
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Tancament de la transacció
+
+	void tancar(OperacioContext context) {
+		for (OperacioExpedient operacio : context.getOperacions().values()) {
+			long inici = System.nanoTime();
+			try {
+				tancar(operacio);
+			} catch (Exception ex) {
+				log.error("No s'ha pogut desar l'auditoria i el retrocés de l'operació (expedientId={})",
+						operacio.getExpedientId(), ex);
+			}
+			if (metricRegistry != null) {
+				metricRegistry.timer(MetricRegistry.name(RetrocesHelper.class, "captura"))
+					.update(System.nanoTime() - inici, TimeUnit.NANOSECONDS);
+			}
+		}
+	}
+
+	private void tancar(OperacioExpedient operacio) {
+		Expedient expedient = expedientRepository.findById(operacio.getExpedientId()).orElse(null);
+		if (expedient == null) {
+			// Esborrat dins la mateixa transacció
+			return;
+		}
+		List<String> campsModificats = new ArrayList<>();
+		if (operacio.getCampsExpedient() != null) {
+			Map<String, String> ara = campsExpedient(expedient);
+			for (Map.Entry<String, String> camp : operacio.getCampsExpedient().entrySet()) {
+				String abans = camp.getValue();
+				String despres = ara.get(camp.getKey());
+				if (Objects.equals(abans, despres)) {
+					continue;
+				}
+				campsModificats.add(camp.getKey());
+				if (CAMP_DATA_FI.equals(camp.getKey())) {
+					// Finalitzar l'expedient no es pot desfer restaurant un camp: s'ha de desfinalitzar
+					operacio.setBloquejant(true);
+				} else if (operacio.isRetrocesActiu()) {
+					RetrocesDelta delta = new RetrocesDelta(RetrocesDelta.Tipus.EXPEDIENT, null, null, camp.getKey());
+					delta.setE(true);
+					delta.setA(abans);
+					delta.setH(hash(despres));
+					operacio.getDeltes().put(delta.getClau(), delta);
+				}
+			}
+		}
+		if (operacio.isRetrocesActiu()) {
+			completarDeltes(operacio, expedient);
+		}
+		if (operacio.getArrel() == null) {
+			if (!operacio.teCanvis() && campsModificats.isEmpty()) {
+				return;
+			}
+			ExpedientLog automatica = new ExpedientLog(
+					expedient,
+					usuariActual(),
+					expedient.getProcessInstanceId(),
+					ExpedientLogAccioTipus.PROCES_EXECUCIO_AUTOMATICA);
+			automatica.setProcessInstanceId(expedient.getProcessInstanceId());
+			omplirAuditoria(automatica, expedient, operacio);
+			operacio.setArrel(expedientLoggerRepository.save(automatica));
+		}
+		ExpedientLog arrel = operacio.getArrel();
+		arrel.setResumCanvis(resum(operacio, campsModificats));
+		if (!operacio.isRetrocesActiu()) {
+			return;
+		}
+		if (operacio.getDeltes().isEmpty() && operacio.getMotor() == null && operacio.getExtra() == null) {
+			return;
+		}
+		RetrocesDades dades = operacio.getExtra() != null ? operacio.getExtra() : new RetrocesDades();
+		dades.setDeltes(new ArrayList<>(operacio.getDeltes().values()));
+		dades.setMotor(operacio.getMotor());
+		byte[] blob = comprimir(dades);
+		RetrocesOperacio retroces = new RetrocesOperacio();
+		retroces.setExpedientId(expedient.getId());
+		retroces.setExpedientTipusId(expedient.getTipus().getId());
+		retroces.setLogId(arrel.getId());
+		retroces.setData(arrel.getData());
+		retroces.setEstat(RetrocesOperacio.Estat.DISPONIBLE);
+		retroces.setBloquejant(operacio.isBloquejant());
+		retroces.setTemporal(operacio.getMotor() != null
+				&& arrel.getAccioTipus() == ExpedientLogAccioTipus.TASCA_COMPLETAR);
+		retroces.setTeDocuments(dades.getDeltes().stream().anyMatch(d ->
+				d.getT() == RetrocesDelta.Tipus.DOCUMENT || d.getT() == RetrocesDelta.Tipus.DOCUMENT_CONTINGUT));
+		retroces.setMida(blob.length);
+		retroces.setDades(blob);
+		retrocesOperacioRepository.save(retroces);
+		if (metricRegistry != null) {
+			metricRegistry.histogram(MetricRegistry.name(RetrocesHelper.class, "bytes")).update(blob.length);
+			metricRegistry.histogram(MetricRegistry.name(RetrocesHelper.class, "bytes", expedient.getTipus().getCodi()))
+				.update(blob.length);
+		}
+	}
+
+	/**
+	 * Calcula el hash del que ha deixat l'operació als documents i descarta els deltes que no han canviat res i els
+	 * de les variables i documents "No retrocedir valor".
+	 */
+	private void completarDeltes(OperacioExpedient operacio, Expedient expedient) {
+		Map<String, Set<String>> ignorats = new HashMap<>();
+		Iterator<RetrocesDelta> it = operacio.getDeltes().values().iterator();
+		while (it.hasNext()) {
+			RetrocesDelta delta = it.next();
+			switch (delta.getT()) {
+				case DADA:
+					if (ignorat(expedient, delta.getC(), delta.getP(), false, ignorats)
+							|| (!delta.isNr() && Objects.equals(hash(delta.getA()), delta.getH()))) {
+						it.remove();
+					}
+					break;
+				case DOCUMENT:
+					ExpedientDocument enllac = expedientDocumentRepository.findByCodi(
+							delta.getC(),
+							expedient.getId(),
+							delta.getP(),
+							delta.getK());
+					Long documentStoreId = enllac != null ? enllac.getDocumentStore().getId() : null;
+					String actual = documentStoreId != null ? documentStoreId.toString() : null;
+					delta.setD(documentStoreId);
+					delta.setH(hash(actual));
+					if (ignorat(expedient, delta.getC(), delta.getP(), true, ignorats)
+							|| Objects.equals(delta.getA(), actual)) {
+						it.remove();
+					}
+					break;
+				case DOCUMENT_CONTINGUT:
+					Long id = Long.valueOf(delta.getC());
+					String[] info = operacio.getDocumentsContingut().get(id);
+					if (info != null && ignorat(expedient, info[0], info[1], true, ignorats)) {
+						it.remove();
+						break;
+					}
+					DocumentStore documentStore = documentStoreRepository.findById(id).orElse(null);
+					delta.setH(hash(documentStore != null ? empremtaDocument(documentStore) : null));
+					break;
+				default:
+					break;
+			}
+		}
+	}
+
+	/**
+	 * Escriu els intents fallits a l'auditoria, en una transacció nova (la de l'operació s'ha desfet). Només les
+	 * operacions que havien arribat a crear la seva fila d'auditoria.
+	 */
+	void registrarErrors(OperacioContext context) {
+		for (OperacioExpedient operacio : context.getOperacions().values()) {
+			ExpedientLog original = operacio.getArrel();
+			if (original == null) {
+				continue;
+			}
+			try {
+				TransactionTemplate template = new TransactionTemplate(transactionManager);
+				template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+				template.executeWithoutResult(status -> {
+					Expedient expedient = expedientRepository.findById(operacio.getExpedientId()).orElse(null);
+					ExpedientLog error = new ExpedientLog(
+							expedient,
+							original.getUsuari(),
+							original.getTargetId(),
+							original.getAccioTipus());
+					error.setProcessInstanceId(original.getProcessInstanceId());
+					error.setAccioParams(original.getAccioParams());
+					error.setDescripcio(original.getDescripcio());
+					error.setOrigen(operacio.getOrigen());
+					error.setExecucioMassivaId(operacio.getExecucioMassivaId());
+					error.setExpedientTipusId(operacio.getExpedientTipusId());
+					error.setEntornId(operacio.getEntornId());
+					error.setExpedientNumero(operacio.getExpedientNumero());
+					error.setResultat(ExpedientLogResultat.ERROR);
+					error.setError(operacio.getError() != null
+							? operacio.getError()
+							: "L'operació no s'ha pogut completar i s'han desfet els canvis.");
+					expedientLoggerRepository.save(error);
+				});
+			} catch (Exception ex) {
+				log.warn("No s'ha pogut registrar l'intent fallit a l'auditoria (expedientId={}): {}",
+						operacio.getExpedientId(), ex.getMessage());
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Utilitats
+
+	private OperacioExpedient crearOperacio(Expedient expedient) {
+		OperacioExpedient operacio = new OperacioExpedient(expedient.getId());
+		ExpedientTipus tipus = expedient.getTipus();
+		operacio.setExpedientTipusId(tipus != null ? tipus.getId() : null);
+		operacio.setEntornId(expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
+		operacio.setExpedientNumero(numeroExpedient(expedient));
+		operacio.setProcessInstanceId(expedient.getProcessInstanceId());
+		operacio.setRetrocesActiu(config.isActiu(tipus));
+		operacio.setValorMaxBytes(config.getValorMaxBytes(tipus));
+		operacio.setDocumentMaxBytes(config.getDocumentMaxBytes(tipus));
+		operacio.setAuditoriaValors(config.isAuditoriaValors(tipus));
+		operacio.setOrigen(OrigenOperacio.getOrigen());
+		operacio.setExecucioMassivaId(OrigenOperacio.getExecucioMassivaId());
+		operacio.setCampsExpedient(campsExpedient(expedient));
+		return operacio;
+	}
+
+	private void omplirAuditoria(ExpedientLog expedientLog, Expedient expedient, OperacioExpedient operacio) {
+		if (expedientLog.getCategoria() == null) {
+			expedientLog.setCategoria(ExpedientLog.categoriaPer(expedientLog.getAccioTipus()));
+		}
+		expedientLog.setOrigen(operacio != null ? operacio.getOrigen() : OrigenOperacio.getOrigen());
+		expedientLog.setExecucioMassivaId(operacio != null
+				? operacio.getExecucioMassivaId()
+				: OrigenOperacio.getExecucioMassivaId());
+		if (expedientLog.getResultat() == null) {
+			expedientLog.setResultat(ExpedientLogResultat.OK);
+		}
+		if (expedient != null) {
+			try {
+				expedientLog.setExpedientTipusId(expedient.getTipus() != null ? expedient.getTipus().getId() : null);
+				expedientLog.setEntornId(expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
+				expedientLog.setExpedientNumero(numeroExpedient(expedient));
+			} catch (Exception ex) {
+				log.debug("No s'han pogut desnormalitzar les dades de l'expedient al log: {}", ex.getMessage());
+			}
+		}
+	}
+
+	private void capturarMotor(OperacioExpedient operacio) {
+		if (operacio.getMotor() != null || operacio.getProcessInstanceId() == null) {
+			return;
+		}
+		try {
+			operacio.setMotor(workflowEngineApi.getEstatMotor(operacio.getProcessInstanceId()));
+		} catch (Exception ex) {
+			log.warn("No s'ha pogut fer la foto del motor per al retrocés (expedientId={}): {}",
+					operacio.getExpedientId(), ex.getMessage());
+		}
+	}
+
+	/** Les variables i documents "No retrocedir valor" no es capturen ni es restauren. */
+	boolean ignorat(Expedient expedient, String codi, String processInstanceId, boolean document, Map<String, Set<String>> cache) {
+		if (codi == null) {
+			return false;
+		}
+		try {
+			ExpedientTipus tipus = expedient.getTipus();
+			if (tipus.isAmbInfoPropia() || ExpedientTipusTipusEnumDto.ESTAT.equals(tipus.getTipus())) {
+				String clau = "T" + document;
+				Set<String> codis = cache.computeIfAbsent(clau, c -> Set.copyOf(document
+						? documentRepository.findCodisIgnoratsByExpedientTipus(tipus.getId())
+						: campRepository.findCodisIgnoratsByExpedientTipus(tipus.getId())));
+				return codis.contains(codi);
+			}
+			String pid = processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId();
+			if (pid == null) {
+				return false;
+			}
+			String clau = "P" + pid + document;
+			Set<String> codis = cache.computeIfAbsent(clau, c -> {
+				String processDefinitionId = workflowEngineApi.getProcessInstance(pid).getProcessDefinitionId();
+				DefinicioProces definicioProces = definicioProcesRepository.findByBpmId(processDefinitionId);
+				if (definicioProces == null) {
+					return Set.of();
+				}
+				return Set.copyOf(document
+						? documentRepository.findCodisIgnoratsByDefinicioProces(definicioProces.getId())
+						: campRepository.findCodisIgnoratsByDefinicioProces(definicioProces.getId()));
+			});
+			return codis.contains(codi);
+		} catch (Exception ex) {
+			log.debug("No s'ha pogut comprovar si el codi {} és \"No retrocedir valor\": {}", codi, ex.getMessage());
+			return false;
+		}
+	}
+
+	private String resum(OperacioExpedient operacio, List<String> campsModificats) {
+		StringBuilder resum = new StringBuilder();
+		if (!operacio.getCodisDades().isEmpty()) {
+			resum.append("Dades: ");
+			boolean primer = true;
+			for (String codi : operacio.getCodisDades()) {
+				if (!primer) {
+					resum.append(", ");
+				}
+				primer = false;
+				resum.append(codi);
+				if (operacio.isAuditoriaValors() && operacio.getValorsAuditoria().containsKey(codi)) {
+					resum.append(" (")
+						.append(operacio.getValorsAuditoria().get(codi))
+						.append(" → ")
+						.append(operacio.getValorsAuditoria().get(codi + "→"))
+						.append(")");
+				}
+			}
+		}
+		if (!operacio.getCodisDocuments().isEmpty()) {
+			if (resum.length() > 0) {
+				resum.append(". ");
+			}
+			resum.append("Documents: ").append(String.join(", ", operacio.getCodisDocuments()));
+		}
+		if (!campsModificats.isEmpty()) {
+			if (resum.length() > 0) {
+				resum.append(". ");
+			}
+			resum.append("Expedient: ").append(String.join(", ", campsModificats));
+		}
+		return resum.length() > 0 ? resum.toString() : null;
+	}
+
+	static final String CAMP_DATA_FI = "dataFi";
+	static final String CAMP_ESTAT = "estat";
+	static final String CAMP_UNITAT_ORGANITZATIVA = "unitatOrganitzativa";
+
+	/** Camps de l'expedient que es poden retrocedir, en text. */
+	static Map<String, String> campsExpedient(Expedient expedient) {
+		Map<String, String> camps = new LinkedHashMap<>();
+		camps.put("numero", expedient.getNumero());
+		camps.put("titol", expedient.getTitol());
+		camps.put("responsableCodi", expedient.getResponsableCodi());
+		camps.put("dataInici", expedient.getDataInici() != null ? Long.toString(expedient.getDataInici().getTime()) : null);
+		camps.put("comentari", expedient.getComentari());
+		camps.put(CAMP_ESTAT, expedient.getEstat() != null ? expedient.getEstat().getId().toString() : null);
+		camps.put(CAMP_UNITAT_ORGANITZATIVA, expedient.getUnitatOrganitzativa() != null ? expedient.getUnitatOrganitzativa().getCodi() : null);
+		camps.put("geoPosX", expedient.getGeoPosX() != null ? expedient.getGeoPosX().toString() : null);
+		camps.put("geoPosY", expedient.getGeoPosY() != null ? expedient.getGeoPosY().toString() : null);
+		camps.put("geoReferencia", expedient.getGeoReferencia());
+		camps.put("grupCodi", expedient.getGrupCodi());
+		camps.put("infoAturat", expedient.getInfoAturat());
+		camps.put(CAMP_DATA_FI, expedient.getDataFi() != null ? Long.toString(expedient.getDataFi().getTime()) : null);
+		return camps;
+	}
+
+	/** Metadades (i contingut, si es demana i és a la base de dades) d'un document, per restaurar-lo. */
+	static Map<String, Object> metadadesDocument(DocumentStore documentStore, boolean ambContingut) {
+		Map<String, Object> camps = new LinkedHashMap<>();
+		camps.put("dataDocument", documentStore.getDataDocument() != null ? documentStore.getDataDocument().getTime() : null);
+		camps.put("dataModificacio", documentStore.getDataModificacio() != null ? documentStore.getDataModificacio().getTime() : null);
+		camps.put("adjuntTitol", documentStore.getAdjuntTitol());
+		camps.put("arxiuNom", documentStore.getArxiuNom());
+		camps.put("signat", documentStore.isSignat());
+		camps.put("documentValid", documentStore.isDocumentValid());
+		camps.put("documentError", documentStore.getDocumentError());
+		camps.put("ntiOrigen", documentStore.getNtiOrigen() != null ? documentStore.getNtiOrigen().name() : null);
+		camps.put("ntiEstadoElaboracion", documentStore.getNtiEstadoElaboracion() != null ? documentStore.getNtiEstadoElaboracion().name() : null);
+		camps.put("ntiTipoDocumental", documentStore.getNtiTipoDocumental() != null ? documentStore.getNtiTipoDocumental().name() : null);
+		camps.put("ntiIdDocumentoOrigen", documentStore.getNtiIdDocumentoOrigen());
+		if (ambContingut && documentStore.getArxiuContingut() != null) {
+			camps.put("contingut", Base64.getEncoder().encodeToString(documentStore.getArxiuContingut()));
+		}
+		return camps;
+	}
+
+	/** Empremta del que identifica una versió d'un document (per detectar si s'ha modificat després). */
+	static String empremtaDocument(DocumentStore documentStore) {
+		return (documentStore.getDataModificacio() != null ? documentStore.getDataModificacio().getTime() : "")
+				+ "|" + documentStore.getArxiuNom()
+				+ "|" + (documentStore.getArxiuContingut() != null ? documentStore.getArxiuContingut().length : -1)
+				+ "|" + documentStore.isSignat();
+	}
+
+	static String numeroExpedient(Expedient expedient) {
+		try {
+			String numero = expedient.getNumeroIdentificador();
+			return numero != null ? numero : expedient.getNumero();
+		} catch (Exception ex) {
+			return expedient.getNumero();
+		}
+	}
+
+	static String usuariActual() {
+		try {
+			Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+			if (auth != null && auth.getName() != null) {
+				return auth.getName();
+			}
+		} catch (Exception ex) {
+			// sense usuari
+		}
+		return USUARI_SISTEMA;
+	}
+
+	/** Hash curt d'un valor; "-" si no n'hi ha. */
+	public static String hash(String valor) {
+		if (valor == null) {
+			return "-";
+		}
+		try {
+			byte[] digest = MessageDigest.getInstance("SHA-256").digest(valor.getBytes(StandardCharsets.UTF_8));
+			return Base64.getEncoder().withoutPadding().encodeToString(digest).substring(0, 22);
+		} catch (NoSuchAlgorithmException ex) {
+			return Integer.toHexString(valor.hashCode());
+		}
+	}
+
+	/** Text curt per mostrar el valor d'una variable (DadesValor en JSON). */
+	public static String resumValorDada(String json) {
+		return resumValorDada(json, 200);
+	}
+
+	/** Valor d'una variable (DadesValor en JSON) en text, retallat a {@code max} caràcters. */
+	public static String resumValorDada(String json, int max) {
+		if (json == null) {
+			return "—";
+		}
+		try {
+			JsonNode node = MAPPER.readTree(json);
+			if (node == null || node.isNull()) {
+				return "";
+			}
+			JsonNode valor = node.get("v");
+			String text = valor == null || valor.isNull() ? "" : (valor.isValueNode() ? valor.asText() : valor.toString());
+			return text.length() > max ? text.substring(0, max) + "…" : text;
+		} catch (IOException ex) {
+			return json.length() > max ? json.substring(0, max) + "…" : json;
+		}
+	}
+
+	static String escriure(Object valor) {
+		try {
+			return MAPPER.writeValueAsString(valor);
+		} catch (IOException ex) {
+			throw new IllegalStateException("No s'ha pogut convertir a JSON", ex);
+		}
+	}
+
+	public static byte[] comprimir(RetrocesDades dades) {
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (GZIPOutputStream gzip = new GZIPOutputStream(bytes)) {
+			MAPPER.writeValue(gzip, dades);
+		} catch (IOException ex) {
+			throw new IllegalStateException("No s'ha pogut comprimir la informació de retrocés", ex);
+		}
+		return bytes.toByteArray();
+	}
+
+	public static RetrocesDades descomprimir(byte[] blob) {
+		if (blob == null || blob.length == 0) {
+			return new RetrocesDades();
+		}
+		try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(blob))) {
+			return MAPPER.readValue(gzip, RetrocesDades.class);
+		} catch (IOException ex) {
+			throw new IllegalStateException("No s'ha pogut llegir la informació de retrocés", ex);
+		}
+	}
+
+}

@@ -3,6 +3,10 @@
  */
 package es.caib.helium.logic.intf.service;
 
+import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
+import es.caib.helium.commons.dto.RetrocesModeEnumDto;
+import es.caib.helium.commons.dto.RegistreCanvisDto;
+import es.caib.helium.commons.dto.RegistreFiltreDto;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -148,5 +152,46 @@ public interface ExpedientRegistreService {
 	 */
 	public ExpedientLogDto registreFindLogById(
 			Long logId) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Operacions del registre (auditoria) de l'expedient, de la més recent a la més antiga. Cada operació porta les
+	 * niades ({@code fills}) i l'estat de la seva informació de retrocés.
+	 *
+	 * @param filtre
+	 *            Filtre per usuari, categoria, origen, resultat i dates (pot ser null).
+	 */
+	public List<ExpedientLogDto> registreFindOperacions(
+			Long expedientId,
+			RegistreFiltreDto filtre) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Detall dels canvis d'una operació del registre: valor anterior i posterior de cada variable, document o camp de
+	 * l'expedient que va modificar, i les accions que inclou.
+	 */
+	public RegistreCanvisDto registreDetallCanvis(
+			Long expedientId,
+			Long logId) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Mostra el que farà un retrocés (canvis, conflictes, dades que es mantenen, moviment del procés i motius que
+	 * l'impedeixen) sense fer res.
+	 */
+	public RetrocesPrevisualitzacioDto registrePrevisualitzarRetroces(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Retrocedeix una operació (selectiu), fins a una operació (temporal) o refà un retrocés.
+	 *
+	 * @param forcar
+	 *            Sobreescriu els valors en conflicte i, amb permís d'administració, travessa les operacions
+	 *            bloquejants.
+	 */
+	public void registreRetrocedir(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar) throws NoTrobatException, PermisDenegatException;
 
 }

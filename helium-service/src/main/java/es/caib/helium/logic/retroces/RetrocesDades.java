@@ -1,0 +1,55 @@
+package es.caib.helium.logic.retroces;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
+import es.caib.helium.persistence.entity.RetrocesOperacio;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * Contingut (JSON comprimit) del BLOB d'una operació a {@code hel_retroces_operacio}.
+ *
+ * @author Limit Tecnologies <limit@limit.es>
+ */
+@Getter
+@Setter
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
+public class RetrocesDades {
+
+	/** Valors anteriors, en l'ordre en què s'han modificat. */
+	private List<RetrocesDelta> deltes = new ArrayList<>();
+	/** Foto del motor d'abans de l'operació (només les que poden moure el procés). */
+	private EstatMotorDto motor;
+
+	// Operacions de retrocés i de refer
+	/** Operacions que ha retrocedit (o refet) aquesta, amb l'estat que tenien. */
+	private List<OperacioAfectada> operacions = new ArrayList<>();
+	/** Ha mogut el motor (retrocés temporal): refer-lo el torna a la foto. */
+	private boolean mouMotor;
+	/** Tasques recreades en moure el motor: id de la foto → id nou. */
+	private Map<String, String> tasquesNoves = new LinkedHashMap<>();
+
+	@Getter
+	@Setter
+	@NoArgsConstructor
+	public static class OperacioAfectada {
+		/** Id de hel_retroces_operacio. */
+		private Long id;
+		private RetrocesOperacio.Estat estatAnterior;
+		private Long retrocesLogIdAnterior;
+
+		public OperacioAfectada(Long id, RetrocesOperacio.Estat estatAnterior, Long retrocesLogIdAnterior) {
+			this.id = id;
+			this.estatAnterior = estatAnterior;
+			this.retrocesLogIdAnterior = retrocesLogIdAnterior;
+		}
+	}
+
+}

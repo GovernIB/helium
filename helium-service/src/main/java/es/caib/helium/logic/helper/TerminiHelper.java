@@ -3,6 +3,7 @@
  */
 package es.caib.helium.logic.helper;
 
+import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -37,6 +38,10 @@ import es.caib.helium.persistence.repository.TerminiRepository;
  */
 @Component("TerminiHelperV3")
 public class TerminiHelper {
+	@javax.annotation.Resource
+	@org.springframework.context.annotation.Lazy
+	private ExpedientLoggerHelper expedientLoggerHelper;
+
 
 	@Resource
 	private TerminiRepository terminiRepository;
@@ -174,11 +179,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			crearRegistreTermini(
-						expedient.getId(),
-						expedient.getProcessInstanceId(),
-						Registre.Accio.INICIAR,
-						SecurityContextHolder.getContext().getAuthentication().getName());
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_INICIAR, terminiIniciat);
 		}
 
 		TerminiIniciat terminiObj = terminiIniciatRepository.save(terminiIniciat);
@@ -199,11 +200,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			crearRegistreTermini(
-						expedient.getId(),
-						expedient.getProcessInstanceId(),
-						Registre.Accio.ATURAR,
-						SecurityContextHolder.getContext().getAuthentication().getName());
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_PAUSAR, terminiIniciat);
 		}
 	}
 
@@ -224,11 +221,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			crearRegistreTermini(
-						expedient.getId(),
-						expedient.getProcessInstanceId(),
-						Registre.Accio.REPRENDRE,
-						SecurityContextHolder.getContext().getAuthentication().getName());
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_CONTINUAR, terminiIniciat);
 		}
 	}
 
@@ -247,11 +240,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			crearRegistreTermini(
-						expedient.getId(),
-						expedient.getProcessInstanceId(),
-						Registre.Accio.CANCELAR,
-						SecurityContextHolder.getContext().getAuthentication().getName());
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_CANCELAR, terminiIniciat);
 		}
 	}
 
@@ -478,19 +467,16 @@ public class TerminiHelper {
 					terminiIniciat.getDataFi());
 	}
 
-	private Registre crearRegistreTermini(
+	/** Auditoria de les operacions sobre terminis (abans només quedaven a hel_registre, que no es consultava). */
+	private void registrarTermini(
 			Long expedientId,
 			String processInstanceId,
-			Registre.Accio accio,
-			String responsableCodi) {
-		Registre registre = new Registre(
-				new Date(),
+			ExpedientLogAccioTipus tipus,
+			TerminiIniciat terminiIniciat) {
+		expedientLoggerHelper.afegirLogExpedientPerProces(
 				expedientId,
-				responsableCodi.toString(),
-				accio,
-				Registre.Entitat.TERMINI,
-				expedientId.toString());
-		registre.setProcessInstanceId(processInstanceId);
-		return registreRepository.save(registre);
+				processInstanceId,
+				tipus,
+				terminiIniciat != null && terminiIniciat.getTermini() != null ? terminiIniciat.getTermini().getNom() : null);
 	}
 }

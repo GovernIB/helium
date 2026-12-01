@@ -3,6 +3,10 @@
  */
 package es.caib.helium.ejb;
 
+import es.caib.helium.commons.dto.RegistreCanvisDto;
+import es.caib.helium.commons.dto.RegistreFiltreDto;
+import es.caib.helium.commons.dto.RetrocesModeEnumDto;
+import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -107,6 +111,41 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 	public ExpedientLogDto registreFindLogById(
 			Long logId) throws NoTrobatException, PermisDenegatException {
 		return delegateService.registreFindLogById(logId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public List<ExpedientLogDto> registreFindOperacions(
+			Long expedientId,
+			RegistreFiltreDto filtre) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registreFindOperacions(expedientId, filtre);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public RegistreCanvisDto registreDetallCanvis(
+			Long expedientId,
+			Long logId) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registreDetallCanvis(expedientId, logId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public RetrocesPrevisualitzacioDto registrePrevisualitzarRetroces(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registrePrevisualitzarRetroces(expedientId, logId, mode);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public void registreRetrocedir(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar) throws NoTrobatException, PermisDenegatException {
+		delegateService.registreRetrocedir(expedientId, logId, mode, forcar);
 	}
 
 }

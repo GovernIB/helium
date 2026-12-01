@@ -198,4 +198,27 @@ public interface CampRepository extends JpaRepository<Camp, Long> {
 	List<Camp> findSobreescrits(@Param("expedientTipusId") Long expedientTipusId);
 
 	List<Camp> findByEnumeracioId(Long enumeracioId);
+
+	/** Codis de les variables "No retrocedir valor" del tipus d'expedient (amb herència i sobreescriptures). */
+	@Query(	"select c.codi from " +
+			"    Camp c " +
+			"where " +
+			"	c.ignored = true " +
+			"	and (c.id not in ( " +
+			"			select cs.id " +
+			"			from Camp ca " +
+			"				join ca.expedientTipus et with et.id = :expedientTipusId, " +
+			"				Camp cs " +
+			"			where " +
+			"				cs.codi = ca.codi " +
+			"			 	and cs.expedientTipus.id = et.expedientTipusPare.id " +
+			"		) " +
+			"	) " +
+			"   and (c.expedientTipus.id = :expedientTipusId " +
+			"			or (c.expedientTipus.id = (select etp.expedientTipusPare.id from ExpedientTipus etp where etp.id = :expedientTipusId) )) ")
+	List<String> findCodisIgnoratsByExpedientTipus(@Param("expedientTipusId") Long expedientTipusId);
+
+	/** Codis de les variables "No retrocedir valor" de la definició de procés. */
+	@Query("select c.codi from Camp c where c.ignored = true and c.definicioProces.id = :definicioProcesId")
+	List<String> findCodisIgnoratsByDefinicioProces(@Param("definicioProcesId") Long definicioProcesId);
 }

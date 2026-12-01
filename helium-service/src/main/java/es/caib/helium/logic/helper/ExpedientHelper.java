@@ -1,5 +1,6 @@
 package es.caib.helium.logic.helper;
 
+import es.caib.helium.logic.retroces.RetrocesHelper;
 import java.io.ByteArrayInputStream;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -146,6 +147,9 @@ public class ExpedientHelper {
 	private ExpedientRegistreHelper expedientRegistreHelper;
 	@Resource
 	private ExpedientLoggerHelper expedientLoggerHelper;
+	@Resource
+	@Lazy
+	private RetrocesHelper retrocesHelper;
 	@Resource
 	private PluginHelper pluginHelper;
 	@Autowired
@@ -687,10 +691,6 @@ public class ExpedientHelper {
 //			ids[i++] = pi.getId();
 //		workflowEngineApi.suspendProcessInstances(ids);
 		expedient.setInfoAturat(motiu);
-		expedientRegistreHelper.crearRegistreAturarExpedient(
-				expedient.getId(),
-				(usuari != null) ? usuari : SecurityContextHolder.getContext().getAuthentication().getName(),
-				motiu);
 		mesuresTemporalsHelper.mesuraCalcular(
 				"Aturar",
 				"expedient",
@@ -716,9 +716,6 @@ public class ExpedientHelper {
 //			ids[i++] = pi.getId();
 //		workflowEngineApi.resumeProcessInstances(ids);
 		expedient.setInfoAturat(null);
-		expedientRegistreHelper.crearRegistreReprendreExpedient(
-				expedient.getId(),
-				(usuari != null) ? usuari : SecurityContextHolder.getContext().getAuthentication().getName());
 		mesuresTemporalsHelper.mesuraCalcular(
 				"Reprendre",
 				"expedient",
@@ -761,10 +758,6 @@ public class ExpedientHelper {
 		if (expedient.isArxiuActiu() && expedient.getArxiuUuid() != null) {
 			tancarExpedientArxiu(expedient, firmaDocumentsServidor);
 		}
-		crearRegistreExpedient(
-				expedient.getId(),
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				Registre.Accio.FINALITZAR);
 	}
 
 	/**
@@ -849,9 +842,6 @@ public class ExpedientHelper {
 			workflowEngineApi.desfinalitzarExpedient(expedient.getProcessInstanceId());
 		}
 		expedient.setDataFi(null);
-		expedientRegistreHelper.crearRegistreReprendreExpedient(
-				expedient.getId(),
-				(expedient.getResponsableCodi() != null) ? expedient.getResponsableCodi() : SecurityContextHolder.getContext().getAuthentication().getName());
 
 		mesuresTemporalsHelper.mesuraCalcular(
 				"Desfinalitzar",
@@ -1159,19 +1149,17 @@ public class ExpedientHelper {
 		Expedient piexp = findExpedientByProcessInstanceId(
 				token.getProcessInstanceId());
 
+		expedientLoggerHelper.afegirLogExpedientPerProces(
+				piexp.getId(),
+				token.getProcessInstanceId(),
+				ExpedientLogAccioTipus.EXPEDIENT_TOKEN_REDIRIGIR,
+				nodeNameVell + " → " + nodeName);
 		workflowEngineApi.tokenRedirect(
-				Long.valueOf(tokenId),
+				tokenId,
 				nodeName,
 				cancelTasks,
 				true,
 				false);
-		expedientRegistreHelper.crearRegistreRedirigirToken(
-				piexp.getId(),
-				token.getProcessInstanceId(),
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				token.getName(),
-				nodeNameVell,
-				nodeName);
 	}
 
 	public Object comprovarInstanciaProces(
@@ -1965,10 +1953,6 @@ public class ExpedientHelper {
 
 			mesuresTemporalsHelper.mesuraIniciar("Iniciar", "expedient", expedientTipus.getNom(), null, "Crear registre i convertir expedient");
 			// Registra l'inici de l'expedient
-			crearRegistreExpedient(
-					expedient.getId(),
-					usuari,
-					Registre.Accio.INICIAR);
 			mesuresTemporalsHelper.mesuraCalcular("Iniciar", "expedient", expedientTipus.getNom(), null, "Crear registre i convertir expedient");
 
 			// Si és un expedient bastat en estats fixa l'estat inicial
@@ -2267,19 +2251,6 @@ public class ExpedientHelper {
 				false);
 	}
 
-	private Registre crearRegistreExpedient(
-			Long expedientId,
-			String responsableCodi,
-			Registre.Accio accio) {
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				responsableCodi,
-				accio,
-				Registre.Entitat.EXPEDIENT,
-				String.valueOf(expedientId));
-		return registreRepository.save(registre);
-	}
 
 	public String generarNtiIdentificador(
 			Expedient expedient) {
@@ -2484,6 +2455,8 @@ public class ExpedientHelper {
 
 	/** HeliumApi per als handlers i les expressions que s'executen a la instància de procés indicada. */
 	public HeliumApi crearHeliumApi(Expedient expedient, String processInstanceId) {
+		// Un handler o un script pot modificar l'expedient: l'operació (auditoria i retrocés) ha d'estar oberta abans
+		retrocesHelper.obrirOperacio(expedient);
 		return HeliumApiFactory.createInstance(
 			expedient,
 			processInstanceId,

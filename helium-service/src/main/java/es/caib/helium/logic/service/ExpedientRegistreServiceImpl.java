@@ -4,6 +4,11 @@
 package es.caib.helium.logic.service;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +27,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.RegistreCanvisDto;
+import es.caib.helium.commons.dto.RegistreFiltreDto;
+import es.caib.helium.commons.dto.RetrocesModeEnumDto;
+import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
 import es.caib.helium.commons.dto.ExpedientTascaDto;
 import es.caib.helium.commons.dto.InstanciaProcesDto;
 import es.caib.helium.commons.exception.NoTrobatException;
@@ -35,6 +44,10 @@ import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
 import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
+import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.logic.retroces.RetrocesExecucioHelper;
+import es.caib.helium.logic.retroces.RetrocesHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientLoggerHelper;
@@ -66,6 +79,10 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	private ExpedientLoggerHelper expedientLoggerHelper;
 	@Autowired
 	private MesuresTemporalsHelper mesuresTemporalsHelper;
+	@Resource
+	private RetrocesOperacioRepository retrocesOperacioRepository;
+	@Resource
+	private RetrocesExecucioHelper retrocesExecucioHelper;
 
 
 
@@ -190,27 +207,177 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 			Long expedientId,
 			Long logId,
 			boolean retrocedirPerTasques) throws NoTrobatException, PermisDenegatException {
-		logger.debug("Retrocedint expedient amb els logs (" +
-				"expedientId=" + expedientId + ", " +
-				"logId=" + logId + ", " +
-				"retrocedirPerTasques=" + retrocedirPerTasques + ")");
-		expedientHelper.getExpedientComprovantPermisos(
+		registreRetrocedir(
+				expedientId,
+				logId,
+				retrocedirPerTasques ? RetrocesModeEnumDto.TEMPORAL : RetrocesModeEnumDto.SELECTIU,
+				false);
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public List<ExpedientLogDto> registreFindOperacions(
+			Long expedientId,
+			RegistreFiltreDto filtre) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		List<ExpedientLog> logs = expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId());
+		Map<Long, ExpedientLogDto> arrels = new LinkedHashMap<Long, ExpedientLogDto>();
+		List<ExpedientLog> fills = new ArrayList<ExpedientLog>();
+		Set<Long> ids = new HashSet<Long>();
+		for (ExpedientLog log : logs) {
+			ids.add(log.getId());
+		}
+		for (ExpedientLog log : logs) {
+			if (log.getOperacioPareId() != null && ids.contains(log.getOperacioPareId())) {
+				fills.add(log);
+			} else {
+				arrels.put(log.getId(), RetrocesExecucioHelper.toDto(log, null));
+			}
+		}
+		// Informació de retrocés (per blocs: Oracle limita els IN a 1000 elements)
+		List<Long> arrelIds = new ArrayList<Long>(arrels.keySet());
+		for (int i = 0; i < arrelIds.size(); i += 1000) {
+			for (RetrocesOperacio retroces : retrocesOperacioRepository.findByLogIdIn(
+					arrelIds.subList(i, Math.min(i + 1000, arrelIds.size())))) {
+				ExpedientLogDto dto = arrels.get(retroces.getLogId());
+				dto.setRetrocesEstat(retroces.getEstat().name());
+				dto.setRetrocesTemporal(retroces.isTemporal());
+				dto.setRetrocesBloquejant(retroces.isBloquejant());
+			}
+		}
+		for (ExpedientLog fill : fills) {
+			arrels.get(fill.getOperacioPareId()).getFills().add(RetrocesExecucioHelper.toDto(fill, null));
+		}
+		List<ExpedientLogDto> resposta = new ArrayList<ExpedientLogDto>();
+		for (ExpedientLogDto dto : arrels.values()) {
+			if (compleixFiltre(dto, filtre)) {
+				resposta.add(dto);
+			}
+		}
+		Collections.reverse(resposta);
+		return resposta;
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public RegistreCanvisDto registreDetallCanvis(
+			Long expedientId,
+			Long logId) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		return retrocesExecucioHelper.detallCanvis(expedient, logId);
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public RetrocesPrevisualitzacioDto registrePrevisualitzarRetroces(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
 				expedientId,
 				new Permission[] {
 						ExtendedPermission.LOG_MANAGE,
 						ExtendedPermission.SUPERVISION,
 						ExtendedPermission.ADMINISTRATION});
-		ExpedientLog log = expedientLogRepository.findById(logId).orElse(null);
-		mesuresTemporalsHelper.mesuraIniciar("Retrocedir" + (retrocedirPerTasques ? " per tasques" : ""), "expedient", log.getExpedient().getTipus().getNom());
-		if (log.getExpedient().isAmbRetroaccio()) {
-			ExpedientLog logRetroces = expedientLoggerHelper.afegirLogExpedientPerExpedient(
-					log.getExpedient().getId(),
-					retrocedirPerTasques ? ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES : ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR,
-							log.getAccioParams());
-			expedientLoggerHelper.retrocedirFinsLog(log, retrocedirPerTasques, logRetroces.getId());
-			logRetroces.setEstat(ExpedientLogEstat.IGNORAR);
+		return retrocesExecucioHelper.previsualitzar(
+				expedient,
+				logId,
+				mode,
+				isAdministrador(expedient));
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional
+	public void registreRetrocedir(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar) throws NoTrobatException, PermisDenegatException {
+		logger.debug("Retrocedint l'expedient (expedientId=" + expedientId + ", logId=" + logId + ", mode=" + mode
+				+ ", forcar=" + forcar + ")");
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_MANAGE,
+						ExtendedPermission.SUPERVISION,
+						ExtendedPermission.ADMINISTRATION});
+		mesuresTemporalsHelper.mesuraIniciar("Retrocedir " + mode, "expedient", expedient.getTipus().getNom());
+		try {
+			retrocesExecucioHelper.executar(
+					expedient,
+					logId,
+					mode,
+					forcar,
+					isAdministrador(expedient));
+		} catch (RuntimeException ex) {
+			RetrocesHelper.marcarError(ex);
+			throw ex;
+		} finally {
+			mesuresTemporalsHelper.mesuraCalcular("Retrocedir " + mode, "expedient", expedient.getTipus().getNom());
 		}
-		mesuresTemporalsHelper.mesuraCalcular("Retrocedir" + (retrocedirPerTasques ? " per tasques" : ""), "expedient", log.getExpedient().getTipus().getNom());
+	}
+
+	private boolean isAdministrador(Expedient expedient) {
+		return expedientHelper.isGrantedAny(
+				expedient,
+				new Permission[] {ExtendedPermission.ADMINISTRATION});
+	}
+
+	private static boolean compleixFiltre(ExpedientLogDto dto, RegistreFiltreDto filtre) {
+		if (filtre == null) {
+			return true;
+		}
+		if (filtre.getUsuari() != null && !filtre.getUsuari().isBlank()
+				&& (dto.getUsuari() == null || !dto.getUsuari().toLowerCase().contains(filtre.getUsuari().trim().toLowerCase()))) {
+			return false;
+		}
+		if (filtre.getCategoria() != null) {
+			boolean coincideix = filtre.getCategoria().name().equals(dto.getCategoria());
+			for (ExpedientLogDto fill : dto.getFills()) {
+				coincideix |= filtre.getCategoria().name().equals(fill.getCategoria());
+			}
+			if (!coincideix) {
+				return false;
+			}
+		}
+		if (filtre.getOrigen() != null && !filtre.getOrigen().name().equals(dto.getOrigen())) {
+			return false;
+		}
+		if (filtre.getResultat() != null && !filtre.getResultat().isBlank() && !filtre.getResultat().equals(dto.getResultat())) {
+			return false;
+		}
+		if (filtre.getDataInici() != null && dto.getData().before(filtre.getDataInici())) {
+			return false;
+		}
+		if (filtre.getDataFi() != null) {
+			Calendar fi = Calendar.getInstance();
+			fi.setTime(filtre.getDataFi());
+			fi.add(Calendar.DAY_OF_MONTH, 1);
+			if (!dto.getData().before(fi.getTime())) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

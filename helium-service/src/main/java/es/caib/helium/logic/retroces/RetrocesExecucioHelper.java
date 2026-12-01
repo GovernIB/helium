@@ -1,0 +1,889 @@
+package es.caib.helium.logic.retroces;
+
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Date;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import javax.annotation.Resource;
+
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+
+import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.RegistreCanvisDto;
+import es.caib.helium.commons.dto.RetrocesCanviDto;
+import es.caib.helium.commons.dto.RetrocesModeEnumDto;
+import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
+import es.caib.helium.commons.exception.ValidacioException;
+import es.caib.helium.commons.utils.ResumCanvis;
+import es.caib.helium.bpmn.engine.WTaskInstance;
+import es.caib.helium.logic.helper.AlertaHelper;
+import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.ExpedientDadaHelper;
+import es.caib.helium.logic.helper.ExpedientDocumentHelper;
+import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
+import es.caib.helium.logic.intf.service.WorkflowEngineApi;
+import es.caib.helium.persistence.entity.DocumentStore;
+import es.caib.helium.persistence.entity.Estat;
+import es.caib.helium.persistence.entity.Expedient;
+import es.caib.helium.persistence.entity.ExpedientDocument;
+import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.persistence.repository.DocumentStoreRepository;
+import es.caib.helium.persistence.repository.EstatRepository;
+import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
+import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
+import es.caib.helium.persistence.repository.UnitatOrganitzativaRepository;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Previsualització i execució dels retrocessos.
+ *
+ * <ul>
+ *   <li><b>Selectiu</b>: desfà els canvis d'una operació. Un valor només es restaura si encara és el que va deixar
+ *   l'operació (es compara el hash); si no, és un conflicte i cal forçar-lo.</li>
+ *   <li><b>Temporal</b> ("retrocedir fins aquí"): desfà l'operació i totes les posteriors, de la més recent a la més
+ *   antiga, i torna el motor a la foto d'abans de l'operació. Les tasques recreades recuperen les dades i els
+ *   documents de les de la foto.</li>
+ *   <li><b>Refer</b>: desfà un retrocés (que és una operació més, amb els seus propis canvis i, si va moure el
+ *   procés, la foto d'abans de moure'l).</li>
+ * </ul>
+ *
+ * <p>En tots els modes, les variables i documents "No retrocedir valor" conserven el valor actual. El retrocés
+ * s'executa en una sola transacció i és ell mateix una operació capturada (per això es pot refer).</p>
+ *
+ * @author Limit Tecnologies <limit@limit.es>
+ */
+@Slf4j
+@Component
+public class RetrocesExecucioHelper {
+
+	private static final Set<ExpedientLogAccioTipus> RETROCESSOS = EnumSet.of(
+		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR,
+		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
+		ExpedientLogAccioTipus.EXPEDIENT_REFER);
+	private static final Set<RetrocesOperacio.Estat> APLICADES = EnumSet.of(
+		RetrocesOperacio.Estat.DISPONIBLE,
+		RetrocesOperacio.Estat.REFET);
+
+	@Resource
+	private RetrocesOperacioRepository retrocesOperacioRepository;
+	@Resource
+	private ExpedientLoggerRepository expedientLoggerRepository;
+	@Resource
+	private ExpedientDocumentRepository expedientDocumentRepository;
+	@Resource
+	private DocumentStoreRepository documentStoreRepository;
+	@Resource
+	private EstatRepository estatRepository;
+	@Resource
+	private UnitatOrganitzativaRepository unitatOrganitzativaRepository;
+	@Resource
+	private ExpedientLoggerHelper expedientLoggerHelper;
+	@Resource
+	private RetrocesHelper retrocesHelper;
+	@Resource
+	private RetrocesConfig config;
+	@Resource
+	private ExpedientDadaHelper expedientDadaHelper;
+	@Resource
+	private ExpedientDocumentHelper expedientDocumentHelper;
+	@Resource
+	private DocumentHelperV3 documentHelper;
+	@Resource
+	private AlertaHelper alertaHelper;
+	@Resource
+	@Lazy
+	private WorkflowEngineApi workflowEngineApi;
+
+	/** El que farà el retrocés, sense fer res. */
+	public RetrocesPrevisualitzacioDto previsualitzar(
+			Expedient expedient,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean administrador) {
+		return calcularPla(expedient, logId, mode, administrador).previsualitzacio;
+	}
+
+	/**
+	 * Executa el retrocés.
+	 *
+	 * @param forcar restaura també els valors en conflicte i travessa les operacions bloquejants (aquestes només
+	 *               amb permís d'administració).
+	 */
+	public void executar(
+			Expedient expedient,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar,
+			boolean administrador) {
+		Pla pla = calcularPla(expedient, logId, mode, administrador);
+		RetrocesPrevisualitzacioDto previsualitzacio = pla.previsualitzacio;
+		if (!previsualitzacio.isPossible()) {
+			throw new ValidacioException(String.join(" ", previsualitzacio.getErrors()));
+		}
+		if (!previsualitzacio.getBloquejos().isEmpty() && !(forcar && administrador)) {
+			throw new ValidacioException("Hi ha operacions amb efectes que no es poden desfer: "
+					+ String.join(" ", previsualitzacio.getBloquejos())
+					+ " Només un administrador ho pot forçar.");
+		}
+		if (previsualitzacio.getNumConflictes() > 0 && !forcar) {
+			throw new ValidacioException("Hi ha " + previsualitzacio.getNumConflictes() + " valors que han canviat "
+					+ "després de l'operació. Revisau-los i forçau el retrocés per sobreescriure'ls.");
+		}
+		ExpedientLogAccioTipus tipus;
+		switch (mode) {
+			case TEMPORAL:
+				tipus = ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES;
+				break;
+			case REFER:
+				tipus = ExpedientLogAccioTipus.EXPEDIENT_REFER;
+				break;
+			default:
+				tipus = ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR;
+		}
+		// L'operació de retrocés: la primera fila d'auditoria de la transacció (amb la foto del motor si en pot moure)
+		ExpedientLog logRetroces = expedientLoggerHelper.afegirLogExpedient(
+				expedient.getId(),
+				tipus,
+				pla.arrel.getId().toString());
+		logRetroces.setDescripcio(descripcioOperacio(pla.arrel));
+		RetrocesDades extra = new RetrocesDades();
+
+		// 1. Dades, documents i camps de l'expedient
+		for (CanviPla canvi : pla.canvis) {
+			RetrocesCanviDto.Estat estat = canvi.dto.getEstat();
+			if (estat == RetrocesCanviDto.Estat.RESTAURAR || (estat == RetrocesCanviDto.Estat.CONFLICTE && forcar)) {
+				restaurar(expedient, canvi.delta);
+			}
+		}
+		// 2. Motor
+		if (pla.motor != null) {
+			Map<String, String> tasquesNoves = workflowEngineApi.restaurarEstatMotor(expedient.getProcessInstanceId(), pla.motor);
+			for (Map.Entry<String, String> tasca : tasquesNoves.entrySet()) {
+				String processInstanceId = processDeTasca(pla.motor, tasca.getKey());
+				expedientDadaHelper.copiarDadesTasca(expedient, processInstanceId, tasca.getKey(), tasca.getValue());
+				expedientDocumentHelper.copiarDocumentsTasca(expedient, tasca.getKey(), tasca.getValue());
+			}
+			extra.setMouMotor(true);
+			extra.setTasquesNoves(tasquesNoves);
+		}
+		// 3. Estat de les operacions
+		if (mode == RetrocesModeEnumDto.REFER) {
+			for (RetrocesDades.OperacioAfectada afectada : pla.dadesArrel.getOperacions()) {
+				RetrocesOperacio operacio = retrocesOperacioRepository.findById(afectada.getId()).orElse(null);
+				if (operacio == null) {
+					continue;
+				}
+				extra.getOperacions().add(new RetrocesDades.OperacioAfectada(
+						operacio.getId(), operacio.getEstat(), operacio.getRetrocesLogId()));
+				operacio.setEstat(afectada.getEstatAnterior() == RetrocesOperacio.Estat.DISPONIBLE
+						? RetrocesOperacio.Estat.REFET
+						: afectada.getEstatAnterior());
+				operacio.setRetrocesLogId(afectada.getRetrocesLogIdAnterior());
+			}
+		}
+		for (RetrocesOperacio operacio : pla.operacions) {
+			extra.getOperacions().add(new RetrocesDades.OperacioAfectada(
+					operacio.getId(), operacio.getEstat(), operacio.getRetrocesLogId()));
+			operacio.setEstat(RetrocesOperacio.Estat.RETROCEDIT);
+			operacio.setRetrocesLogId(logRetroces.getId());
+		}
+		retrocesHelper.setDadesRetroces(expedient, extra);
+		avisar(expedient, mode, pla.arrel);
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+
+	private Pla calcularPla(Expedient expedient, Long logId, RetrocesModeEnumDto mode, boolean administrador) {
+		Pla pla = new Pla();
+		RetrocesPrevisualitzacioDto prev = new RetrocesPrevisualitzacioDto();
+		pla.previsualitzacio = prev;
+		prev.setExpedientId(expedient.getId());
+		prev.setLogId(logId);
+		prev.setMode(mode);
+		prev.setPotForcar(administrador);
+		ExpedientLog arrel = expedientLoggerRepository.findById(logId).orElse(null);
+		if (arrel == null || arrel.getExpedient() == null || !expedient.getId().equals(arrel.getExpedient().getId())) {
+			prev.getErrors().add("L'operació no és d'aquest expedient.");
+			return pla;
+		}
+		pla.arrel = arrel;
+		if (arrel.getOperacioPareId() != null) {
+			prev.getErrors().add("Aquesta acció forma part d'una altra operació: s'ha de retrocedir l'operació sencera.");
+			return pla;
+		}
+		if (!config.isActiu(expedient.getTipus())) {
+			prev.getErrors().add("El tipus d'expedient no té el retrocés actiu.");
+			return pla;
+		}
+		RetrocesOperacio retroces = retrocesOperacioRepository.findByLogId(logId);
+		if (retroces == null) {
+			prev.getErrors().add("Aquesta operació no té informació de retrocés: no va modificar res, el retrocés "
+					+ "no era actiu o ja s'ha purgat.");
+			return pla;
+		}
+		if (expedient.getDataFi() != null) {
+			prev.getErrors().add("L'expedient està finalitzat: cal desfinalitzar-lo abans de retrocedir.");
+		}
+		pla.dadesArrel = RetrocesHelper.descomprimir(retroces.getDades());
+		boolean esRetroces = RETROCESSOS.contains(arrel.getAccioTipus());
+		switch (mode) {
+			case SELECTIU:
+				if (esRetroces) {
+					prev.getErrors().add("Un retrocés no es desfà amb un altre retrocés: feu servir l'opció de refer.");
+				}
+				if (!APLICADES.contains(retroces.getEstat())) {
+					prev.getErrors().add("Aquesta operació ja està retrocedida.");
+				}
+				pla.operacions.add(retroces);
+				break;
+			case TEMPORAL:
+				if (!retroces.isTemporal() || pla.dadesArrel.getMotor() == null) {
+					prev.getErrors().add("Només es pot retrocedir fins a la tramitació d'una tasca.");
+				}
+				if (!APLICADES.contains(retroces.getEstat())) {
+					prev.getErrors().add("Aquesta operació ja està retrocedida.");
+				}
+				pla.operacions.addAll(retrocesOperacioRepository.findPosteriors(
+						expedient.getId(),
+						retroces.getData(),
+						retroces.getId()));
+				pla.motor = pla.dadesArrel.getMotor();
+				break;
+			case REFER:
+				if (!esRetroces) {
+					prev.getErrors().add("Només es poden refer els retrocessos.");
+				}
+				if (retroces.getEstat() != RetrocesOperacio.Estat.DISPONIBLE && retroces.getEstat() != RetrocesOperacio.Estat.REFET) {
+					prev.getErrors().add("Aquest retrocés ja s'ha desfet.");
+				}
+				if (pla.dadesArrel.isMouMotor()) {
+					pla.motor = pla.dadesArrel.getMotor();
+					if (retrocesOperacioRepository.countTemporalsPosteriors(expedient.getId(), retroces.getData(), APLICADES) > 0) {
+						prev.getErrors().add("Després del retrocés s'han tramitat tasques: retrocediu-les primer.");
+					}
+				}
+				pla.operacions.add(retroces);
+				break;
+			default:
+				break;
+		}
+		if (!administrador) {
+			comprovarLimits(expedient, retroces, prev);
+		}
+		// Operacions afectades, bloquejos i avisos
+		Map<Long, ExpedientLog> logs = new HashMap<>();
+		for (ExpedientLog log : expedientLoggerRepository.findAllById(
+				pla.operacions.stream().map(RetrocesOperacio::getLogId).collect(Collectors.toList()))) {
+			logs.put(log.getId(), log);
+		}
+		boolean ambExecucions = false;
+		for (RetrocesOperacio operacio : pla.operacions) {
+			ExpedientLog log = logs.get(operacio.getLogId());
+			if (log != null) {
+				prev.getOperacions().add(toDto(log, operacio));
+				ambExecucions |= log.getCategoria() == ExpedientLogCategoriaEnumDto.EXECUCIO
+						|| log.getCategoria() == ExpedientLogCategoriaEnumDto.INTEGRACIO
+						|| log.getAccioTipus() == ExpedientLogAccioTipus.TASCA_COMPLETAR;
+			}
+			if (operacio.isBloquejant()) {
+				prev.getBloquejos().add("L'operació " + (log != null ? descripcioOperacio(log) : operacio.getLogId())
+						+ " té efectes que no es poden desfer (p. ex. finalitzar l'expedient).");
+			}
+		}
+		if (ambExecucions) {
+			prev.getAvisos().add("Els handlers, accions i scripts executats poden haver fet crides a sistemes externs "
+					+ "(Portafirmes, notificacions, registre...) que el retrocés no desfà.");
+		}
+		// Canvis: per a cada element, el valor de l'operació més antiga (s'apliquen de la més recent a la més antiga)
+		Map<String, CanviPla> canvis = new LinkedHashMap<>();
+		for (RetrocesOperacio operacio : pla.operacions) {
+			RetrocesDades dades = operacio == retroces ? pla.dadesArrel : RetrocesHelper.descomprimir(operacio.getDades());
+			for (RetrocesDelta delta : dades.getDeltes()) {
+				CanviPla canvi = new CanviPla();
+				canvi.delta = delta;
+				canvis.put(delta.getClau(), canvi);
+			}
+		}
+		Map<String, Set<String>> ignorats = new HashMap<>();
+		boolean ambConflictes = mode != RetrocesModeEnumDto.TEMPORAL;
+		for (CanviPla canvi : canvis.values()) {
+			canvi.dto = previsualitzarCanvi(expedient, canvi.delta, ambConflictes, ignorats);
+			prev.getCanvis().add(canvi.dto);
+			pla.canvis.add(canvi);
+		}
+		// Motor
+		if (pla.motor != null) {
+			prev.getErrors().addAll(workflowEngineApi.comprovarRestauracioEstatMotor(expedient.getProcessInstanceId(), pla.motor));
+			EstatMotorDto actual = workflowEngineApi.getEstatMotor(expedient.getProcessInstanceId());
+			prev.setMotorActual(descripcioMotor(actual));
+			prev.setMotorDesti(descripcioMotor(pla.motor));
+		}
+		return pla;
+	}
+
+	private void comprovarLimits(Expedient expedient, RetrocesOperacio retroces, RetrocesPrevisualitzacioDto prev) {
+		int dies = config.getLimitDies(expedient.getTipus());
+		if (dies > 0) {
+			Calendar limit = Calendar.getInstance();
+			limit.add(Calendar.DAY_OF_MONTH, -dies);
+			if (retroces.getData().before(limit.getTime())) {
+				prev.getErrors().add("Només un administrador pot retrocedir operacions de fa més de " + dies + " dies.");
+			}
+		}
+		int maxim = config.getLimitOperacions(expedient.getTipus());
+		if (maxim > 0) {
+			int posteriors = retrocesOperacioRepository.findPosteriors(
+					expedient.getId(),
+					retroces.getData(),
+					retroces.getId()).size();
+			if (posteriors > maxim) {
+				prev.getErrors().add("Només un administrador pot retrocedir més enllà de les darreres " + maxim
+						+ " operacions.");
+			}
+		}
+	}
+
+	private RetrocesCanviDto previsualitzarCanvi(
+			Expedient expedient,
+			RetrocesDelta delta,
+			boolean ambConflictes,
+			Map<String, Set<String>> ignorats) {
+		RetrocesCanviDto dto = new RetrocesCanviDto();
+		dto.setCodi(delta.getC());
+		dto.setAmbit(ambit(expedient, delta));
+		String actual = valorActual(expedient, delta);
+		switch (delta.getT()) {
+			case DADA:
+				dto.setTipus(RetrocesCanviDto.Tipus.DADA);
+				dto.setValorActual(RetrocesHelper.resumValorDada(actual));
+				dto.setValorRestaurat(delta.isNr() ? null : RetrocesHelper.resumValorDada(delta.getA()));
+				if (retrocesHelper.ignorat(expedient, delta.getC(), delta.getP(), false, ignorats)) {
+					dto.setEstat(RetrocesCanviDto.Estat.MANTINGUT);
+					return dto;
+				}
+				break;
+			case DOCUMENT:
+				dto.setTipus(RetrocesCanviDto.Tipus.DOCUMENT);
+				dto.setValorActual(nomDocument(actual));
+				dto.setValorRestaurat(nomDocument(delta.getA()));
+				if (retrocesHelper.ignorat(expedient, delta.getC(), delta.getP(), true, ignorats)) {
+					dto.setEstat(RetrocesCanviDto.Estat.MANTINGUT);
+					return dto;
+				}
+				if (delta.getA() != null && !documentStoreRepository.existsById(Long.valueOf(delta.getA()))) {
+					dto.setEstat(RetrocesCanviDto.Estat.NO_RESTAURABLE);
+					dto.setMotiu("El document anterior ja no existeix.");
+					return dto;
+				}
+				break;
+			case DOCUMENT_CONTINGUT:
+				dto.setTipus(RetrocesCanviDto.Tipus.DOCUMENT);
+				DocumentStore documentStore = documentStoreRepository.findById(Long.valueOf(delta.getC())).orElse(null);
+				if (documentStore != null) {
+					dto.setCodi(documentStore.getCodi());
+					dto.setValorActual(documentStore.getArxiuNom() + " (" + data(documentStore.getDataModificacio()) + ")");
+					if (retrocesHelper.ignorat(expedient, documentStore.getCodi(), documentStore.getProcessInstanceId(), true, ignorats)) {
+						dto.setEstat(RetrocesCanviDto.Estat.MANTINGUT);
+						return dto;
+					}
+				}
+				if (!delta.isNr()) {
+					Map<String, Object> metadades = metadades(delta.getA());
+					Object modificacio = metadades.get("dataModificacio");
+					dto.setValorRestaurat(metadades.get("arxiuNom") + (modificacio instanceof Number
+							? " (" + data(new Date(((Number) modificacio).longValue())) + ")"
+							: ""));
+				}
+				if (documentStore == null) {
+					dto.setEstat(RetrocesCanviDto.Estat.NO_RESTAURABLE);
+					dto.setMotiu("El document ja no existeix.");
+					return dto;
+				}
+				break;
+			case EXPEDIENT:
+				dto.setTipus(RetrocesCanviDto.Tipus.EXPEDIENT);
+				dto.setValorActual(valorCampExpedient(delta.getC(), actual));
+				dto.setValorRestaurat(valorCampExpedient(delta.getC(), delta.getA()));
+				break;
+			default:
+				break;
+		}
+		if (delta.isNr()) {
+			dto.setEstat(RetrocesCanviDto.Estat.NO_RESTAURABLE);
+			dto.setMotiu(delta.getT() == RetrocesDelta.Tipus.DADA
+					? "El valor anterior era massa gran per desar-lo."
+					: "El contingut anterior no es va desar (és a l'Arxiu o és massa gran).");
+			return dto;
+		}
+		if (ambConflictes && !Objects.equals(RetrocesHelper.hash(actual), delta.getH())) {
+			dto.setEstat(RetrocesCanviDto.Estat.CONFLICTE);
+			dto.setMotiu("El valor ha canviat després de l'operació.");
+			return dto;
+		}
+		dto.setEstat(RetrocesCanviDto.Estat.RESTAURAR);
+		return dto;
+	}
+
+	/** Valor actual de l'element en el mateix format que els deltes. */
+	private String valorActual(Expedient expedient, RetrocesDelta delta) {
+		switch (delta.getT()) {
+			case DADA:
+				return expedientDadaHelper.getDadaJson(expedient, delta.getP(), delta.getK(), delta.getC());
+			case DOCUMENT:
+				ExpedientDocument enllac = expedientDocumentRepository.findByCodi(
+						delta.getC(), expedient.getId(), delta.getP(), delta.getK());
+				return enllac != null ? enllac.getDocumentStore().getId().toString() : null;
+			case DOCUMENT_CONTINGUT:
+				return documentStoreRepository.findById(Long.valueOf(delta.getC()))
+						.map(RetrocesHelper::empremtaDocument)
+						.orElse(null);
+			case EXPEDIENT:
+				return RetrocesHelper.campsExpedient(expedient).get(delta.getC());
+			default:
+				return null;
+		}
+	}
+
+	private void restaurar(Expedient expedient, RetrocesDelta delta) {
+		switch (delta.getT()) {
+			case DADA:
+				expedientDadaHelper.restaurarDadaJson(
+						expedient,
+						delta.getP(),
+						delta.getK(),
+						delta.getC(),
+						delta.isE() ? (delta.getA() != null ? delta.getA() : "null") : null);
+				break;
+			case DOCUMENT:
+				DocumentStore anterior = delta.getA() != null
+						? documentStoreRepository.findById(Long.valueOf(delta.getA())).orElse(null)
+						: null;
+				expedientDocumentHelper.restaurarEnllac(expedient, delta.getP(), delta.getK(), delta.getC(), anterior);
+				break;
+			case DOCUMENT_CONTINGUT:
+				documentStoreRepository.findById(Long.valueOf(delta.getC())).ifPresent(documentStore ->
+						documentHelper.restaurarDocument(expedient, documentStore, metadades(delta.getA())));
+				break;
+			case EXPEDIENT:
+				restaurarCampExpedient(expedient, delta.getC(), delta.getA());
+				break;
+			default:
+				break;
+		}
+	}
+
+	private void restaurarCampExpedient(Expedient expedient, String camp, String valor) {
+		switch (camp) {
+			case "numero":
+				expedient.setNumero(valor);
+				break;
+			case "titol":
+				expedient.setTitol(valor);
+				break;
+			case "responsableCodi":
+				expedient.setResponsableCodi(valor);
+				break;
+			case "dataInici":
+				expedient.setDataInici(valor != null ? new Date(Long.parseLong(valor)) : null);
+				break;
+			case "comentari":
+				expedient.setComentari(valor);
+				break;
+			case RetrocesHelper.CAMP_ESTAT:
+				expedient.setEstat(valor != null ? estatRepository.findById(Long.valueOf(valor)).orElse(null) : null);
+				break;
+			case RetrocesHelper.CAMP_UNITAT_ORGANITZATIVA:
+				expedient.setUnitatOrganitzativa(valor != null ? unitatOrganitzativaRepository.findByCodi(valor) : null);
+				break;
+			case "geoPosX":
+				expedient.setGeoPosX(valor != null ? Double.valueOf(valor) : null);
+				break;
+			case "geoPosY":
+				expedient.setGeoPosY(valor != null ? Double.valueOf(valor) : null);
+				break;
+			case "geoReferencia":
+				expedient.setGeoReferencia(valor);
+				break;
+			case "grupCodi":
+				expedient.setGrupCodi(valor);
+				break;
+			case "infoAturat":
+				expedient.setInfoAturat(valor);
+				break;
+			default:
+				log.warn("Camp de l'expedient desconegut al retrocés: {}", camp);
+		}
+	}
+
+	private void avisar(Expedient expedient, RetrocesModeEnumDto mode, ExpedientLog arrel) {
+		String usuari = RetrocesHelper.usuariActual();
+		String responsable = expedient.getResponsableCodi();
+		if (responsable == null || responsable.equals(usuari)) {
+			return;
+		}
+		String text = (mode == RetrocesModeEnumDto.REFER ? "S'ha refet" : "S'ha retrocedit")
+				+ " l'operació \"" + descripcioOperacio(arrel) + "\" de l'expedient " + RetrocesHelper.numeroExpedient(expedient)
+				+ " (usuari: " + usuari + ").";
+		try {
+			alertaHelper.crearAlerta(expedient.getEntorn(), expedient, new Date(), responsable, text);
+		} catch (Exception ex) {
+			log.warn("No s'ha pogut crear l'alerta del retrocés: {}", ex.getMessage());
+		}
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+
+	/**
+	 * Detall dels canvis d'una operació: per a cada element, el valor anterior (desat a l'operació) i el que hi va
+	 * deixar. El posterior és el valor anterior de la primera operació següent que el torna a modificar o, si cap no
+	 * ho fa, el valor actual (si el hash coincideix amb el que va deixar l'operació). Els elements del resum sense
+	 * valors desats (retrocés inactiu, purgat o "No retrocedir valor") hi surten amb una nota.
+	 */
+	public RegistreCanvisDto detallCanvis(Expedient expedient, Long logId) {
+		ExpedientLog log = expedientLoggerRepository.findById(logId).orElse(null);
+		if (log == null || log.getExpedient() == null || !expedient.getId().equals(log.getExpedient().getId())) {
+			throw new ValidacioException("L'operació no és d'aquest expedient.");
+		}
+		RetrocesOperacio retroces = retrocesOperacioRepository.findByLogId(logId);
+		RegistreCanvisDto detall = new RegistreCanvisDto();
+		ExpedientLogDto operacio = toDto(log, retroces);
+		for (ExpedientLog fill : expedientLoggerRepository.findByOperacioPareIdOrderByIdAsc(logId)) {
+			operacio.getFills().add(toDto(fill, null));
+		}
+		detall.setOperacio(operacio);
+		Set<String> codisDades = new HashSet<>();
+		Set<String> codisDocuments = new HashSet<>();
+		Set<String> campsExpedient = new HashSet<>();
+		if (retroces != null) {
+			List<RetrocesDelta> deltes = RetrocesHelper.descomprimir(retroces.getDades()).getDeltes();
+			Map<String, RetrocesDelta> posteriors = deltesPosteriors(expedient, retroces, deltes);
+			for (RetrocesDelta delta : deltes) {
+				RegistreCanvisDto.Canvi canvi = canviDetall(expedient, delta, posteriors.get(delta.getClau()));
+				detall.getCanvis().add(canvi);
+				switch (delta.getT()) {
+					case DADA: codisDades.add(canvi.getCodi()); break;
+					case EXPEDIENT: campsExpedient.add(canvi.getCodi()); break;
+					default: codisDocuments.add(canvi.getCodi()); break;
+				}
+			}
+		} else if (operacio.getResumCanvis() != null) {
+			detall.setAvis("Aquesta operació no té els valors desats: el tipus d'expedient no tenia el retrocés actiu "
+					+ "o ja s'han purgat. Només se'n coneixen els elements modificats"
+					+ (config.isAuditoriaValors(expedient.getTipus()) ? " i els valors resumits a l'auditoria." : "."));
+		}
+		for (ResumCanvis.Element element : ResumCanvis.llegir(operacio.getResumCanvis())) {
+			if (element.getSeccio() == null) {
+				continue;
+			}
+			Set<String> coneguts;
+			RetrocesCanviDto.Tipus tipus;
+			switch (element.getSeccio()) {
+				case DADES: coneguts = codisDades; tipus = RetrocesCanviDto.Tipus.DADA; break;
+				case DOCUMENTS: coneguts = codisDocuments; tipus = RetrocesCanviDto.Tipus.DOCUMENT; break;
+				default: coneguts = campsExpedient; tipus = RetrocesCanviDto.Tipus.EXPEDIENT; break;
+			}
+			if (coneguts.contains(element.getCodi())) {
+				continue;
+			}
+			RegistreCanvisDto.Canvi canvi = new RegistreCanvisDto.Canvi();
+			canvi.setTipus(tipus);
+			canvi.setCodi(element.getCodi());
+			canvi.setAmbit(tipus == RetrocesCanviDto.Tipus.EXPEDIENT ? "Expedient" : null);
+			if (element.getValors() != null && element.getValors().contains(" → ")) {
+				int separador = element.getValors().indexOf(" → ");
+				canvi.setValorAnterior(element.getValors().substring(0, separador));
+				canvi.setValorNou(element.getValors().substring(separador + 3));
+			} else if (retroces != null) {
+				canvi.setNota(RetrocesHelper.CAMP_DATA_FI.equals(element.getCodi()) && tipus == RetrocesCanviDto.Tipus.EXPEDIENT
+						? "Finalitzar l'expedient no desa el valor anterior."
+						: "No se'n desa el valor (marcat \"No retrocedir valor\").");
+			}
+			detall.getCanvis().add(canvi);
+		}
+		return detall;
+	}
+
+	/** Per a cada delta, el de la primera operació posterior que modifica el mateix element. */
+	private Map<String, RetrocesDelta> deltesPosteriors(
+			Expedient expedient,
+			RetrocesOperacio retroces,
+			List<RetrocesDelta> deltes) {
+		Map<String, RetrocesDelta> posteriors = new HashMap<>();
+		Set<String> pendents = deltes.stream().map(RetrocesDelta::getClau).collect(Collectors.toSet());
+		List<RetrocesOperacio> operacions = new ArrayList<>(retrocesOperacioRepository.findPosteriors(
+				expedient.getId(),
+				retroces.getData(),
+				retroces.getId()));
+		Collections.reverse(operacions);
+		for (RetrocesOperacio operacio : operacions) {
+			if (pendents.isEmpty()) {
+				break;
+			}
+			if (operacio.getId().equals(retroces.getId())) {
+				continue;
+			}
+			for (RetrocesDelta delta : RetrocesHelper.descomprimir(operacio.getDades()).getDeltes()) {
+				if (pendents.remove(delta.getClau())) {
+					posteriors.put(delta.getClau(), delta);
+				}
+			}
+		}
+		return posteriors;
+	}
+
+	private RegistreCanvisDto.Canvi canviDetall(Expedient expedient, RetrocesDelta delta, RetrocesDelta posterior) {
+		RegistreCanvisDto.Canvi canvi = new RegistreCanvisDto.Canvi();
+		canvi.setCodi(delta.getC());
+		canvi.setAmbit(ambit(expedient, delta));
+		// Valor que va deixar l'operació (en el format dels deltes), si es coneix
+		String deixat = null;
+		boolean deixatConegut = false;
+		boolean deixatNoDesat = false;
+		if (posterior != null) {
+			deixatConegut = !posterior.isNr();
+			deixatNoDesat = posterior.isNr();
+			deixat = posterior.isE() ? posterior.getA() : null;
+		} else if (delta.getT() != RetrocesDelta.Tipus.DOCUMENT) {
+			String actual = valorActual(expedient, delta);
+			if (Objects.equals(RetrocesHelper.hash(actual), delta.getH())) {
+				deixatConegut = true;
+				deixat = actual;
+			}
+		}
+		switch (delta.getT()) {
+			case DADA:
+				canvi.setTipus(RetrocesCanviDto.Tipus.DADA);
+				canvi.setValorAnterior(delta.isNr() ? null
+						: !delta.isE() ? "(no existia)"
+						: RetrocesHelper.resumValorDada(delta.getA(), 2000));
+				canvi.setValorNou(!deixatConegut ? null
+						: deixat == null ? "(esborrada)"
+						: RetrocesHelper.resumValorDada(deixat, 2000));
+				break;
+			case DOCUMENT:
+				canvi.setTipus(RetrocesCanviDto.Tipus.DOCUMENT);
+				canvi.setValorAnterior(nomDocument(delta.isE() ? delta.getA() : null));
+				canvi.setValorNou(nomDocument(delta.getD() != null ? delta.getD().toString() : null));
+				deixatConegut = true;
+				break;
+			case DOCUMENT_CONTINGUT:
+				canvi.setTipus(RetrocesCanviDto.Tipus.DOCUMENT);
+				DocumentStore documentStore = documentStoreRepository.findById(Long.valueOf(delta.getC())).orElse(null);
+				if (documentStore != null) {
+					canvi.setCodi(documentStore.getCodi());
+				}
+				canvi.setValorAnterior(delta.isNr() ? null : descripcioVersio(metadades(delta.getA())));
+				if (posterior != null && deixatConegut) {
+					canvi.setValorNou(descripcioVersio(metadades(posterior.getA())));
+				} else if (deixatConegut && documentStore != null) {
+					canvi.setValorNou(documentStore.getArxiuNom() + " (" + data(documentStore.getDataModificacio()) + ")");
+				}
+				break;
+			case EXPEDIENT:
+				canvi.setTipus(RetrocesCanviDto.Tipus.EXPEDIENT);
+				canvi.setValorAnterior(valorCampExpedient(delta.getC(), delta.isE() ? delta.getA() : null));
+				canvi.setValorNou(deixatConegut ? valorCampExpedient(delta.getC(), deixat) : null);
+				break;
+			default:
+				break;
+		}
+		List<String> notes = new ArrayList<>();
+		if (delta.isNr()) {
+			notes.add(delta.getT() == RetrocesDelta.Tipus.DADA
+					? "El valor anterior era massa gran per desar-lo."
+					: "El contingut anterior no es va desar (és a l'Arxiu o és massa gran).");
+		}
+		if (deixatNoDesat) {
+			notes.add("El valor posterior era massa gran per desar-lo.");
+		} else if (!deixatConegut) {
+			notes.add("El valor ha tornat a canviar sense quedar registrat: no se'n coneix el valor posterior.");
+		}
+		canvi.setNota(notes.isEmpty() ? null : String.join(" ", notes));
+		// Un valor buit es mostra com a tal (null vol dir que no es coneix)
+		if ("".equals(canvi.getValorAnterior())) {
+			canvi.setValorAnterior("(buit)");
+		}
+		if ("".equals(canvi.getValorNou())) {
+			canvi.setValorNou("(buit)");
+		}
+		return canvi;
+	}
+
+	private static String descripcioVersio(Map<String, Object> metadades) {
+		Object modificacio = metadades.get("dataModificacio");
+		return metadades.get("arxiuNom") + (modificacio instanceof Number
+				? " (" + data(new Date(((Number) modificacio).longValue())) + ")"
+				: "");
+	}
+
+	public static ExpedientLogDto toDto(ExpedientLog log, RetrocesOperacio retroces) {
+		ExpedientLogDto dto = new ExpedientLogDto();
+		dto.setId(log.getId());
+		dto.setData(log.getData());
+		dto.setUsuari(log.getUsuari());
+		dto.setAccioTipus(log.getAccioTipus().name());
+		dto.setAccioParams(log.getAccioParams());
+		dto.setEstat(log.getEstat() != null ? log.getEstat().name() : null);
+		dto.setTargetId(log.getTargetId());
+		dto.setTargetTasca(log.isTargetTasca());
+		dto.setTargetProces(log.isTargetProces());
+		dto.setTargetExpedient(log.isTargetExpedient());
+		ExpedientLogCategoriaEnumDto categoria = log.getCategoria() != null
+				? log.getCategoria()
+				: ExpedientLog.categoriaPer(log.getAccioTipus());
+		dto.setCategoria(categoria != null ? categoria.name() : null);
+		dto.setOrigen(log.getOrigen() != null ? log.getOrigen().name() : null);
+		dto.setResultat(log.getResultat() != null ? log.getResultat().name() : ExpedientLog.ExpedientLogResultat.OK.name());
+		dto.setError(log.getError());
+		dto.setDescripcio(log.getDescripcio());
+		dto.setResumCanvis(log.getResumCanvis());
+		dto.setOperacioPareId(log.getOperacioPareId());
+		dto.setExecucioMassivaId(log.getExecucioMassivaId());
+		dto.setExpedientNumero(log.getExpedientNumero());
+		dto.setProcessInstanceId(log.getProcessInstanceId());
+		if (retroces != null) {
+			dto.setRetrocesEstat(retroces.getEstat().name());
+			dto.setRetrocesTemporal(retroces.isTemporal());
+			dto.setRetrocesBloquejant(retroces.isBloquejant());
+		}
+		return dto;
+	}
+
+	private static String descripcioOperacio(ExpedientLog log) {
+		return log.getAccioTipus().name() + (log.getDescripcio() != null ? " " + log.getDescripcio() : "")
+				+ " (#" + log.getId() + ")";
+	}
+
+	private String ambit(Expedient expedient, RetrocesDelta delta) {
+		if (delta.getT() == RetrocesDelta.Tipus.EXPEDIENT) {
+			return "Expedient";
+		}
+		if (delta.getK() != null) {
+			try {
+				WTaskInstance task = workflowEngineApi.getTaskById(delta.getK());
+				if (task != null) {
+					return "Tasca " + (task.getTaskName() != null ? task.getTaskName() : task.getName());
+				}
+			} catch (Exception ex) {
+				// tasca finalitzada o inexistent
+			}
+			return "Tasca " + delta.getK();
+		}
+		if (delta.getP() == null || delta.getP().equals(expedient.getProcessInstanceId())) {
+			return "Procés principal";
+		}
+		return "Subprocés " + delta.getP();
+	}
+
+	private String nomDocument(String documentStoreId) {
+		if (documentStoreId == null) {
+			return "—";
+		}
+		return documentStoreRepository.findById(Long.valueOf(documentStoreId))
+				.map(d -> d.isAdjunt() && d.getAdjuntTitol() != null ? d.getAdjuntTitol() : d.getArxiuNom())
+				.orElse("(document " + documentStoreId + " esborrat)");
+	}
+
+	private String valorCampExpedient(String camp, String valor) {
+		if (valor == null) {
+			return "—";
+		}
+		try {
+			switch (camp) {
+				case "dataInici":
+				case RetrocesHelper.CAMP_DATA_FI:
+					return data(new Date(Long.parseLong(valor)));
+				case RetrocesHelper.CAMP_ESTAT:
+					return estatRepository.findById(Long.valueOf(valor)).map(Estat::getNom).orElse(valor);
+				default:
+					return valor;
+			}
+		} catch (RuntimeException ex) {
+			return valor;
+		}
+	}
+
+	private static List<String> descripcioMotor(EstatMotorDto estat) {
+		List<String> descripcio = new ArrayList<>();
+		if (estat == null) {
+			descripcio.add("(procés finalitzat)");
+			return descripcio;
+		}
+		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
+			List<String> tasques = instancia.getTasques().stream()
+					.map(t -> t.getNom() != null ? t.getNom() : t.getTaskDefinitionKey())
+					.collect(Collectors.toList());
+			String text = String.join(", ", instancia.getActivitats());
+			if (!tasques.isEmpty()) {
+				text += " — tasques: " + String.join(", ", tasques);
+			}
+			if (instancia.getPareProcessInstanceId() != null) {
+				text = "Subprocés (" + instancia.getPareActivitatId() + "): " + text;
+			}
+			descripcio.add(text);
+		}
+		return descripcio;
+	}
+
+	private static String processDeTasca(EstatMotorDto estat, String taskId) {
+		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
+			for (EstatMotorDto.Tasca tasca : instancia.getTasques()) {
+				if (tasca.getTaskId().equals(taskId)) {
+					return instancia.getProcessInstanceId();
+				}
+			}
+		}
+		return null;
+	}
+
+	private static Map<String, Object> metadades(String json) {
+		if (json == null) {
+			return new HashMap<>();
+		}
+		try {
+			return RetrocesHelper.MAPPER.readValue(json, new TypeReference<Map<String, Object>>() {});
+		} catch (IOException ex) {
+			throw new IllegalStateException("No s'han pogut llegir les metadades del document", ex);
+		}
+	}
+
+	private static String data(Date data) {
+		return data != null ? new SimpleDateFormat("dd/MM/yyyy HH:mm").format(data) : "";
+	}
+
+	private static class Pla {
+		private RetrocesPrevisualitzacioDto previsualitzacio;
+		private ExpedientLog arrel;
+		private RetrocesDades dadesArrel = new RetrocesDades();
+		/** Operacions que es desfan, de la més recent a la més antiga. */
+		private final List<RetrocesOperacio> operacions = new ArrayList<>();
+		private final List<CanviPla> canvis = new ArrayList<>();
+		private EstatMotorDto motor;
+	}
+
+	private static class CanviPla {
+		private RetrocesDelta delta;
+		private RetrocesCanviDto dto;
+	}
+
+}

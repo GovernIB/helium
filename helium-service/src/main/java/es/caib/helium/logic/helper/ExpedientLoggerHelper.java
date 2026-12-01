@@ -42,6 +42,7 @@ import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.CampTasca;
 import es.caib.helium.persistence.entity.DocumentTasca;
 import es.caib.helium.persistence.entity.Expedient;
+import es.caib.helium.logic.retroces.RetrocesHelper;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
@@ -96,6 +97,8 @@ public class ExpedientLoggerHelper {
 	private ExpedientRegistreHelper expedientRegistreHelper;
 	@Resource
 	private DocumentRepository documentRepository;
+	@Resource
+	private RetrocesHelper retrocesHelper;
 
 
 	public WToken getTokenByBpmLogId(Long bpmLogId){
@@ -141,8 +144,7 @@ public class ExpedientLoggerHelper {
 		if (accioParams != null)
 			expedientLog.setAccioParams(accioParams);
 		expedientLog.setBpmLogId(bpmLogId);
-		expedientLoggerRepository.save(expedientLog);
-		return expedientLog;
+		return retrocesHelper.desarLog(expedientLog);
 	}
 
 	private Collection<LogObjectDto> getAccionsBpmPerRetrocedir(
@@ -1463,10 +1465,10 @@ public class ExpedientLoggerHelper {
 				tipus);
 		expedientLog.setProcessInstanceId(task.getProcessInstanceId());
 		expedientLog.setBpmLogId(bpmLogId);
+		expedientLog.setDescripcio(task.getTaskName() != null ? task.getTaskName() : task.getName());
 		if (accioParams != null)
 			expedientLog.setAccioParams(accioParams);
-		expedientLoggerRepository.save(expedientLog);
-		return expedientLog;
+		return retrocesHelper.desarLog(expedientLog);
 	}
 
 	public ExpedientLog afegirLogExpedientPerProces(
@@ -1494,8 +1496,7 @@ public class ExpedientLoggerHelper {
 		expedientLog.setBpmLogId(bpmLogId);
 		if (accioParams != null)
 			expedientLog.setAccioParams(accioParams);
-		expedientLoggerRepository.save(expedientLog);
-		return expedientLog;
+		return retrocesHelper.desarLog(expedientLog);
 	}
 
 	public ExpedientLog afegirLogExpedient(
@@ -1524,8 +1525,7 @@ public class ExpedientLoggerHelper {
 		expedientLog.setBpmLogId(bpmLogId);
 		if (accioParams != null)
 			expedientLog.setAccioParams(accioParams);
-		expedientLoggerRepository.save(expedientLog);
-		return expedientLog;
+		return retrocesHelper.desarLog(expedientLog);
 	}
 
 	public List<Object> findLogIdTasquesById(List<String> tasquesIds) {

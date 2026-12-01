@@ -71,6 +71,9 @@ import es.caib.helium.persistence.repository.PeticioPinbalRepository;
  */
 @Service("tascaProgramadaServiceV3")
 public class TascaProgramadaServiceImpl implements TascaProgramadaService, ArxiuPluginListener {
+	@javax.annotation.Resource
+	private es.caib.helium.logic.retroces.RetrocesPurgaHelper retrocesPurgaHelper;
+
 
 	@Resource
 	private ExecucioMassivaExpedientRepository execucioMassivaExpedientRepository;
@@ -608,6 +611,16 @@ public class TascaProgramadaServiceImpl implements TascaProgramadaService, Arxiu
 				}
 			}
 		}
+	}
+
+	@Override
+	public void purgarRetroces() {
+		retrocesPurgaHelper.purgar();
+	}
+
+	@Override
+	public void purgarRetroces(Long expedientTipusId, Long expedientId) {
+		retrocesPurgaHelper.purgar(expedientTipusId, expedientId);
 	}
 
 	/**

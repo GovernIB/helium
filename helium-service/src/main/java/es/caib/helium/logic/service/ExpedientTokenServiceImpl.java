@@ -3,6 +3,7 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -39,6 +40,9 @@ import es.caib.helium.logic.security.ExtendedPermission;
  */
 @Service
 public class ExpedientTokenServiceImpl implements ExpedientTokenService {
+	@javax.annotation.Resource
+	private es.caib.helium.logic.helper.ExpedientLoggerHelper expedientLoggerHelper;
+
 
 	@Resource
 	private ExpedientRepository expedientRepository;
@@ -196,37 +200,18 @@ public class ExpedientTokenServiceImpl implements ExpedientTokenService {
 				throw new NoTrobatException(WToken.class, tokenId);
 
 			String nodeNameVell = token.getNodeName();
-			workflowEngineApi.tokenRedirect(new Long(tokenId).longValue(), nodeName, cancelTasks, true, false);
-
-			crearRegistreRetrocedirToken(
-					expedientId,
+			expedientLoggerHelper.afegirLogExpedientPerProces(
+					expedient.getId(),
 					token.getProcessInstanceId(),
-					SecurityContextHolder.getContext().getAuthentication().getName(),
-					token.getName(),
-					nodeNameVell,
-					nodeName);
+					ExpedientLogAccioTipus.EXPEDIENT_TOKEN_REDIRIGIR,
+					nodeNameVell + " → " + nodeName);
+			workflowEngineApi.tokenRedirect(tokenId, nodeName, cancelTasks, true, false);
+
 		}
 	}
 
 
 
-	private Registre crearRegistreRetrocedirToken(
-			Long expedientId,
-			String processInstanceId,
-			String responsableCodi,
-			String tokenName,
-			String nodeOrigen,
-			String nodeDesti) {
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				responsableCodi,
-				Registre.Accio.MODIFICAR,
-				Registre.Entitat.INSTANCIA_PROCES,
-				processInstanceId);
-		registre.setMissatge("Redirecció del token \"" + tokenName + "\": " + nodeOrigen + "->" + nodeDesti);
-		return registreRepository.save(registre);
-	}
 
 	private static final Logger logger = LoggerFactory.getLogger(ExpedientServiceImpl.class);
 

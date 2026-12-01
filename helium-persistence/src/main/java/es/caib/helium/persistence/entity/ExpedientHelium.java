@@ -548,7 +548,8 @@ public class ExpedientHelium {
 		getAlertes().remove(alerta);
 	}
 
-	@OneToMany(mappedBy="expedient", cascade={CascadeType.ALL})
+	/** Sense cascada: l'auditoria es conserva quan s'esborra l'expedient (veure ExpedientServiceImpl.delete). */
+	@OneToMany(mappedBy="expedient")
 	@OrderBy("data asc, id asc")
 	public List<ExpedientLog> getLogs() {
 		return logs;

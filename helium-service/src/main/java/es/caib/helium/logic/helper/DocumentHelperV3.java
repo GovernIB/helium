@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.helper;
 
+import es.caib.helium.logic.retroces.RetrocesHelper;
+import org.springframework.context.annotation.Lazy;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -169,6 +171,9 @@ public class DocumentHelperV3 {
 	private PeticioPinbalRepository peticioPinbalRepository;
 	@Resource
 	private ExpedientDocumentHelper expedientDocumentHelper;
+	@Resource
+	@Lazy
+	private RetrocesHelper retrocesHelper;
 
 	private PdfUtils pdfUtils;
 	private DocumentTokenUtils documentTokenUtils;
@@ -1129,6 +1134,8 @@ public class DocumentHelperV3 {
 			}
 		}
 
+		// Retrocés: metadades i contingut d'abans de la modificació
+		retrocesHelper.documentContingutModificat(expedient, documentStore);
 		documentStore.setDataDocument(documentData);
 		documentStore.setDataModificacio(new Date());
 
@@ -1362,10 +1369,28 @@ public class DocumentHelperV3 {
 			}
 
 			// Esborra les entrades a expedientDocument associades a la tasca o al procés
+			for (ExpedientDocument enllac : expedientDocumentRepository.findByDocumentStoreId(documentStoreId)) {
+				boolean esborra = taskInstanceId != null
+						? taskInstanceId.equals(enllac.getTaskId())
+						: processInstanceId != null && processInstanceId.equals(enllac.getProcessInstanceId());
+				if (esborra) {
+					retrocesHelper.documentEnllacModificat(
+							expedient,
+							enllac.getProcessInstanceId(),
+							enllac.getTaskId(),
+							enllac.getCodi(),
+							documentStoreId);
+				}
+			}
 			if (taskInstanceId != null) {
 				expedientDocumentRepository.deleteByTaskIdAndDocumentStoreId(taskInstanceId, documentStoreId);
 			} else if (processInstanceId != null) {
 				expedientDocumentRepository.deleteByProcessInstanceIdAndDocumentStoreId(processInstanceId, documentStoreId);
+			}
+			if (esborrarDocument && retrocesHelper.isActiu(expedient)) {
+				// Amb retrocés, l'esborrat és lògic: el document queda sense enllaç (es pot tornar a enllaçar en
+				// retrocedir) i l'esborra la purga quan ja no es pot retrocedir l'operació.
+				esborrarDocument = false;
 			}
 			
 			if (esborrarDocument) {
@@ -1382,28 +1407,7 @@ public class DocumentHelperV3 {
 
 			// Finalment si es pot esborrar elimina el documentStore i la informació que hi pugui haver a l'Arxiu, Custòdia, GestioDocumental o Portasignatures
 			if (esborrarDocument) {
-				
-				// Esborra el document store dels zips que el poden contenir
-				for (DocumentStore parent : new ArrayList<DocumentStore>(documentStore.getZips()))
-					parent.getContinguts().remove(documentStore);
-				
-				// Esborra el document store pròpiament
-				documentStore.getContinguts().clear();
-				documentStoreRepository.flush();
-				documentStoreRepository.deleteById(documentStoreId);
-
-				if (documentStore.getArxiuUuid() != null) {
-					// Esborra el document d'e l'Arxiu
-					try {
-						es.caib.pluginsib.arxiu.api.Document document = pluginHelper.arxiuDocumentInfo(documentStore.getArxiuUuid(), null, false, documentStore.isSignat());
-						if (document != null) {
-							pluginHelper.arxiuDocumentEsborrar(documentStore.getArxiuUuid());
-						}
-					} catch (Exception ex) {
-						// Si no existeix falla la consulta.
-						logger.error("No s'ha pogut borrar el document "+documentStore.getArxiuUuid() +" de l'Arxiu: " + ex.getMessage());
-					}
-				}
+				esborrarDocumentStore(documentStore);
 			}
 			// Marca com a document esborrat en totes les peticions pendents del portafirmes.
 			List<Portasignatures> psignaPendents = portasignaturesRepository.findByProcessInstanceIdAndEstatNotIn(
@@ -1416,6 +1420,88 @@ public class DocumentHelperV3 {
 				}
 			}
 		}
+	}
+
+	/** Esborra físicament el document (i el de l'Arxiu), fora dels zips que el contenen. */
+	private void esborrarDocumentStore(DocumentStore documentStore) {
+		// Esborra el document store dels zips que el poden contenir
+		for (DocumentStore parent : new ArrayList<DocumentStore>(documentStore.getZips()))
+			parent.getContinguts().remove(documentStore);
+
+		// Esborra el document store pròpiament
+		documentStore.getContinguts().clear();
+		documentStoreRepository.flush();
+		documentStoreRepository.deleteById(documentStore.getId());
+
+		if (documentStore.getArxiuUuid() != null) {
+			// Esborra el document d'e l'Arxiu
+			try {
+				es.caib.pluginsib.arxiu.api.Document document = pluginHelper.arxiuDocumentInfo(documentStore.getArxiuUuid(), null, false, documentStore.isSignat());
+				if (document != null) {
+					pluginHelper.arxiuDocumentEsborrar(documentStore.getArxiuUuid());
+				}
+			} catch (Exception ex) {
+				// Si no existeix falla la consulta.
+				logger.error("No s'ha pogut borrar el document "+documentStore.getArxiuUuid() +" de l'Arxiu: " + ex.getMessage());
+			}
+		}
+	}
+
+	/**
+	 * Purga del retrocés: esborra físicament un document que ha quedat orfe (esborrat lògic o creat per una operació
+	 * retrocedida) si ja no l'enllaça cap procés ni tasca i no el necessiten notificacions, PINBAL ni annexos.
+	 *
+	 * @return true si s'ha esborrat.
+	 */
+	public boolean esborrarDocumentOrfe(Expedient expedient, Long documentStoreId) {
+		DocumentStore documentStore = documentStoreRepository.findById(documentStoreId).orElse(null);
+		if (documentStore == null || expedientDocumentRepository.countByDocumentStoreId(documentStoreId) > 0) {
+			return false;
+		}
+		if (documentStore.getZips() != null && !documentStore.getZips().isEmpty()) {
+			return false;
+		}
+		if (expedient != null) {
+			List<DocumentNotificacio> enviaments = documentNotificacioRepository.findByExpedientAndDocumentId(expedient, documentStoreId);
+			if ((enviaments != null && !enviaments.isEmpty()) || getDocumentsNotificats(expedient).contains(documentStoreId)) {
+				return false;
+			}
+		}
+		List<PeticioPinbal> peticioPinbals = peticioPinbalRepository.findByDocumentId(documentStoreId);
+		if (peticioPinbals != null && !peticioPinbals.isEmpty()) {
+			return false;
+		}
+		if (documentStore.getAnnexId() != null || !anotacioAnnexRepository.findByDocumentStoreId(documentStoreId).isEmpty()) {
+			return false;
+		}
+		esborrarDocumentStore(documentStore);
+		return true;
+	}
+
+	/**
+	 * Retrocés: torna les metadades i, si es van desar, el contingut d'un document als valors indicats (vegeu
+	 * {@code RetrocesHelper.metadadesDocument}). El canvi es captura com qualsevol altre.
+	 */
+	public void restaurarDocument(Expedient expedient, DocumentStore documentStore, Map<String, Object> metadades) {
+		retrocesHelper.documentContingutModificat(expedient, documentStore);
+		documentStore.setDataDocument(data(metadades.get("dataDocument")));
+		documentStore.setDataModificacio(data(metadades.get("dataModificacio")));
+		documentStore.setAdjuntTitol((String) metadades.get("adjuntTitol"));
+		documentStore.setArxiuNom((String) metadades.get("arxiuNom"));
+		documentStore.setSignat(Boolean.TRUE.equals(metadades.get("signat")));
+		documentStore.setDocumentValid((Boolean) metadades.get("documentValid"));
+		documentStore.setDocumentError((String) metadades.get("documentError"));
+		documentStore.setNtiOrigen(metadades.get("ntiOrigen") != null ? NtiOrigenEnumDto.valueOf((String) metadades.get("ntiOrigen")) : null);
+		documentStore.setNtiEstadoElaboracion(metadades.get("ntiEstadoElaboracion") != null ? NtiEstadoElaboracionEnumDto.valueOf((String) metadades.get("ntiEstadoElaboracion")) : null);
+		documentStore.setNtiTipoDocumental(metadades.get("ntiTipoDocumental") != null ? NtiTipoDocumentalEnumDto.valueOf((String) metadades.get("ntiTipoDocumental")) : null);
+		documentStore.setNtiIdDocumentoOrigen((String) metadades.get("ntiIdDocumentoOrigen"));
+		if (metadades.get("contingut") != null) {
+			documentStore.setArxiuContingut(java.util.Base64.getDecoder().decode((String) metadades.get("contingut")));
+		}
+	}
+
+	private static Date data(Object valor) {
+		return valor instanceof Number ? new Date(((Number) valor).longValue()) : null;
 	}
 
 	/** Mètode per consultar els documents notificats tant directament com dins dels .zip que poden contenir altres documents.
@@ -2132,11 +2218,6 @@ public class DocumentHelperV3 {
 		}
 
 		documentStore.setSignat(true);
-		crearRegistreSignarDocument(
-				expedient.getId(),
-				documentStore.getProcessInstanceId(),
-				SecurityContextHolder.getContext().getAuthentication().getName(),
-				documentDescripcio);
 	}
 
 	private ExpedientDocumentDto crearDtoPerDocumentExpedient(
@@ -2873,21 +2954,6 @@ public class DocumentHelperV3 {
 		return GlobalProperties.getInstance().getProperty(PropertyConfig.PROP_ARXIU_VERIFICACIO_BASEURL);
 	}
 
-	private Registre crearRegistreSignarDocument(
-			Long expedientId,
-			String processInstanceId,
-			String responsableCodi,
-			String documentCodi) {
-		Registre registre = new Registre(
-				new Date(),
-				expedientId,
-				responsableCodi,
-				Registre.Accio.MODIFICAR,
-				Registre.Entitat.INSTANCIA_PROCES,
-				processInstanceId);
-		registre.setMissatge("Signatura del document '" + documentCodi + "'");
-		return registreRepository.save(registre);
-	}
 
 	/** Comprova si ja existeix a l'expedient un document amb el mateix nom i diferent UUID tenint en compte el . de l'extensió*/
 	public String inArxiu(String processInstanceId, String arxiuUuid, String documentNom){

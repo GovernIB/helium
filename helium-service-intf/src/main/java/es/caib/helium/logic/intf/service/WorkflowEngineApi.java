@@ -1,5 +1,6 @@
 package es.caib.helium.logic.intf.service;
 
+import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import java.io.IOException;
 import java.util.Date;
 import java.util.List;
@@ -851,4 +852,26 @@ public interface WorkflowEngineApi {
 			String processInstanceId,
 			String taskName,
 			Map<String, Object> variables);
+
+	// Retrocés
+
+	/**
+	 * Foto de l'estat del motor de l'expedient: la instància arrel i els seus subprocessos en curs, amb les
+	 * activitats on esperen i les tasques obertes amb l'assignació. Null si la instància no està en curs.
+	 */
+	public EstatMotorDto getEstatMotor(String rootProcessInstanceId);
+
+	/**
+	 * Comprova si el motor es pot tornar a la foto. Retorna els motius que ho impedeixen (buit si es pot).
+	 */
+	public List<String> comprovarRestauracioEstatMotor(String rootProcessInstanceId, EstatMotorDto estat);
+
+	/**
+	 * Torna el motor a la foto: mou els fluxos a les activitats d'aleshores (sense tornar a executar les activitats
+	 * del mig), elimina els subprocessos iniciats després i restaura l'assignació de les tasques.
+	 *
+	 * @return correspondència entre l'id de les tasques de la foto que s'han hagut de tornar a crear i el de la tasca
+	 *         nova.
+	 */
+	public Map<String, String> restaurarEstatMotor(String rootProcessInstanceId, EstatMotorDto estat);
 }
