@@ -231,7 +231,7 @@ public class HeliumApiImpl implements HeliumApi {
 		return documentInfo(expedient, processIdDocuments(), taskId, documentCodi, ambCongingut);
 	}
 
-	/** Informació d'un document d'una instància de procés de qualsevol expedient. */
+	/** Informació d'un document d'una instància de procés de qualsevol expedient, o null si no el té. */
 	private DocumentInfo documentInfo(
 			Expedient expedient,
 			String processId,
@@ -292,7 +292,8 @@ public class HeliumApiImpl implements HeliumApi {
 			}
 			return resposta;
 		} else {
-			throw new HeliumHandlerException("Document store no trobat pel codi: " + documentCodi);
+			// Encara no s'ha adjuntat ni generat (com a Helium 3)
+			return null;
 		}
 	}
 
@@ -860,6 +861,10 @@ public class HeliumApiImpl implements HeliumApi {
 			null,
 			documentOrigenCodi != null ? documentOrigenCodi : documentCodi,
 			true);
+		if (document == null) {
+			throw new HeliumHandlerException("L'expedient " + expedientNumero + " no té el document "
+				+ (documentOrigenCodi != null ? documentOrigenCodi : documentCodi));
+		}
 		guardarCopiaDocument(processIdDocuments(), documentCodi, document);
 	}
 

@@ -10,6 +10,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import javax.annotation.Resource;
 
@@ -443,6 +444,8 @@ public class VariableHelper {
 		mesuresTemporalsHelper.mesuraIniciar("Tasca DADES v3", "tasques", tipusExp, task.getTaskName(), "1");
 		List<TascaDadaDto> resposta = new ArrayList<TascaDadaDto>();
 		Map<String, Object> varsInstanciaTasca = expedientDadaHelper.getDadesValors(exp, task.getProcessInstanceId(), task.getId());
+		Supplier<Map<String, Object>> varsInstanciaProces = memoritzar(
+				() -> expedientDadaHelper.getDadesValors(exp, task.getProcessInstanceId(), null));
 
 		mesuresTemporalsHelper.mesuraCalcular("Tasca DADES v3", "tasques", tipusExp, task.getTaskName(), "1");
 		mesuresTemporalsHelper.mesuraIniciar("Tasca DADES v3", "tasques", tipusExp, task.getTaskName(), "2");
@@ -454,7 +457,11 @@ public class VariableHelper {
 			if (ambHerencia && sobreescrits.containsKey(camp.getCodi()))
 				camp = sobreescrits.get(camp.getCodi());
 			// Si el camp se sobreescriu llavors es passa el camp sobreescrit
-			Object varValor = varsInstanciaTasca.get(camp.getCodi());
+			Object varValor = valorDadaTasca(
+					camp.getCodi(),
+					campTasca.isReadFrom(),
+					varsInstanciaTasca,
+					varsInstanciaProces);
 			ExpedientDadaDto expedientDadaDto = getDadaPerVariable(
 					camp,
 					camp.getCodi(),
@@ -479,6 +486,38 @@ public class VariableHelper {
 		mesuresTemporalsHelper.mesuraCalcular("Tasca DADES v3", "tasques", tipusExp, task.getTaskName(), "2");
 		mesuresTemporalsHelper.mesuraCalcular("Tasca DADES v3", "tasques", tipusExp, task.getTaskName());
 		return resposta;
+	}
+
+	/**
+	 * Valor d'una dada del formulari d'una tasca: el de les dades de la tasca (desades pel formulari o per un handler
+	 * amb context de tasca) i, si la tasca no en té i el camp es llegeix del procés ({@code readFrom}), el de les
+	 * dades de la instància de procés de la tasca. Equival a la còpia de les variables llegibles del procés a la
+	 * tasca que feia jBPM 3 en crear-la, però llegint el valor actual del procés.
+	 */
+	static Object valorDadaTasca(
+			String codi,
+			boolean readFrom,
+			Map<String, Object> dadesTasca,
+			Supplier<Map<String, Object>> dadesProces) {
+		if (dadesTasca.containsKey(codi) || !readFrom) {
+			return dadesTasca.get(codi);
+		}
+		return dadesProces.get().get(codi);
+	}
+
+	private static <T> Supplier<T> memoritzar(Supplier<T> supplier) {
+		return new Supplier<T>() {
+			private T valor;
+			private boolean calculat;
+			@Override
+			public T get() {
+				if (!calculat) {
+					valor = supplier.get();
+					calculat = true;
+				}
+				return valor;
+			}
+		};
 	}
 
 	public TascaDadaDto findDadaPerInstanciaTasca(

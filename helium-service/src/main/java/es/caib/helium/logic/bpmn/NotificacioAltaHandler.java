@@ -206,6 +206,9 @@ public class NotificacioAltaHandler extends AbstractHeliumActionHandler implemen
 				for (String codi: codis) {
 					codi = StringUtils.replace(StringUtils.trim(codi), "\\t", "");
 						DocumentInfo docInfo = heliumApi.getDocumentInfo(codi, true);
+						if (docInfo == null) {
+							throw new BpmnException("No existeix cap document amb documentCodi: " + codi + ".");
+						}
 						documentsPerNotificar.add(docInfo);
 					}
 

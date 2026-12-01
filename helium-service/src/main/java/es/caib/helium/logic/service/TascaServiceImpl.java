@@ -1492,9 +1492,13 @@ public class TascaServiceImpl implements TascaService {
 					outcome,
 					usuari);
 
-			Map<String, Object> variablesTasca = expedientDadaHelper.getDadesValors(null, null, tascaId);
 			WDelegationInfo delegationInfo = tascaHelper.getDelegationInfo(task);
-			workflowEngineApi.endTaskInstance(tascaId, outcome, variablesTasca);
+			// Les dades i documents del formulari passen al procés abans de completar la tasca: el motor continua
+			// de forma síncrona (passarel·les, handlers, activitats de crida, expressions) i les ha de trobar a les
+			// dades de l'expedient. No es passen com a variables del motor: tindrien prioritat sobre les dades de
+			// l'expedient a les expressions i quedarien desfasades quan un handler les modifiqués.
+			mouDadesDocumentsAProcess(tascaId);
+			workflowEngineApi.endTaskInstance(tascaId, outcome, null);
 			tascaHelper.refreshExpedientTasca(tascaId);
 			// checkCompletarTasca(tascaId);
 			// Accions per a una tasca delegada
@@ -1513,7 +1517,6 @@ public class TascaServiceImpl implements TascaService {
 				tascaHelper.deleteDelegationInfo(taskOriginal);
 			}
 			actualitzarTerminisIAlertes(tascaId, expedientLog.getExpedient());
-			mouDadesDocumentsAProcess(tascaId);
 			expedientHelper.verificarFinalitzacioExpedient(
 					expedientLog.getExpedient());
 			Tasca tasca = tascaRepository.findByBpmNameAndDefinicioProcesBpmId(
