@@ -41,6 +41,26 @@ public interface MotorHeliumService {
 			String processInstanceId,
 			String processDefinitionId);
 
+	/**
+	 * S'ha executat correctament un handler: Helium en desa el que cal per desfer-ne els efectes externs si es
+	 * retrocedeix l'expedient (vegeu {@code HeliumBpmnHandlerRetrocedible} i {@code @HeliumRetroces}).
+	 *
+	 * @param handlerClass classe del handler executat.
+	 * @param classe classe declarada al BPMN (pot ser una interfície de {@code helium-disseny}), per resoldre-la
+	 *            igual en retrocedir.
+	 * @param activitat activitat (tasca de servei) del BPMN.
+	 * @param parametres paràmetres ja avaluats, en text.
+	 * @param dadesRetroces dades desades pel handler amb {@code HeliumApi.setDadaRetroces}.
+	 */
+	void handlerExecutat(
+			Class<?> handlerClass,
+			String classe,
+			String processInstanceId,
+			String processDefinitionId,
+			String activitat,
+			Map<String, String> parametres,
+			Map<String, String> dadesRetroces);
+
 	/** Contingut d'un recurs (handler propi...) desat a Helium per a la definició de procés, o null. */
 	byte[] getRecursDefinicioProces(String processDefinitionId, String recursNom);
 

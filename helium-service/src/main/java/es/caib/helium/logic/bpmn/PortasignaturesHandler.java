@@ -1,5 +1,7 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.bpmn.handler.DadesRetroces;
+import es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible;
 import es.caib.helium.bpmn.handler.AbstractHeliumActionHandler;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.exception.HeliumHandlerException;
@@ -18,7 +20,11 @@ import java.util.List;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
-public class PortasignaturesHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.PortasignaturesHandler {
+public class PortasignaturesHandler extends AbstractHeliumActionHandler
+		implements es.caib.helium.disseny.handler.PortasignaturesHandler, HeliumBpmnHandlerRetrocedible {
+
+	/** Dada de retrocés: petició creada al portasignatures. */
+	static final String DADA_DOCUMENT_ID = "documentId";
 
 	private String responsableCodi;
 	private String pas1Responsables;
@@ -44,7 +50,7 @@ public class PortasignaturesHandler extends AbstractHeliumActionHandler implemen
 		if (annexosValue != null) {
 			annexCodis = new ArrayList<>(Arrays.asList(annexosValue.split(",")));
 		}
-		heliumApi.portasignaturesEnviar(
+		Integer documentId = heliumApi.portasignaturesEnviar(
 			documentCodi,
 			personaCodi,
 			annexCodis,
@@ -59,6 +65,18 @@ public class PortasignaturesHandler extends AbstractHeliumActionHandler implemen
 			transicioOK,
 			transicioKO,
 			portafirmesFluxId);
+		if (documentId != null) {
+			heliumApi.setDadaRetroces(DADA_DOCUMENT_ID, documentId.toString());
+		}
+	}
+
+	/** En retrocedir, cancel·la la petició de firma que va crear. */
+	@Override
+	public void retrocedir(HeliumApi heliumApi, DadesRetroces dades) throws HeliumHandlerException {
+		String documentId = dades.get(DADA_DOCUMENT_ID);
+		if (documentId != null) {
+			heliumApi.portasignaturesCancelar(Integer.valueOf(documentId));
+		}
 	}
 
 	private List<String> getPersonaCodisPas(int pas) {

@@ -892,6 +892,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 							accio.isPublica(),
 							accio.isOculta(),
 							accio.getRols());
+					accioExportacio.setScriptRetroces(accio.getScriptRetroces());
 					exportacio.getAccions().add(accioExportacio);
 				}
 		}
@@ -1157,6 +1158,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 						accio.setBpmAction(accioExportat.getBpmAction());
 						accio.setDefprocBpmKey(accioExportat.getDefprocBpmKey());
 						accio.setScript(accioExportat.getScript());
+						accio.setScriptRetroces(accioExportat.getScriptRetroces());
 						accio.setHandlerClasse(accioExportat.getHandlerClasse());
 						accio.setHandlerDades(accioExportat.getHandlerDades());
 						accio.setPublica(accioExportat.isPublica());
@@ -3994,6 +3996,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 					nova.setDescripcio(accio.getDescripcio());
 					nova.setBpmAction(accio.getBpmAction());
 					nova.setScript(accio.getScript());
+					nova.setScriptRetroces(accio.getScriptRetroces());
 					nova.setDefprocBpmKey(accio.getDefprocBpmKey());
 					nova.setHandlerClasse(accio.getHandlerClasse());
 					nova.setHandlerDades(accio.getHandlerDades());

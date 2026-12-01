@@ -52,6 +52,8 @@ public class Accio implements Serializable, GenericEntity<Long> {
 	@Lob
 	private String handlerDades;
 	private String script;
+	/** Script que desfà els efectes externs de l'script de l'acció en retrocedir (amb la variable dadesRetroces). */
+	private String scriptRetroces;
 
 
 	public Accio() {}
@@ -134,6 +136,14 @@ public class Accio implements Serializable, GenericEntity<Long> {
 	}
 	public void setScript(String script) {
 		this.script = script;
+	}
+
+	@Column(name="script_retroces", length=4000)
+	public String getScriptRetroces() {
+		return scriptRetroces;
+	}
+	public void setScriptRetroces(String scriptRetroces) {
+		this.scriptRetroces = scriptRetroces;
 	}
 
 	@Column(name="publica")

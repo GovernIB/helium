@@ -1063,8 +1063,16 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 
 	@Override
 	public void evaluateScript(HeliumApi api, String script) {
+		evaluateScript(api, script, null);
+	}
+
+	@Override
+	public void evaluateScript(HeliumApi api, String script, Map<String, Object> variables) {
 		GroovyShell shell = new GroovyShell(Thread.currentThread().getContextClassLoader());
 		shell.setVariable("heliumApi", api);
+		if (variables != null) {
+			variables.forEach(shell::setVariable);
+		}
 		shell.evaluate(script);
 	}
 
@@ -1228,12 +1236,6 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 		return null;
 	}
 
-	@Override
-	public void retrocedirAccio(String processInstanceId, String actionName, List<String> params,
-			String processDefinitionPareId) {
-		// TODO Auto-generated method stub
-
-	}
 
 	@Override
 	public WProcessDefinition parse(String nomArxiu, byte[] contingut) throws Exception {
@@ -1241,29 +1243,9 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 		return null;
 	}
 
-	@Override
-	public WProcessLog getProcessLogById(Long bpmLogId) {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
-	@Override
-	public long addProcessInstanceMessageLog(String processInstanceId, String string) {
-		// TODO Auto-generated method stub
-		return 0;
-	}
 
-	@Override
-	public Map<WToken, List<WProcessLog>> getProcessInstanceLogs(String id) {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
-	@Override
-	public Long addTaskInstanceMessageLog(String taskInstanceId, String messageLogPerTipus) {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
 	@Override
 	public List<WTaskInstance> findTaskInstancesForProcessInstance(String processInstanceId, boolean completed) {
@@ -1328,17 +1310,6 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 //			.build();
 //	}
 
-	@Override
-	public void deleteProcessInstanceTreeLogs(String processInstanceId) {
-//		ProcessInstance pi = processEngine
-//			.getRuntimeService()
-//			.createProcessInstanceQuery()
-//			.processInstanceId(processInstanceId)
-//			.singleResult();
-		processEngine
-			.getHistoryService()
-			.deleteHistoricProcessInstance(processInstanceId);
-	}
 
 	/** Mètode per modificar la descripció d'una tasca. */
 	@Override
@@ -1394,11 +1365,6 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 		return new ArrayList<WTaskInstance>();
 	}
 
-	@Override
-	public String getVariableIdFromVariableLog(String id) {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
 	@Override
 	public String getTaskInstanceIdByTokenId(String tokenId) {

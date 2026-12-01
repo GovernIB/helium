@@ -33,14 +33,12 @@ import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.Festiu;
-import es.caib.helium.persistence.entity.Registre;
 import es.caib.helium.persistence.entity.Termini;
 import es.caib.helium.persistence.entity.TerminiIniciat;
 import es.caib.helium.persistence.repository.EstatRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
 import es.caib.helium.persistence.repository.FestiuRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 import es.caib.helium.persistence.repository.TerminiRepository;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
@@ -69,8 +67,6 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 	private MessageHelper messageHelper;
 	@Resource
 	private TerminiIniciatRepository terminiIniciatRepository;
-	@Resource
-	private RegistreRepository registreRepository;
 	@Resource
 	private ExpedientRepository expedientRepository;
 	@Resource

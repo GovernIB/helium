@@ -106,6 +106,12 @@ public class Expedient implements Serializable, GenericEntity<Long> {
 	private List<Portasignatures> portasignatures = new ArrayList<Portasignatures>();
 
 	private boolean ambRetroaccio;
+	/** Auditoria arxivada en un document intern (vegeu {@code AuditoriaArxiuHelper}). */
+	private Long auditoriaDocumentId;
+	/** SHA-256 (hex) del document d'auditoria arxivada: es verifica cada vegada que es llegeix. */
+	private String auditoriaHash;
+	private Date auditoriaDataArxivat;
+	private Integer auditoriaOperacions;
 
 	private boolean ntiActiu;
 	private String ntiVersion;
@@ -581,6 +587,39 @@ public class Expedient implements Serializable, GenericEntity<Long> {
 	}
 	public void setAmbRetroaccio(boolean ambRetroaccio) {
 		this.ambRetroaccio = ambRetroaccio;
+	}
+
+	@Column(name="auditoria_document_id")
+	public Long getAuditoriaDocumentId() {
+		return auditoriaDocumentId;
+	}
+	public void setAuditoriaDocumentId(Long auditoriaDocumentId) {
+		this.auditoriaDocumentId = auditoriaDocumentId;
+	}
+
+	@Column(name="auditoria_hash", length=64)
+	public String getAuditoriaHash() {
+		return auditoriaHash;
+	}
+	public void setAuditoriaHash(String auditoriaHash) {
+		this.auditoriaHash = auditoriaHash;
+	}
+
+	@Column(name="auditoria_data_arxivat")
+	@Temporal(TemporalType.TIMESTAMP)
+	public Date getAuditoriaDataArxivat() {
+		return auditoriaDataArxivat;
+	}
+	public void setAuditoriaDataArxivat(Date auditoriaDataArxivat) {
+		this.auditoriaDataArxivat = auditoriaDataArxivat;
+	}
+
+	@Column(name="auditoria_operacions")
+	public Integer getAuditoriaOperacions() {
+		return auditoriaOperacions;
+	}
+	public void setAuditoriaOperacions(Integer auditoriaOperacions) {
+		this.auditoriaOperacions = auditoriaOperacions;
 	}
 	
 	@Transient

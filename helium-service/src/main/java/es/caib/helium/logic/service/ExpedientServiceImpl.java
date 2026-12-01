@@ -128,7 +128,6 @@ import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientInteressatHelper;
 import es.caib.helium.logic.helper.ExpedientLoggerHelper;
-import es.caib.helium.logic.helper.ExpedientRegistreHelper;
 import es.caib.helium.logic.helper.ExpedientTipusHelper;
 import es.caib.helium.logic.helper.HerenciaHelper;
 import es.caib.helium.logic.helper.MailHelper;
@@ -169,7 +168,6 @@ import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.ExpedientTipusUnitatOrganitzativa;
 import es.caib.helium.persistence.entity.Parametre;
 import es.caib.helium.persistence.entity.Portasignatures;
-import es.caib.helium.persistence.entity.Registre;
 import es.caib.helium.persistence.entity.Termini;
 import es.caib.helium.persistence.entity.TerminiIniciat;
 import es.caib.helium.persistence.entity.UnitatOrganitzativa;
@@ -191,7 +189,6 @@ import es.caib.helium.persistence.repository.ExpedientTipusUnitatOrganitzativaRe
 import es.caib.helium.persistence.repository.ParametreRepository;
 import es.caib.helium.persistence.repository.PeticioPinbalRepository;
 import es.caib.helium.persistence.repository.PortasignaturesRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 import es.caib.helium.persistence.repository.UnitatOrganitzativaRepository;
 import es.caib.pluginsib.arxiu.api.ContingutArxiu;
@@ -228,8 +225,6 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	@Resource
 	private AlertaRepository alertaRepository;
 	@Resource
-	private RegistreRepository registreRepository;
-	@Resource
 	private TerminiIniciatRepository terminiIniciatRepository;
 	@Resource
 	private DefinicioProcesRepository definicioProcesRepository;
@@ -253,6 +248,8 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	private ExpedientLoggerRepository expedientLoggerRepository;
 	@Autowired
 	private RetrocesOperacioRepository retrocesOperacioRepository;
+	@Autowired
+	private es.caib.helium.logic.retroces.AuditoriaArxiuHelper auditoriaArxiuHelper;
 
 	@Resource
 	private ExpedientTipusUnitatOrganitzativaRepository expedientTipusUnitatOrganitzativaRepository;
@@ -264,8 +261,6 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	private AnotacioEmailRepository anotacioEmailRepository;
 	@Resource
 	private ExpedientHelper expedientHelper;
-	@Resource
-	private ExpedientRegistreHelper expedientRegistreHelper;
 	@Resource
 	private MessageHelper messageHelper;
 	@Resource
@@ -768,6 +763,8 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		// La informació de retrocés s'esborra; l'auditoria es conserva desvinculada de l'expedient, amb el número i
 		// el tipus desnormalitzats, i n'hi queda l'esborrat
 		retrocesOperacioRepository.deleteByExpedientId(expedient.getId());
+		// L'auditoria arxivada torna a la taula (el document s'esborra amb l'expedient)
+		auditoriaArxiuHelper.desarxivar(expedient);
 		expedientLoggerHelper.afegirLogExpedient(
 				expedient.getId(),
 				ExpedientLogAccioTipus.EXPEDIENT_ESBORRAR,
@@ -1955,9 +1952,6 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				new Permission[] {
 						ExtendedPermission.DEFPROC_UPDATE,
 						ExtendedPermission.ADMINISTRATION});
-		if (!expedient.isAmbRetroaccio()) {
-			workflowEngineApi.deleteProcessInstanceTreeLogs(expedient.getProcessInstanceId());
-		}
 		if (definicioProcesId != null) {
 			DefinicioProces defprocAntiga = expedientHelper.findDefinicioProcesByProcessInstanceId(expedient.getProcessInstanceId());
 			DefinicioProces defprocNova = definicioProcesRepository.findById(definicioProcesId).orElse(null);

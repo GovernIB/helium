@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.exception.HeliumHandlerException;
 import es.caib.helium.bpmn.handler.AbstractHeliumActionHandler;
@@ -20,6 +21,7 @@ import lombok.Setter;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
+@HeliumRetroces(HeliumRetroces.Tipus.NO_RETROCEDIBLE)
 public class RegistreSortidaRegWeb3Handler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.RegistreSortidaRegWeb3Handler {
 
 	private String entitatCodi;

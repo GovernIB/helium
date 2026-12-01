@@ -95,7 +95,6 @@ import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientLoggerHelper;
-import es.caib.helium.logic.helper.ExpedientRegistreHelper;
 import es.caib.helium.logic.helper.MonitorIntegracioHelper;
 import es.caib.helium.logic.helper.NotificacioHelper;
 import es.caib.helium.logic.helper.PaginacioHelper;
@@ -130,7 +129,6 @@ import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.InteressatRepository;
 import es.caib.helium.persistence.repository.PeticioPinbalRepository;
 import es.caib.helium.persistence.repository.PortasignaturesRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.pluginsib.arxiu.api.ContingutArxiu;
 import es.caib.pluginsib.arxiu.api.DocumentMetadades;
 import es.caib.pluginsib.arxiu.api.Firma;
@@ -149,8 +147,6 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	private ExpedientDocumentService self;
 	@Autowired
 	private ApplicationContext applicationContext;
-	@Resource
-	private RegistreRepository registreRepository;
 	@Resource
 	private DocumentRepository documentRepository;
 	@Resource
@@ -185,8 +181,6 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	private ConversioTipusHelper conversioTipusHelper;
 	@Resource
 	private ExpedientLoggerHelper expedientLoggerHelper;
-	@Resource
-	private ExpedientRegistreHelper expedientRegistreHelper;
 	@Resource
 	private DocumentHelperV3 documentHelperV3;
 	@Resource

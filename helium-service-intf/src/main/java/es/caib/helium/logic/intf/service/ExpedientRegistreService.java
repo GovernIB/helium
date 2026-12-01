@@ -3,6 +3,11 @@
  */
 package es.caib.helium.logic.intf.service;
 
+import es.caib.helium.commons.dto.PaginacioParamsDto;
+import es.caib.helium.commons.dto.PaginaDto;
+import es.caib.helium.commons.dto.ExpedientTipusDto;
+import es.caib.helium.commons.dto.AuditoriaResumDto;
+import es.caib.helium.commons.dto.AuditoriaFiltreDto;
 import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
@@ -27,22 +32,6 @@ import es.caib.helium.commons.exception.PermisDenegatException;
  */
 public interface ExpedientRegistreService {
 
-	/**
-	 * Consulta els logs d'un expedient ordenats per data.
-	 *
-	 * @param expedientId
-	 *            Atribut id de l'expedient.
-	 * @param detall
-	 *            Indica si s'ha de retornar la informació detallada o no.
-	 * @return els logs de l'expedient organitzats per instància de procés.
-	 * @throws NoTrobatException
-	 *             Si no s'ha trobat cap expedient amb l'id especificat.
-	 * @throws PermisDenegatException
-	 *             Si no es tenen els permisos adequats.
-	 */
-	public SortedSet<Entry<InstanciaProcesDto, List<ExpedientLogDto>>> registreFindLogsOrdenatsPerData(
-			Long expedientId,
-			boolean detall) throws NoTrobatException, PermisDenegatException;
 
 	/**
 	 * Consulta els canvis d'estat d'un expedient ordenats per data.
@@ -58,39 +47,7 @@ public interface ExpedientRegistreService {
 	public List<ExpedientLogDto> registreFindExpedientCanvisEstat(
 			Long expedientId,
 			boolean detall) throws NoTrobatException;
-	/**
-	 * Obté les tasques associades als logs de l'expedient.
-	 *
-	 * @param expedientId
-	 *            Atribut id de l'expedient.
-	 * @return el llistat de tasques.
-	 * @throws NoTrobatException
-	 *             Si no s'ha trobat cap expedient amb l'id especificat.
-	 * @throws PermisDenegatException
-	 *             Si no es tenen els permisos adequats.
-	 */
-	public Map<String, ExpedientTascaDto> registreFindTasquesPerLogExpedient(
-			Long expedientId) throws NoTrobatException, PermisDenegatException;
 
-	/**
-	 * Fa un retrocés de l'expedient de totes les modificacions fetes a partir
-	 * del log especificat.
-	 *
-	 * @param expedientId
-	 *            Atribut id de l'expedient.
-	 * @param logId
-	 *            Atribut id del log d'expedient.
-	 * @param retrocedirPerTasques
-	 *            Indica si el retrocés es per tasques.
-	 * @throws NoTrobatException
-	 *             Si no s'ha trobat cap expedient amb l'id especificat.
-	 * @throws PermisDenegatException
-	 *             Si no es tenen els permisos adequats.
-	 */
-	public void registreRetrocedir(
-			Long expedientId,
-			Long logId,
-			boolean retrocedirPerTasques) throws NoTrobatException, PermisDenegatException;
 
 	/**
 	 * Elimina tots els logs associats a un expedient.
@@ -105,39 +62,7 @@ public interface ExpedientRegistreService {
 	public void registreBuidarLog(
 			Long expedientId) throws NoTrobatException, PermisDenegatException;
 
-	/**
-	 * Retorna els logs associats a una tasca de l'expedient.
-	 *
-	 * @param expedientId
-	 *            Atribut id de l'expedient.
-	 * @param logId
-	 *            Atribut id del log d'expedient.
-	 * @return la llista de logs.
-	 * @throws NoTrobatException
-	 *             Si no s'ha trobat cap expedient amb l'id especificat.
-	 * @throws PermisDenegatException
-	 *             Si no es tenen els permisos adequats.
-	 */
-	public List<ExpedientLogDto> registreFindLogsTascaOrdenatsPerData(
-			Long expedientId,
-			String targetId) throws NoTrobatException, PermisDenegatException;
 
-	/**
-	 * Obté els logs associats a una acció de retrocés ordenats per data.
-	 *
-	 * @param expedientId
-	 *            Atribut id de l'expedient.
-	 * @param logId
-	 *            Atribut id del log d'expedient.
-	 * @return la llista de logs.
-	 * @throws NoTrobatException
-	 *             Si no s'ha trobat cap expedient amb l'id especificat.
-	 * @throws PermisDenegatException
-	 *             Si no es tenen els permisos adequats.
-	 */
-	public List<ExpedientLogDto> registreFindLogsRetroceditsOrdenatsPerData(
-			Long expedientId,
-			Long logId) throws NoTrobatException, PermisDenegatException;
 
 	/**
 	 * Retorna la informació d'un registre de log de l'expedient.
@@ -193,5 +118,27 @@ public interface ExpedientRegistreService {
 			Long logId,
 			RetrocesModeEnumDto mode,
 			boolean forcar) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Tipus d'expedient de l'entorn sobre els quals l'usuari pot consultar l'auditoria transversal: tots si és
+	 * administrador de l'entorn, o els que administra.
+	 */
+	public List<ExpedientTipusDto> auditoriaFindTipusPermesos(Long entornId);
+
+	/**
+	 * Consulta transversal de l'auditoria (files de la taula) dels tipus d'expedient que l'usuari pot consultar.
+	 *
+	 * @throws PermisDenegatException si l'usuari no administra l'entorn ni cap tipus d'expedient.
+	 */
+	public PaginaDto<ExpedientLogDto> auditoriaFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException;
+
+	/** Índex resum de l'auditoria arxivada (expedients finalitzats) amb el mateix filtre. */
+	public PaginaDto<AuditoriaResumDto> auditoriaResumFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException;
 
 }

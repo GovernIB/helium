@@ -26,9 +26,7 @@ import es.caib.helium.bpmn.engine.WToken;
 import es.caib.helium.logic.intf.service.ExpedientTokenService;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.Registre;
 import es.caib.helium.persistence.repository.ExpedientRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.security.ExtendedPermission;
@@ -46,8 +44,6 @@ public class ExpedientTokenServiceImpl implements ExpedientTokenService {
 
 	@Resource
 	private ExpedientRepository expedientRepository;
-	@Resource
-	private RegistreRepository registreRepository;
 
 	@Resource
 	private WorkflowEngineApi workflowEngineApi;

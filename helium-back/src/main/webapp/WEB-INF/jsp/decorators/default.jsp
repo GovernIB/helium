@@ -377,6 +377,9 @@
 										<li><a href="<c:url value="/consultesPinbal"/>"><spring:message code='decorator.menu.consultar.consultes.pinbal' /></a></li>
 									</c:if>
 
+									<c:if test="${dadesPersona.admin || potAdministrarEntorn || (fn:length(expedientTipusAdmin) gt 0)}">
+										<li><a href="<c:url value="/auditoria"/>"><spring:message code='decorator.menu.consultar.auditoria' /></a></li>
+									</c:if>
 									<c:if test="${dadesPersona.admin || (fn:length(expedientTipusAdmin) gt 0) || (fn:length(expedientTipusAccessibles) gt 0)}">
 										<li><a href="<c:url value="/notificacionsNotib"/>"><spring:message code='decorator.menu.consultar.notificacions' /></a></li>
 										<li><a href="<c:url value="/enviamentsPortafib"/>"><spring:message code='decorator.menu.consultar.documents.enviats.portafib' /></a></li>
@@ -417,6 +420,7 @@
 									<c:if test="${dadesPersona.admin || potAdministrarEntorn}">
 										<li><a data-toggle="modal" data-maximized="true" href="<c:url value="/modal/execucionsMassives/admin"/>"><spring:message code='comuns.massiu' /></a></li>
 									</c:if>
+									<c:if test="${dadesPersona.admin}"><li><a href="<c:url value="/retroces"/>"><spring:message code='decorator.menu.administracio.retroces' /></a></li></c:if>
 									<c:if test="${dadesPersona.admin}"><li><a href="<c:url value="/entorn"/>"><spring:message code='decorators.superior.entorns' /></a></li></c:if>
 									<c:if test="true">
 										<c:if test="${dadesPersona.admin}"><li><a href="<c:url value="/carrec"/>"><spring:message code='comuns.carrecs' /></a></li></c:if>

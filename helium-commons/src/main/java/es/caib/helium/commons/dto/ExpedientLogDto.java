@@ -40,6 +40,11 @@ public class ExpedientLogDto {
 	private Long operacioPareId;
 	private Long execucioMassivaId;
 	private String expedientNumero;
+	/** Pantalla d'auditoria transversal: expedient i tipus de la fila. */
+	private Long expedientId;
+	private String expedientTipusNom;
+	/** Text de l'acció (per a les taules que es pinten al navegador). */
+	private String accioText;
 	private String processInstanceId;
 	/** Operacions niades (p. ex. una acció executada dins una tasca). */
 	private List<ExpedientLogDto> fills = new ArrayList<ExpedientLogDto>();
@@ -159,6 +164,12 @@ public class ExpedientLogDto {
 	public boolean isRetrocesBloquejant() { return retrocesBloquejant; }
 	public void setRetrocesBloquejant(boolean retrocesBloquejant) { this.retrocesBloquejant = retrocesBloquejant; }
 	public boolean isResultatError() { return "ERROR".equals(resultat); }
+	public Long getExpedientId() { return expedientId; }
+	public void setExpedientId(Long expedientId) { this.expedientId = expedientId; }
+	public String getExpedientTipusNom() { return expedientTipusNom; }
+	public String getAccioText() { return accioText; }
+	public void setAccioText(String accioText) { this.accioText = accioText; }
+	public void setExpedientTipusNom(String expedientTipusNom) { this.expedientTipusNom = expedientTipusNom; }
 	/** Elements del resum de canvis (variables, documents i camps de l'expedient), per mostrar-los per separat. */
 	public List<ResumCanvis.Element> getElementsCanvis() { return ResumCanvis.llegir(resumCanvis); }
 

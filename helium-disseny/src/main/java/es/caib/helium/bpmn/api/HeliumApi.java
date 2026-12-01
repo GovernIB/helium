@@ -192,6 +192,12 @@ public interface HeliumApi {
 		String transicioKO,
 		String portafirmesFluxId);
 
+	/**
+	 * Cancel·la una petició enviada al portasignatures amb {@link #portasignaturesEnviar}. Es pot fer servir en el
+	 * retrocés d'un handler ({@link es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible}).
+	 */
+	public void portasignaturesCancelar(Integer documentId);
+
 	public void notificacioCrear(long expedientId, DadesNotificacio notificacio);
 
 	public void enviarEmail(
@@ -265,6 +271,12 @@ public interface HeliumApi {
 
 	/** Reprèn l'expedient aturat. */
 	public void expedientReprendre();
+
+	/**
+	 * Elimina la informació de retrocés de l'expedient: ja no es podran retrocedir les operacions fetes fins ara.
+	 * L'auditoria es conserva.
+	 */
+	public void expedientBuidarLogs();
 
 	/** Modifica el títol de la instància de procés on s'executa el handler (p. ex. d'un subprocés). */
 	public void procesTitolModificar(String titol);
@@ -355,4 +367,12 @@ public interface HeliumApi {
 	 * {@code UNITAT_PER_CODI}) i en retorna les files.
 	 */
 	public List<FilaResultat> consultaDominiIntern(String id, Map<String, Object> parametres);
+
+	/**
+	 * Desa una dada que el handler necessitarà per desfer els seus efectes externs si es retrocedeix l'expedient
+	 * (vegeu {@link es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible}). Només té efecte dins l'execució
+	 * d'un handler o d'un script d'una acció.
+	 */
+	public void setDadaRetroces(String clau, String valor);
+
 }

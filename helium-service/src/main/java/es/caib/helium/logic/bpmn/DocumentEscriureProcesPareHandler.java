@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.exception.HeliumHandlerException;
 import es.caib.helium.bpmn.handler.AbstractHeliumActionHandler;
@@ -12,6 +13,7 @@ import lombok.Setter;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
+@HeliumRetroces(HeliumRetroces.Tipus.SENSE_EFECTES_EXTERNS)
 public class DocumentEscriureProcesPareHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.DocumentEscriureProcesPareHandler {
 
 	private String documentCodi;

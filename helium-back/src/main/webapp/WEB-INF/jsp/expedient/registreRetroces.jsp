@@ -59,6 +59,14 @@
 		</table>
 	</div>
 
+	<c:if test="${not empty prev.compensacions}">
+		<div class="retroces-seccio">
+			<h4><spring:message code="expedient.registre.retroces.compensacions"/></h4>
+			<p class="text-muted"><spring:message code="expedient.registre.retroces.compensacions.info"/></p>
+			<ul><c:forEach var="compensacio" items="${prev.compensacions}"><li>${fn:escapeXml(compensacio)}</li></c:forEach></ul>
+		</div>
+	</c:if>
+
 	<c:if test="${prev.mouMotor}">
 		<div class="retroces-seccio">
 			<h4><spring:message code="expedient.registre.retroces.motor"/></h4>
@@ -113,12 +121,13 @@
 
 	<form id="retrocesForm" method="post" action="<c:url value="/modal/expedient/${prev.expedientId}/registre/${prev.logId}/retroces"/>">
 		<input type="hidden" name="mode" value="${prev.mode}"/>
-		<c:if test="${prev.possible && (prev.numConflictes > 0 || (not empty prev.bloquejos && prev.potForcar))}">
+		<c:if test="${prev.possible && (prev.numConflictes > 0 || ((not empty prev.bloquejos || prev.compensacionsAmbError) && prev.potForcar))}">
 			<div class="checkbox">
 				<label>
 					<input type="checkbox" name="forcar" value="true"/>
 					<c:choose>
 						<c:when test="${not empty prev.bloquejos}"><spring:message code="expedient.registre.retroces.forcar.bloquejos"/></c:when>
+						<c:when test="${prev.compensacionsAmbError && prev.potForcar}"><spring:message code="expedient.registre.retroces.forcar.compensacions"/></c:when>
 						<c:otherwise><spring:message code="expedient.registre.retroces.forcar.conflictes" arguments="${prev.numConflictes}"/></c:otherwise>
 					</c:choose>
 				</label>

@@ -93,7 +93,6 @@ import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.FirmaTasca;
 import es.caib.helium.persistence.entity.PeticioPinbal;
 import es.caib.helium.persistence.entity.Portasignatures;
-import es.caib.helium.persistence.entity.Registre;
 import es.caib.helium.persistence.entity.Tasca;
 import es.caib.helium.persistence.repository.AnotacioAnnexRepository;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
@@ -105,7 +104,6 @@ import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
 import es.caib.helium.persistence.repository.FirmaTascaRepository;
 import es.caib.helium.persistence.repository.PeticioPinbalRepository;
 import es.caib.helium.persistence.repository.PortasignaturesRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TascaRepository;
 import es.caib.pluginsib.arxiu.api.ContingutArxiu;
 import es.caib.pluginsib.arxiu.api.DocumentEstat;
@@ -161,8 +159,6 @@ public class DocumentHelperV3 {
 	private OpenOfficeUtils openOfficeUtils;
 	@Resource
 	private MessageHelper messageHelper;
-	@Resource
-	private RegistreRepository registreRepository;
 	@Resource
 	private DocumentNotificacioRepository documentNotificacioRepository;
 	@Resource

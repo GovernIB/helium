@@ -27,6 +27,10 @@ public class RetrocesPrevisualitzacioDto {
 	/** Operacions bloquejants que només es poden travessar forçant-ho (permís d'administració). */
 	private List<String> bloquejos = new ArrayList<>();
 	private List<String> avisos = new ArrayList<>();
+	/** Efectes externs que es desfaran (compensacions dels handlers i scripts), amb el seu estat. */
+	private List<String> compensacions = new ArrayList<>();
+	/** Alguna compensació va fallar en un intent anterior (un administrador la pot ometre forçant). */
+	private boolean compensacionsAmbError;
 	/** Activitats on és el procés ara i on quedarà (només si el retrocés mou el procés). */
 	private List<String> motorActual = new ArrayList<>();
 	private List<String> motorDesti = new ArrayList<>();

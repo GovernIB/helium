@@ -50,5 +50,7 @@ public class HeliumApiServeis {
 	private DominiRepository dominiRepository;
 	@Autowired @Lazy
 	private DominiHelper dominiHelper;
+	@Autowired @Lazy
+	private es.caib.helium.logic.retroces.RetrocesPurgaHelper retrocesPurgaHelper;
 
 }

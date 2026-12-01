@@ -22,6 +22,7 @@ public class AccioDto extends HeretableDto implements Serializable {
 	private String handlerClasse;
 	private String handlerDades;
 	private String script;
+	private String scriptRetroces;
 	private boolean publica;
 	private boolean oculta;
 	private String rols;
@@ -127,6 +128,14 @@ public class AccioDto extends HeretableDto implements Serializable {
 
 	public void setScript(String script) {
 		this.script = script;
+	}
+
+	public String getScriptRetroces() {
+		return scriptRetroces;
+	}
+
+	public void setScriptRetroces(String scriptRetroces) {
+		this.scriptRetroces = scriptRetroces;
 	}
 
 	public String getHandler() {

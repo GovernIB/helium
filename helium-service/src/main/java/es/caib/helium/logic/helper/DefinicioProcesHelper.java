@@ -417,6 +417,7 @@ public class DefinicioProcesHelper {
 						accio.setDescripcio(accioExportat.getDescripcio());
 						accio.setBpmAction(accioExportat.getBpmAction());
 						accio.setScript(accioExportat.getScript());
+						accio.setScriptRetroces(accioExportat.getScriptRetroces());
 						accio.setHandlerClasse(accioExportat.getHandlerClasse());
 						accio.setHandlerDades(accioExportat.getHandlerDades());
 						accio.setPublica(accioExportat.isPublica());
@@ -1080,6 +1081,7 @@ public class DefinicioProcesHelper {
 							accio.isPublica(),
 							accio.isOculta(),
 							accio.getRols());
+					accioExportacio.setScriptRetroces(accio.getScriptRetroces());
 					exportacio.getAccions().add(accioExportacio);
 				}
 		}
@@ -1121,6 +1123,7 @@ public class DefinicioProcesHelper {
 			nova.setDescripcio(accio.getDescripcio());
 			nova.setBpmAction(accio.getBpmAction());
 			nova.setScript(accio.getScript());
+			nova.setScriptRetroces(accio.getScriptRetroces());
 			nova.setHandlerClasse(accio.getHandlerClasse());
 			nova.setHandlerDades(accio.getHandlerDades());
 			nova.setOculta(accio.isOculta());

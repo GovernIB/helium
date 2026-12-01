@@ -43,7 +43,6 @@ import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientTasca;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.repository.ExpedientTascaRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TascaRepository;
 import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 
@@ -85,8 +84,6 @@ public class TascaServiceImplCompletarTest {
 	private TerminiIniciatRepository terminiIniciatRepository;
 	@Mock
 	private TascaRepository tascaRepository;
-	@Mock
-	private RegistreRepository registreRepository;
 	@InjectMocks
 	private TascaServiceImpl tascaService;
 

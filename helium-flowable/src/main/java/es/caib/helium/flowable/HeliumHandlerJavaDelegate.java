@@ -70,21 +70,31 @@ public class HeliumHandlerJavaDelegate implements JavaDelegate {
 		log.debug("Executant el handler {} a la tasca {} (processInstanceId={})",
 			definicio.isPerExpressio() ? definicio.getExpressio() : definicio.getClasse(), execution.getCurrentActivityId(), execution.getProcessInstanceId());
 		HeliumBpmnHandler handler;
+		Map<String, Object> parametres;
 		if (definicio.isPerExpressio()) {
-			handler = handlerDeLExpressio(definicio, execution);
+			parametres = new LinkedHashMap<>();
+			handler = handlerDeLExpressio(definicio, execution, parametres);
 		} else {
 			Class<? extends HeliumBpmnHandler> handlerClass = motorHeliumService.resoldreClasseHandler(
 				definicio.getClasse(),
 				execution.getProcessInstanceId(),
 				execution.getProcessDefinitionId());
-			handler = crearHandler(
-				handlerClass,
-				resoldreParametres(ParametresVar.migrar(definicio, handlerClass), execution));
+			parametres = resoldreParametres(ParametresVar.migrar(definicio, handlerClass), execution);
+			handler = crearHandler(handlerClass, parametres);
 		}
 		HeliumApi heliumApi = motorHeliumService.getHeliumApi(execution.getProcessInstanceId());
 		ExecucioHandler execucio = ExecucioHandler.obrir(execution.getId(), execution.getProcessInstanceId());
 		try {
 			handler.execute(heliumApi);
+			// Per al retrocés: classe, paràmetres avaluats i dades que el handler ha desat per desfer-se
+			motorHeliumService.handlerExecutat(
+				handler.getClass(),
+				definicio.isPerExpressio() ? handler.getClass().getName() : definicio.getClasse(),
+				execution.getProcessInstanceId(),
+				execution.getProcessDefinitionId(),
+				execution.getCurrentActivityId(),
+				parametresText(parametres),
+				execucio.getDadesRetroces());
 		} catch (BpmnException ex) {
 			throw new HeliumHandlerException(
 				"Error executant el handler " + (definicio.isPerExpressio() ? definicio.getExpressio() : definicio.getClasse()) +
@@ -116,7 +126,7 @@ public class HeliumHandlerJavaDelegate implements JavaDelegate {
 	 * Handler obtingut avaluant una expressió (p. ex. un bean). Els paràmetres s'injecten a l'objecte retornat: si
 	 * és una instància compartida (un singleton), els paràmetres també ho són entre execucions concurrents.
 	 */
-	private HeliumBpmnHandler handlerDeLExpressio(HandlerDefinicio definicio, DelegateExecution execution) {
+	private HeliumBpmnHandler handlerDeLExpressio(HandlerDefinicio definicio, DelegateExecution execution, Map<String, Object> parametres) {
 		Object valor = CommandContextUtil.getProcessEngineConfiguration().getExpressionManager()
 			.createExpression(definicio.getExpressio())
 			.getValue(execution);
@@ -127,7 +137,8 @@ public class HeliumHandlerJavaDelegate implements JavaDelegate {
 					" (retorna " + (valor != null ? valor.getClass().getName() : "null") + ")");
 		}
 		HeliumBpmnHandler handler = (HeliumBpmnHandler) valor;
-		HandlerParametres.injectar(handler, resoldreParametres(ParametresVar.migrar(definicio, handler.getClass()), execution));
+		parametres.putAll(resoldreParametres(ParametresVar.migrar(definicio, handler.getClass()), execution));
+		HandlerParametres.injectar(handler, parametres);
 		return handler;
 	}
 
@@ -175,6 +186,12 @@ public class HeliumHandlerJavaDelegate implements JavaDelegate {
 			}
 		}
 		return false;
+	}
+
+	private static Map<String, String> parametresText(Map<String, Object> parametres) {
+		Map<String, String> text = new LinkedHashMap<>();
+		parametres.forEach((nom, valor) -> text.put(nom, HandlerParametres.aText(valor)));
+		return text;
 	}
 
 	/** Crea una instància nova del handler (mai compartida entre execucions) i li injecta els paràmetres. */

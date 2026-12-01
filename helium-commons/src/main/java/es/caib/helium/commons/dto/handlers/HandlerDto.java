@@ -13,4 +13,6 @@ public class HandlerDto {
     private String descripcio;
     private List<HandlerParametreDto> parametres;
     private HandlerAgrupacioEnum agrupacio;
+    /** Què passa en retrocedir: RETROCEDIBLE, SENSE_EFECTES_EXTERNS o NO_RETROCEDIBLE. */
+    private String retroces;
 }

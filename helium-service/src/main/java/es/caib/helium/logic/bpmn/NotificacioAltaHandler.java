@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -31,6 +32,7 @@ import lombok.Setter;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
+@HeliumRetroces(HeliumRetroces.Tipus.NO_RETROCEDIBLE)
 public class NotificacioAltaHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.NotificacioAltaHandler {
 
 	private String caducitat;

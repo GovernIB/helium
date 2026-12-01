@@ -399,4 +399,11 @@ public interface ExpedientRepository extends JpaRepository<Expedient, Long> {
 			"from Expedient e " +
 			"where e.tipus.id = :expedientTipusId ")
 	public List<Long> findIdsPerTipus(@Param("expedientTipusId") Long expedientTipusId);
+
+	/** Expedients del tipus amb auditoria arxivada finalitzats abans de la data (retenció final de l'auditoria). */
+	@Query("select e.id from Expedient e where e.tipus.id = :expedientTipusId and e.auditoriaDocumentId is not null " +
+			"and e.dataFi < :data")
+	List<Long> findAmbAuditoriaArxivadaFins(
+			@Param("expedientTipusId") Long expedientTipusId,
+			@Param("data") java.util.Date data);
 }

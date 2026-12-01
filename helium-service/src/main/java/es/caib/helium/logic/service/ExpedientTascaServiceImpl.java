@@ -24,7 +24,6 @@ import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.logic.intf.service.ExpedientTascaService;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientLoggerHelper;
 import es.caib.helium.logic.helper.TascaHelper;
@@ -39,8 +38,6 @@ import es.caib.helium.logic.security.ExtendedPermission;
 @Service
 public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 
-	@Resource
-	private RegistreRepository registreRepository;
 	@Resource
 	private ExpedientHelper expedientHelper;
 	@Resource

@@ -268,42 +268,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		return "expedientEstat";
 	}
 
-	@RequestMapping(value = "logRetrocedit")
-	public String logRetrocedit(
-			HttpServletRequest request,
-			@RequestParam(value = "id", required = true) Long expedientId,
-			@RequestParam(value = "logId", required = true) Long logId,
-			Model mod,
-			ModelMap model) {
-		model.addAttribute(
-				"logs",
-				expedientRegistreService.registreFindLogsRetroceditsOrdenatsPerData(
-						expedientId,
-						logId));
-		model.addAttribute(
-				"tasques",
-				expedientRegistreService.registreFindTasquesPerLogExpedient(
-						expedientId));
-		return "expedient/logRetrocedit";
-	}
 
-	@RequestMapping(value = "logAccionsTasca")
-	public String logAccionsTasca(
-			HttpServletRequest request,
-			@RequestParam(value = "id", required = true) Long expedientId,
-			@RequestParam(value = "targetId", required = true) String targetId,
-			ModelMap model) {
-		model.addAttribute(
-				"logs",
-				expedientRegistreService.registreFindLogsTascaOrdenatsPerData(
-						expedientId,
-						targetId));
-		model.addAttribute(
-				"tasques",
-				expedientRegistreService.registreFindTasquesPerLogExpedient(
-						expedientId));
-		return "expedient/logRetrocedit";
-	}
 
 	@RequestMapping(value = "scriptForm/{logId}")
 	public String logScript(

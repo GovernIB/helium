@@ -71,7 +71,6 @@ import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientLoggerHelper;
-import es.caib.helium.logic.helper.ExpedientRegistreHelper;
 import es.caib.helium.logic.helper.ExpedientTipusHelper;
 import es.caib.helium.logic.helper.FormulariExternHelper;
 import es.caib.helium.logic.helper.HerenciaHelper;
@@ -103,7 +102,6 @@ import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTasca;
 import es.caib.helium.persistence.entity.ExpedientTipus;
-import es.caib.helium.persistence.entity.Registre;
 import es.caib.helium.persistence.entity.Tasca;
 import es.caib.helium.persistence.entity.TerminiIniciat;
 import es.caib.helium.persistence.repository.AlertaRepository;
@@ -116,7 +114,6 @@ import es.caib.helium.persistence.repository.ExpedientHeliumRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.ExpedientTascaRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TascaRepository;
 import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 
@@ -137,8 +134,6 @@ public class TascaServiceImpl implements TascaService {
 	@Resource
 	private TascaRepository tascaRepository;
 	@Resource
-	private RegistreRepository registreRepository;
-	@Resource
 	private CampTascaRepository campTascaRepository;
 	@Resource
 	private ExpedientRepository expedientRepository;
@@ -155,8 +150,6 @@ public class TascaServiceImpl implements TascaService {
 	@Resource
 	private ExpedientTascaRepository expedientTascaRepository;
 
-	@Resource
-	private ExpedientRegistreHelper expedientRegistreHelper;
 	@Autowired
 	private MesuresTemporalsHelper mesuresTemporalsHelper;
 	@Resource(name = "permisosHelperV3")

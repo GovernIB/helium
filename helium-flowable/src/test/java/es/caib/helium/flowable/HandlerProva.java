@@ -25,6 +25,8 @@ public class HandlerProva implements HeliumBpmnHandler {
 	public void execute(HeliumApi heliumApi) {
 		this.heliumApi = heliumApi;
 		EXECUCIONS.add(this);
+		// El que desaria heliumApi.setDadaRetroces (la HeliumApi dels tests és un mock)
+		es.caib.helium.logic.intf.bpmn.ExecucioHandler.actual().setDadaRetroces("execucio", String.valueOf(EXECUCIONS.size()));
 	}
 
 	public void setText(String text) {

@@ -70,12 +70,14 @@ import es.caib.helium.persistence.entity.Interessat;
 import es.caib.helium.persistence.entity.Termini;
 import es.caib.helium.persistence.entity.TerminiIniciat;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Implementació de HeliumApi per a passar com a argument a l'execució de handlers BPMN.
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
+@Slf4j
 @RequiredArgsConstructor
 public class HeliumApiImpl implements HeliumApi {
 
@@ -719,6 +721,24 @@ public class HeliumApiImpl implements HeliumApi {
 			PortafirmesTipusEnumDto.SIMPLE);
 	}
 
+	@Override
+	public void portasignaturesCancelar(Integer documentId) {
+		if (documentId == null) {
+			throw new HeliumHandlerException("No s'ha indicat la petició de portasignatures a cancel·lar");
+		}
+		pluginHelper.portasignaturesCancelar(documentId);
+	}
+
+	@Override
+	public void setDadaRetroces(String clau, String valor) {
+		ExecucioHandler execucio = ExecucioHandler.actual();
+		if (execucio == null) {
+			log.warn("setDadaRetroces fora de l'execució d'un handler o d'un script: s'ignora ({}={})", clau, valor);
+			return;
+		}
+		execucio.setDadaRetroces(clau, valor);
+	}
+
 	public void notificacioCrear(long expedientId, DadesNotificacio dadesNotificacio) {
 
 		DadesNotificacioDto notificacio = ConversioTipusHelper.toDadesNotificacioDto(expedientId, dadesNotificacio);
@@ -794,6 +814,11 @@ public class HeliumApiImpl implements HeliumApi {
 	@Override
 	public void expedientReprendre() {
 		expedientHelper.reprendre(expedient, null);
+	}
+
+	@Override
+	public void expedientBuidarLogs() {
+		serveis.getRetrocesPurgaHelper().buidarExpedient(expedient);
 	}
 
 	@Override

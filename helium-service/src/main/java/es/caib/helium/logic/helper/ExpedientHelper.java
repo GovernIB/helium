@@ -1,5 +1,8 @@
 package es.caib.helium.logic.helper;
 
+import java.util.LinkedHashMap;
+import es.caib.helium.bpmn.handler.HandlerParametres;
+import es.caib.helium.logic.intf.bpmn.ExecucioHandler;
 import es.caib.helium.logic.retroces.RetrocesHelper;
 import java.io.ByteArrayInputStream;
 import java.text.SimpleDateFormat;
@@ -74,7 +77,6 @@ import es.caib.helium.persistence.entity.Alerta.AlertaPrioritat;
 import es.caib.helium.persistence.entity.Expedient.IniciadorTipus;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
-import es.caib.helium.persistence.entity.ExpedientLog.LogInfo;
 import es.caib.helium.persistence.repository.AlertaRepository;
 import es.caib.helium.persistence.repository.AnotacioRepository;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
@@ -85,7 +87,6 @@ import es.caib.helium.persistence.repository.EstatRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusUnitatOrganitzativaRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 import es.caib.helium.persistence.repository.UnitatOrganitzativaRepository;
 import es.caib.pluginsib.arxiu.api.ContingutArxiu;
@@ -121,8 +122,6 @@ public class ExpedientHelper {
 	@Resource
 	private TerminiIniciatRepository terminiIniciatRepository;
 	@Resource
-	private RegistreRepository registreRepository;
-	@Resource
 	private DocumentStoreRepository documentStoreRepository;
 	@Resource
 	private AnotacioRepository anotacioRepository;
@@ -143,8 +142,6 @@ public class ExpedientHelper {
 	private DocumentHelperV3 documentHelper;
 	@Resource
 	private WorkflowEngineApi workflowEngineApi;
-	@Resource
-	private ExpedientRegistreHelper expedientRegistreHelper;
 	@Resource
 	private ExpedientLoggerHelper expedientLoggerHelper;
 	@Resource
@@ -466,7 +463,6 @@ public class ExpedientHelper {
 			String grupCodi,
 			String unitatOrganitzativaCodi,
 			boolean execucioDinsHandler) {
-		boolean ambRetroaccio = expedient.isAmbRetroaccio();
 		boolean atributsArxiuCanviats = false;
 		if (!execucioDinsHandler) {
 			ExpedientLog elog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
@@ -478,10 +474,6 @@ public class ExpedientHelper {
 		// Numero
 		if (expedient.getTipus().getTeNumero()) {
 			if (!StringUtils.equals(expedient.getNumero(), numero)) {
-				expedientLoggerHelper.afegirProcessLogInfoExpedient(
-						ambRetroaccio,
-						expedient.getProcessInstanceId(),
-						LogInfo.NUMERO + "#@#" + expedient.getNumero());
 				expedient.setNumero(numero);
 				atributsArxiuCanviats = true;
 			}
@@ -489,48 +481,28 @@ public class ExpedientHelper {
 		// Titol
 		if (expedient.getTipus().getTeTitol()) {
 			if (!StringUtils.equals(expedient.getTitol(), titol)) {
-				expedientLoggerHelper.afegirProcessLogInfoExpedient(
-						ambRetroaccio,
-						expedient.getProcessInstanceId(),
-						LogInfo.TITOL + "#@#" + expedient.getTitol());
 				expedient.setTitol(titol);
 				atributsArxiuCanviats = true;
 			}
 		}
 		// Responsable
 		if (!StringUtils.equals(expedient.getResponsableCodi(), responsableCodi)) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.RESPONSABLE + "#@#" + expedient.getResponsableCodi());
 			expedient.setResponsableCodi(responsableCodi);
 		}
 		// Data d'inici
 		SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
 		if ( !sdf.format(expedient.getDataInici()).equals(sdf.format(dataInici)) ) {
 			String inici = sdf.format(dataInici);
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.INICI + "#@#" + inici);
 			expedient.setDataInici(dataInici);
 			atributsArxiuCanviats = true;
 		}
 		// Comentari
 		if (!StringUtils.equals(expedient.getComentari(), comentari)) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.COMENTARI + "#@#" + expedient.getComentari());
 			expedient.setComentari(comentari);
 		}
 		// Estat
 		if (estatId != null) {
 			if (expedient.getEstat() == null || !expedient.getEstat().getId().equals(estatId)) {
-				expedientLoggerHelper.afegirProcessLogInfoExpedient(
-						ambRetroaccio,
-						expedient.getProcessInstanceId(),
-						LogInfo.ESTAT + "#@#" + "---");
 				Estat estat = estatRepository.findByExpedientTipusAndIdAmbHerencia(
 						expedient.getTipus().getId(),
 						estatId);
@@ -539,61 +511,33 @@ public class ExpedientHelper {
 				expedient.setEstat(estat);
 			}
 		} else if (expedient.getEstat() != null) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.ESTAT + "#@#" + expedient.getEstat().getId());
 			expedient.setEstat(null);
 		}
 
 		if (unitatOrganitzativaCodi != null) {
 			if (expedient.getUnitatOrganitzativa() == null || !expedient.getUnitatOrganitzativa().getCodi().equals(unitatOrganitzativaCodi)) {
-				expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.UNITAT_ORGANITZATIVA + "#@#" + "---");
 				UnitatOrganitzativa unitatOrganitzativa = unitatOrganitzativaRepository.findByCodi(unitatOrganitzativaCodi);
 				if(unitatOrganitzativa == null)
 					throw new NoTrobatException(UnitatOrganitzativa.class, unitatOrganitzativaCodi);
 				expedient.setUnitatOrganitzativa(unitatOrganitzativa);
 			}
 		} else if (expedient.getUnitatOrganitzativa() != null) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-				ambRetroaccio,
-				expedient.getProcessInstanceId(),
-				LogInfo.UNITAT_ORGANITZATIVA + "#@#" + expedient.getUnitatOrganitzativa().getCodi());
 			expedient.setUnitatOrganitzativa(null);
 		}
 
 		// Geoposició
 		if (expedient.getGeoPosX() != geoPosX) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.GEOPOSICIOX + "#@#" + expedient.getGeoPosX());
 			expedient.setGeoPosX(geoPosX);
 		}
 		if (expedient.getGeoPosY() != geoPosY) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.GEOPOSICIOY + "#@#" + expedient.getGeoPosY());
 			expedient.setGeoPosY(geoPosY);
 		}
 		// Georeferencia
 		if (!StringUtils.equals(expedient.getGeoReferencia(), geoReferencia)) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.GEOREFERENCIA + "#@#" + expedient.getGeoReferencia());
 			expedient.setGeoReferencia(geoReferencia);
 		}
 		// Grup
 		if (!StringUtils.equals(expedient.getGrupCodi(), grupCodi)) {
-			expedientLoggerHelper.afegirProcessLogInfoExpedient(
-					ambRetroaccio,
-					expedient.getProcessInstanceId(),
-					LogInfo.GRUP + "#@#" + expedient.getGrupCodi());
 			expedient.setGrupCodi(grupCodi);
 		}
 
@@ -2366,9 +2310,21 @@ public class ExpedientHelper {
 					accio.getBpmAction(),
 					herenciaHelper.getProcessDefinitionIdHeretadaAmbExpedient(expedient));
 			} else if (AccioTipusEnumDto.SCRIPT.equals(accio.getTipus())) {
-				workflowEngineApi.evaluateScript(
-					crearHeliumApi(expedient, processInstanceId),
-					accio.getScript());
+				HeliumApi heliumApi = crearHeliumApi(expedient, processInstanceId);
+				// Context per recollir les dades de retrocés que l'script desi (heliumApi.setDadaRetroces)
+				ExecucioHandler execucio = ExecucioHandler.obrir(null, processInstanceId);
+				try {
+					workflowEngineApi.evaluateScript(heliumApi, accio.getScript());
+					retrocesHelper.scriptExecutat(
+						expedient,
+						accio.getId(),
+						accio.getCodi(),
+						accio.getScriptRetroces() != null && !accio.getScriptRetroces().trim().isEmpty(),
+						processInstanceId,
+						execucio.getDadesRetroces());
+				} finally {
+					execucio.tancar();
+				}
 			}
 		} else {
 			throw new RuntimeException("Les accions de tipus " + accio.getTipus() + " no estan suportades en els " +
@@ -2389,10 +2345,26 @@ public class ExpedientHelper {
 				accio.getHandlerClasse(),
 				() -> new HeliumHandlerFactory.ContextRecursos(expedient.getTipus().getId(), definicioProcesId));
 			HandlerDefinicio definicio = ParametresVar.migrar(definicioAccio(accio, dades), handlerClass);
-			HeliumBpmnHandler handler = heliumHandlerFactory.crearHandler(
-				handlerClass,
-				resoldreParametresAccio(definicio, heliumApi));
-			handler.execute(heliumApi);
+			Map<String, Object> parametres = resoldreParametresAccio(definicio, heliumApi);
+			HeliumBpmnHandler handler = heliumHandlerFactory.crearHandler(handlerClass, parametres);
+			// Context per recollir les dades de retrocés que el handler desi (heliumApi.setDadaRetroces)
+			ExecucioHandler execucio = ExecucioHandler.obrir(null, processInstanceId);
+			try {
+				handler.execute(heliumApi);
+				Map<String, String> parametresText = new LinkedHashMap<>();
+				parametres.forEach((nom, valor) -> parametresText.put(nom, HandlerParametres.aText(valor)));
+				retrocesHelper.handlerExecutat(
+					expedient,
+					handlerClass,
+					accio.getHandlerClasse(),
+					accio.getCodi(),
+					processInstanceId,
+					definicioProcesId,
+					parametresText,
+					execucio.getDadesRetroces());
+			} finally {
+				execucio.tancar();
+			}
 		} catch (Exception ex) {
 			throw new RuntimeException(
 				"No s'ha pogut executar el handler " + tipusHandler + " " + accio.getHandlerClasse() + " per l'acció (" +

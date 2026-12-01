@@ -30,6 +30,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import es.caib.helium.bpmn.api.HeliumApi;
+import es.caib.helium.bpmn.exception.HeliumHandlerException;
+import es.caib.helium.bpmn.handler.DadesRetroces;
+import es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible;
+import es.caib.helium.logic.bpmn.HeliumHandlerFactory;
+import es.caib.helium.logic.helper.ExpedientHelper;
+import es.caib.helium.persistence.repository.AccioRepository;
+import org.springframework.transaction.PlatformTransactionManager;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
 import es.caib.helium.commons.dto.RetrocesCanviDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
@@ -59,6 +67,7 @@ import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
+@SuppressWarnings("unchecked")
 public class RetrocesExecucioHelperTest {
 
 	private static final String PROCES_ID = "p1";
@@ -87,6 +96,16 @@ public class RetrocesExecucioHelperTest {
 	private AlertaHelper alertaHelper;
 	@Mock
 	private WorkflowEngineApi workflowEngineApi;
+	@Mock
+	private HeliumHandlerFactory heliumHandlerFactory;
+	@Mock
+	private ExpedientHelper expedientHelper;
+	@Mock
+	private AccioRepository accioRepository;
+	@Mock
+	private PlatformTransactionManager transactionManager;
+	@Mock
+	private HeliumApi heliumApi;
 
 	@InjectMocks
 	private RetrocesExecucioHelper helper;
@@ -108,6 +127,14 @@ public class RetrocesExecucioHelperTest {
 		logRetroces.setId(999L);
 		when(expedientLoggerHelper.afegirLogExpedient(any(), any(), any())).thenReturn(logRetroces);
 		when(retrocesHelper.ignorat(any(), eq("secret"), any(), anyBoolean(), anyMap())).thenReturn(true);
+		HandlerProva.reiniciar();
+		when(expedientHelper.crearHeliumApi(any(), any())).thenReturn(heliumApi);
+		when(heliumHandlerFactory.resoldreClasse(eq(HandlerProva.class.getName()), any())).thenAnswer(inv -> HandlerProva.class);
+		when(heliumHandlerFactory.crearHandler(eq(HandlerProva.class), anyMap())).thenAnswer(inv -> {
+			HandlerProva handler = new HandlerProva();
+			handler.setParam(((Map<String, String>) inv.getArgument(1)).get("param"));
+			return handler;
+		});
 		when(expedientLoggerRepository.findAllById(any())).thenAnswer(inv -> {
 			List<ExpedientLog> logs = new java.util.ArrayList<>();
 			for (Object id : (Iterable<?>) inv.getArgument(0)) {
@@ -323,6 +350,63 @@ public class RetrocesExecucioHelperTest {
 	}
 
 	@Test
+	void lesCompensacionsEsFanAbansDeRestaurarAmbUnaHeliumApiDeNomesLectura() {
+		RetrocesOperacio operacio = operacioAmbCompensacions(5L, compensacio("c1", RetrocesCompensacio.Mode.COMPENSABLE));
+		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("2"));
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
+		assertEquals(1, prev.getCompensacions().size());
+
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false);
+
+		assertEquals(List.of("c1:p1:doc-7"), HandlerProva.RETROCEDITS);
+		assertTrue(HandlerProva.ESCRIPTURA_BLOQUEJADA, "La HeliumApi de la compensació ha de ser de només lectura");
+		verify(expedientDadaHelper).restaurarDadaJson(expedient, PROCES_ID, null, "a", json("1"));
+		assertEquals(RetrocesCompensacio.Estat.EXECUTADA, compensacionsDesades(operacio).get(0).getEstat());
+		assertEquals(RetrocesOperacio.Estat.RETROCEDIT, operacio.getEstat());
+	}
+
+	@Test
+	void siUnaCompensacioFallaNoEsTocaCapDadaINomesUnAdministradorLaPotOmetre() {
+		HandlerProva.FALLAR = true;
+		RetrocesOperacio operacio = operacioAmbCompensacions(5L, compensacio("c1", RetrocesCompensacio.Mode.COMPENSABLE));
+		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("2"));
+
+		assertThrows(ValidacioException.class,
+				() -> helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false));
+		verify(expedientDadaHelper, never()).restaurarDadaJson(any(), any(), any(), any(), any());
+		assertEquals(RetrocesOperacio.Estat.PARCIAL, operacio.getEstat());
+		assertEquals(RetrocesCompensacio.Estat.ERROR, compensacionsDesades(operacio).get(0).getEstat());
+
+		// Sense permís d'administració, forçar no l'omet: es torna a intentar
+		HandlerProva.FALLAR = true;
+		assertThrows(ValidacioException.class,
+				() -> helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, true, false));
+		assertTrue(helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, true).isCompensacionsAmbError());
+
+		HandlerProva.FALLAR = true;
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, true, true);
+		assertTrue(HandlerProva.FALLAR, "Una compensació omesa no s'executa");
+		assertEquals(RetrocesCompensacio.Estat.OMESA, compensacionsDesades(operacio).get(0).getEstat());
+		verify(expedientDadaHelper).restaurarDadaJson(expedient, PROCES_ID, null, "a", json("1"));
+	}
+
+	@Test
+	void elsEfectesNoRetrocediblesBloquegenIElsDesconegutsAvisen() {
+		RetrocesOperacio operacio = operacioAmbCompensacions(5L,
+				compensacio("c1", RetrocesCompensacio.Mode.NO_RETROCEDIBLE),
+				compensacio("c2", RetrocesCompensacio.Mode.DESCONEGUT));
+		operacio.setBloquejant(true);
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
+
+		assertEquals(1, prev.getBloquejos().size());
+		assertTrue(prev.getBloquejos().get(0).contains("notificar"), prev.getBloquejos().get(0));
+		assertTrue(prev.getAvisos().stream().anyMatch(a -> a.contains("no declara")), String.valueOf(prev.getAvisos()));
+		assertTrue(prev.getCompensacions().isEmpty());
+	}
+
+	@Test
 	void resumDeCanvisSeparatPerElements() {
 		List<ResumCanvis.Element> elements = ResumCanvis.llegir(
 				"Dades: a, b (x, y. Documents: z → 2), c. Documents: doc1. Expedient: titol, comentari");
@@ -360,6 +444,68 @@ public class RetrocesExecucioHelperTest {
 		operacio.setDades(RetrocesHelper.comprimir(dades));
 		when(retrocesOperacioRepository.findByLogId(logId)).thenReturn(operacio);
 		return operacio;
+	}
+
+	private RetrocesOperacio operacioAmbCompensacions(Long logId, RetrocesCompensacio... compensacions) {
+		RetrocesOperacio operacio = operacio(logId, ExpedientLogAccioTipus.TASCA_COMPLETAR, false, null, dada("a", "1", "2"));
+		RetrocesDades dades = RetrocesHelper.descomprimir(operacio.getDades());
+		dades.getCompensacions().addAll(List.of(compensacions));
+		operacio.setDades(RetrocesHelper.comprimir(dades));
+		return operacio;
+	}
+
+	private static RetrocesCompensacio compensacio(String clau, RetrocesCompensacio.Mode mode) {
+		RetrocesCompensacio compensacio = new RetrocesCompensacio();
+		compensacio.setOrigen(RetrocesCompensacio.Origen.HANDLER);
+		compensacio.setMode(mode);
+		compensacio.setClau(clau);
+		compensacio.setNom("notificar");
+		compensacio.setClasse(HandlerProva.class.getName());
+		compensacio.setProcessInstanceId(PROCES_ID);
+		compensacio.getParametres().put("param", "p1");
+		compensacio.getDades().put("documentId", "doc-7");
+		return compensacio;
+	}
+
+	private static List<RetrocesCompensacio> compensacionsDesades(RetrocesOperacio operacio) {
+		return RetrocesHelper.descomprimir(operacio.getDades()).getCompensacions();
+	}
+
+	/** Handler retrocedible de prova: anota les compensacions i comprova que no pot escriure dades. */
+	public static class HandlerProva implements HeliumBpmnHandlerRetrocedible {
+		static final List<String> RETROCEDITS = new java.util.ArrayList<>();
+		static boolean FALLAR;
+		static boolean ESCRIPTURA_BLOQUEJADA;
+		private String param;
+
+		static void reiniciar() {
+			RETROCEDITS.clear();
+			FALLAR = false;
+			ESCRIPTURA_BLOQUEJADA = false;
+		}
+
+		public void setParam(String param) {
+			this.param = param;
+		}
+
+		@Override
+		public void execute(HeliumApi heliumApi) {
+		}
+
+		@Override
+		public void retrocedir(HeliumApi heliumApi, DadesRetroces dades) {
+			if (FALLAR) {
+				FALLAR = false;
+				throw new HeliumHandlerException("servei extern no disponible");
+			}
+			try {
+				heliumApi.setVariable("x", "y");
+			} catch (HeliumHandlerException ex) {
+				ESCRIPTURA_BLOQUEJADA = true;
+			}
+			heliumApi.getVariable("a");
+			RETROCEDITS.add(dades.getClauIdempotencia() + ":" + param + ":" + dades.get("documentId"));
+		}
 	}
 
 	private static RetrocesDelta dada(String codi, String abans, String despres) {

@@ -31,6 +31,7 @@ public class AccioExportacio implements Serializable {
 	private String handlerClasse;
 	private String handlerDades;
 	private String script;
+	private String scriptRetroces;
 
 
 

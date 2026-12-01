@@ -67,6 +67,7 @@ public class ExpedientTipusAccioCommand {
 	// Tipus script
 	@Size(max = 1024, groups = {Creacio.class, Modificacio.class})
 	private String script;
+	private String scriptRetroces;
 
 	private boolean publica;
 	private boolean oculta;
@@ -153,6 +154,12 @@ public class ExpedientTipusAccioCommand {
 	public void setScript(String script) {
 		this.script = script;
 	}
+	public String getScriptRetroces() {
+		return scriptRetroces;
+	}
+	public void setScriptRetroces(String scriptRetroces) {
+		this.scriptRetroces = scriptRetroces;
+	}
 	public boolean isPublica() {
 		return publica;
 	}
@@ -208,6 +215,9 @@ public class ExpedientTipusAccioCommand {
 		}
 
 		dto.setScript(command.getScript());
+		dto.setScriptRetroces(command.getScriptRetroces() != null && !command.getScriptRetroces().trim().isEmpty()
+				? command.getScriptRetroces()
+				: null);
 		dto.setPublica(command.isPublica());
 		dto.setOculta(command.isOculta());
 		dto.setRols(command.getRols());

@@ -55,6 +55,9 @@ public class EjbClientConfig {
 	public LocalStatelessSessionProxyFactoryBean expedientService() {return getLocalEjbFactoyBean(ExpedientService.class);}
 	@Bean
 	@ConditionalOnWarDeployment
+	public LocalStatelessSessionProxyFactoryBean expedientRegistreService() {return getLocalEjbFactoyBean(ExpedientRegistreService.class);}
+	@Bean
+	@ConditionalOnWarDeployment
 	public LocalStatelessSessionProxyFactoryBean entornService() {return getLocalEjbFactoyBean(EntornService.class);}
 	@Bean
 	@ConditionalOnWarDeployment

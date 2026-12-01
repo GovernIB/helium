@@ -3,6 +3,11 @@
  */
 package es.caib.helium.persistence.repository;
 
+import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
+import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
+import java.util.Date;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -70,4 +75,66 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 			@Param("numero") String numero,
 			@Param("expedientTipusId") Long expedientTipusId,
 			@Param("entornId") Long entornId);
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Arxivat, degradació i retenció de l'auditoria
+
+	/** Expedients del tipus finalitzats abans de la data que encara tenen auditoria a la taula. */
+	@Query("select distinct l.expedient.id from ExpedientLog l where l.expedient.tipus.id = :expedientTipusId " +
+			"and l.expedient.dataFi < :data")
+	List<Long> findExpedientsFinalitzatsAmbAuditoria(
+			@Param("expedientTipusId") Long expedientTipusId,
+			@Param("data") Date data,
+			Pageable pageable);
+
+	@Modifying
+	@Query("delete from ExpedientLog l where l.expedient.id = :expedientId")
+	int deleteByExpedientId(@Param("expedientId") Long expedientId);
+
+	/**
+	 * Degradació: esborra el resum de canvis (la part que ocupa més) de les files del tipus (o de les que no en tenen,
+	 * amb {@code senseTipus}) anteriors a la data.
+	 */
+	@Modifying
+	@Query("update ExpedientLog l set l.resumCanvis = null where l.data < :data and l.resumCanvis is not null " +
+			"and ((:senseTipus = true and l.expedientTipusId is null) or l.expedientTipusId = :expedientTipusId)")
+	int degradar(
+			@Param("data") Date data,
+			@Param("senseTipus") boolean senseTipus,
+			@Param("expedientTipusId") Long expedientTipusId);
+
+	/** Retenció final: esborra les files del tipus (o sense tipus) anteriors a la data. */
+	@Modifying
+	@Query("delete from ExpedientLog l where l.data < :data " +
+			"and ((:senseTipus = true and l.expedientTipusId is null) or l.expedientTipusId = :expedientTipusId)")
+	int purgarFins(
+			@Param("data") Date data,
+			@Param("senseTipus") boolean senseTipus,
+			@Param("expedientTipusId") Long expedientTipusId);
+
+	/** Consulta transversal de l'auditoria (pantalla d'auditoria i API). */
+	@Query("from ExpedientLog l where " +
+			"l.entornId = :entornId " +
+			"and (:totsTipus = true or l.expedientTipusId in (:tipusIds)) " +
+			"and (:usuari is null or lower(l.usuari) like lower(:usuari)) " +
+			"and (:numero is null or lower(l.expedientNumero) like lower(:numero)) " +
+			"and (:categoria is null or l.categoria = :categoria) " +
+			"and (:origen is null or l.origen = :origen) " +
+			"and (:resultat is null or l.resultat = :resultat) " +
+			"and (:nomesOperacions = false or l.operacioPareId is null) " +
+			"and (:dataInici is null or l.data >= :dataInici) " +
+			"and (:dataFi is null or l.data < :dataFi)")
+	Page<ExpedientLog> findPerFiltre(
+			@Param("entornId") Long entornId,
+			@Param("totsTipus") boolean totsTipus,
+			@Param("tipusIds") Collection<Long> tipusIds,
+			@Param("usuari") String usuari,
+			@Param("numero") String numero,
+			@Param("categoria") ExpedientLogCategoriaEnumDto categoria,
+			@Param("origen") OrigenOperacioEnumDto origen,
+			@Param("resultat") ExpedientLog.ExpedientLogResultat resultat,
+			@Param("nomesOperacions") boolean nomesOperacions,
+			@Param("dataInici") Date dataInici,
+			@Param("dataFi") Date dataFi,
+			Pageable pageable);
 }

@@ -1,5 +1,6 @@
 package es.caib.helium.ejb;
 
+import es.caib.helium.commons.dto.RetrocesEstatDto;
 import javax.annotation.security.RolesAllowed;
 import javax.ejb.Stateless;
 
@@ -69,6 +70,12 @@ public class TascaProgramadaServiceBean extends AbstractServiceEjb<TascaPrograma
 	@RolesAllowed({"HEL_ADMIN"})
 	public void purgarRetroces(Long expedientTipusId, Long expedientId) {
 		delegateService.purgarRetroces(expedientTipusId, expedientId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN"})
+	public RetrocesEstatDto retrocesEstat() {
+		return delegateService.retrocesEstat();
 	}
 
 	@Override

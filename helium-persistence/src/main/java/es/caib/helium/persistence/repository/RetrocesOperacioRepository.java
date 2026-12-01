@@ -79,4 +79,13 @@ public interface RetrocesOperacioRepository extends JpaRepository<RetrocesOperac
 	/** [tipus d'expedient, operacions, bytes] per a la pantalla d'administració. */
 	@Query("select r.expedientTipusId, count(r), sum(r.mida) from RetrocesOperacio r group by r.expedientTipusId")
 	List<Object[]> findEstadistiquesPerTipus();
+	/** Desa el BLOB i l'estat d'una operació (estat de les compensacions d'un retrocés, en una transacció pròpia). */
+	@Modifying
+	@Query("update RetrocesOperacio r set r.dades = :dades, r.mida = :mida, r.estat = :estat where r.id = :id")
+	int actualitzarDades(
+			@Param("id") Long id,
+			@Param("dades") byte[] dades,
+			@Param("mida") int mida,
+			@Param("estat") RetrocesOperacio.Estat estat);
+
 }

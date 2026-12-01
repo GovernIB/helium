@@ -38,12 +38,10 @@ import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
-import es.caib.helium.persistence.entity.Registre;
 import es.caib.helium.persistence.repository.CampAgrupacioRepository;
 import es.caib.helium.persistence.repository.CampRepository;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
 import es.caib.helium.persistence.repository.EstatRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TascaRepository;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
@@ -69,8 +67,6 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 	private CampAgrupacioRepository campAgrupacioRepository;
 	@Resource
 	private DefinicioProcesRepository definicioProcesRepository;
-	@Resource
-	private RegistreRepository registreRepository;
 
 	@Resource
 	private ExpedientHelper expedientHelper;

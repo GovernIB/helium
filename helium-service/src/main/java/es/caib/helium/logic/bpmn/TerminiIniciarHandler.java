@@ -1,6 +1,7 @@
 package es.caib.helium.logic.bpmn;
 
 
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import es.caib.helium.bpmn.handler.AbstractHeliumActionHandler;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.integracio.Termini;
@@ -21,6 +22,7 @@ import java.util.Date;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
+@HeliumRetroces(HeliumRetroces.Tipus.SENSE_EFECTES_EXTERNS)
 public class TerminiIniciarHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.TerminiIniciarHandler {
 
 	private String terminiCodi;

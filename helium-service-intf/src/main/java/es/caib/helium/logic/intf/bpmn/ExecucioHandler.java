@@ -2,6 +2,8 @@ package es.caib.helium.logic.intf.bpmn;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Context de l'execució d'un handler dins el motor de workflow.
@@ -12,6 +14,9 @@ import java.util.Deque;
  * aquesta execució continua fins a la <i>receive task</i> que hi ha després de la tasca del handler i s'hi atura; quan
  * arriba la resposta, es reprèn amb {@code WorkflowEngineApi.signalToken}.</p>
  *
+ * <p>També recull les dades que el handler desa per poder desfer els seus efectes externs
+ * ({@code HeliumApi.setDadaRetroces}). Les accions (fora del motor) l'obren sense execució.</p>
+ *
  * <p>Els contextos s'apilen per fil d'execució, perquè un handler pot provocar l'execució d'altres handlers (p. ex.
  * iniciant un altre expedient).</p>
  */
@@ -21,6 +26,7 @@ public final class ExecucioHandler {
 
 	private final String executionId;
 	private final String processInstanceId;
+	private final Map<String, String> dadesRetroces = new LinkedHashMap<>();
 
 	private ExecucioHandler(String executionId, String processInstanceId) {
 		this.executionId = executionId;
@@ -55,6 +61,16 @@ public final class ExecucioHandler {
 
 	public String getProcessInstanceId() {
 		return processInstanceId;
+	}
+
+	/** Desa una dada per desfer els efectes externs del handler (vegeu {@code HeliumApi.setDadaRetroces}). */
+	public void setDadaRetroces(String clau, String valor) {
+		dadesRetroces.put(clau, valor);
+	}
+
+	/** Dades desades pel handler per desfer els seus efectes externs. */
+	public Map<String, String> getDadesRetroces() {
+		return dadesRetroces;
 	}
 
 }

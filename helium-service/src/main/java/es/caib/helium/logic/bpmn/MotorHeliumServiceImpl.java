@@ -14,6 +14,7 @@ import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.bpmn.handler.HeliumBpmnHandler;
 import es.caib.helium.logic.intf.bpmn.MotorHeliumService;
 import es.caib.helium.commons.dto.PersonaDto;
+import es.caib.helium.logic.retroces.RetrocesHelper;
 import es.caib.helium.logic.helper.ComandaHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
@@ -49,6 +50,8 @@ public class MotorHeliumServiceImpl implements MotorHeliumService {
 	private TascaService tascaService;
 	@Autowired @Lazy
 	private ComandaHelper comandaHelper;
+	@Autowired @Lazy
+	private RetrocesHelper retrocesHelper;
 
 	@Override
 	public Map<String, Object> getDadesProces(String processInstanceId) {
@@ -78,6 +81,33 @@ public class MotorHeliumServiceImpl implements MotorHeliumService {
 				expedientTipusId,
 				definicioProces != null ? definicioProces.getId() : null);
 		});
+	}
+
+	@Override
+	public void handlerExecutat(
+			Class<?> handlerClass,
+			String classe,
+			String processInstanceId,
+			String processDefinitionId,
+			String activitat,
+			Map<String, String> parametres,
+			Map<String, String> dadesRetroces) {
+		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(processInstanceId);
+		if (expedient == null) {
+			return;
+		}
+		DefinicioProces definicioProces = processDefinitionId != null
+				? definicioProcesRepository.findByBpmId(processDefinitionId)
+				: null;
+		retrocesHelper.handlerExecutat(
+				expedient,
+				handlerClass,
+				classe,
+				activitat,
+				processInstanceId,
+				definicioProces != null ? definicioProces.getId() : null,
+				parametres,
+				dadesRetroces);
 	}
 
 	@Override

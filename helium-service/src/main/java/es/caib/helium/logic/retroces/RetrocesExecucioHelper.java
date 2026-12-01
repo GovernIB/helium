@@ -23,6 +23,17 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import es.caib.helium.bpmn.api.HeliumApi;
+import es.caib.helium.bpmn.handler.DadesRetroces;
+import es.caib.helium.bpmn.handler.HeliumBpmnHandler;
+import es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible;
+import es.caib.helium.logic.bpmn.HeliumHandlerFactory;
+import es.caib.helium.logic.helper.ExpedientHelper;
+import es.caib.helium.persistence.entity.Accio;
+import es.caib.helium.persistence.repository.AccioRepository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
 import es.caib.helium.commons.dto.ExpedientLogDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
@@ -82,7 +93,8 @@ public class RetrocesExecucioHelper {
 		ExpedientLogAccioTipus.EXPEDIENT_REFER);
 	private static final Set<RetrocesOperacio.Estat> APLICADES = EnumSet.of(
 		RetrocesOperacio.Estat.DISPONIBLE,
-		RetrocesOperacio.Estat.REFET);
+		RetrocesOperacio.Estat.REFET,
+		RetrocesOperacio.Estat.PARCIAL);
 
 	@Resource
 	private RetrocesOperacioRepository retrocesOperacioRepository;
@@ -113,6 +125,19 @@ public class RetrocesExecucioHelper {
 	@Resource
 	@Lazy
 	private WorkflowEngineApi workflowEngineApi;
+	@Resource
+	@Lazy
+	private HeliumHandlerFactory heliumHandlerFactory;
+	@Resource
+	@Lazy
+	private ExpedientHelper expedientHelper;
+	@Resource
+	private AccioRepository accioRepository;
+	@Resource
+	private PlatformTransactionManager transactionManager;
+	@Resource
+	@Lazy
+	private AuditoriaArxiuHelper auditoriaArxiuHelper;
 
 	/** El que farà el retrocés, sense fer res. */
 	public RetrocesPrevisualitzacioDto previsualitzar(
@@ -149,6 +174,10 @@ public class RetrocesExecucioHelper {
 			throw new ValidacioException("Hi ha " + previsualitzacio.getNumConflictes() + " valors que han canviat "
 					+ "després de l'operació. Revisau-los i forçau el retrocés per sobreescriure'ls.");
 		}
+		// 0. Efectes externs (saga): cada compensació desa el seu estat en una transacció pròpia, i així un reintent
+		// no repeteix les que ja s'han fet. Si una falla, s'atura abans de tocar les dades.
+		executarCompensacions(expedient, pla, forcar && administrador);
+
 		ExpedientLogAccioTipus tipus;
 		switch (mode) {
 			case TEMPORAL:
@@ -290,34 +319,70 @@ public class RetrocesExecucioHelper {
 		if (!administrador) {
 			comprovarLimits(expedient, retroces, prev);
 		}
-		// Operacions afectades, bloquejos i avisos
+		// Operacions afectades, bloquejos, efectes externs i avisos
 		Map<Long, ExpedientLog> logs = new HashMap<>();
 		for (ExpedientLog log : expedientLoggerRepository.findAllById(
 				pla.operacions.stream().map(RetrocesOperacio::getLogId).collect(Collectors.toList()))) {
 			logs.put(log.getId(), log);
 		}
-		boolean ambExecucions = false;
 		for (RetrocesOperacio operacio : pla.operacions) {
+			RetrocesDades dades = operacio == retroces ? pla.dadesArrel : RetrocesHelper.descomprimir(operacio.getDades());
+			pla.dadesOperacions.put(operacio.getId(), dades);
 			ExpedientLog log = logs.get(operacio.getLogId());
+			String descripcio = log != null ? descripcioOperacio(log) : String.valueOf(operacio.getLogId());
 			if (log != null) {
 				prev.getOperacions().add(toDto(log, operacio));
-				ambExecucions |= log.getCategoria() == ExpedientLogCategoriaEnumDto.EXECUCIO
-						|| log.getCategoria() == ExpedientLogCategoriaEnumDto.INTEGRACIO
-						|| log.getAccioTipus() == ExpedientLogAccioTipus.TASCA_COMPLETAR;
+			}
+			List<String> noRetrocedibles = new ArrayList<>();
+			List<RetrocesCompensacio> compensacions = new ArrayList<>(dades.getCompensacions());
+			Collections.reverse(compensacions);
+			for (RetrocesCompensacio compensacio : compensacions) {
+				switch (compensacio.getMode()) {
+					case COMPENSABLE:
+						pla.compensacions.add(new CompensacioPla(operacio, compensacio));
+						prev.setCompensacionsAmbError(prev.isCompensacionsAmbError()
+								|| compensacio.getEstat() == RetrocesCompensacio.Estat.ERROR);
+						prev.setCompensacionsAmbError(prev.isCompensacionsAmbError()
+								|| compensacio.getEstat() == RetrocesCompensacio.Estat.ERROR);
+						prev.getCompensacions().add(compensacio.descripcio() + " — " + textEstat(compensacio));
+						break;
+					case NO_RETROCEDIBLE:
+						noRetrocedibles.add(compensacio.descripcio());
+						break;
+					default:
+						prev.getAvisos().add(compensacio.descripcio() + ", a l'operació " + descripcio
+								+ ", no declara si té efectes externs: si en té, el retrocés no els desfà.");
+						break;
+				}
 			}
 			if (operacio.isBloquejant()) {
-				prev.getBloquejos().add("L'operació " + (log != null ? descripcioOperacio(log) : operacio.getLogId())
-						+ " té efectes que no es poden desfer (p. ex. finalitzar l'expedient).");
+				prev.getBloquejos().add("L'operació " + descripcio + " té efectes que no es poden desfer"
+						+ (noRetrocedibles.isEmpty()
+								? " (p. ex. finalitzar l'expedient)."
+								: ": " + String.join(", ", noRetrocedibles) + "."));
 			}
 		}
-		if (ambExecucions) {
-			prev.getAvisos().add("Els handlers, accions i scripts executats poden haver fet crides a sistemes externs "
-					+ "(Portafirmes, notificacions, registre...) que el retrocés no desfà.");
+		if (mode == RetrocesModeEnumDto.REFER) {
+			// Refer no torna a fer els efectes externs que el retrocés va desfer
+			List<String> desfets = new ArrayList<>();
+			for (RetrocesDades.OperacioAfectada afectada : pla.dadesArrel.getOperacions()) {
+				retrocesOperacioRepository.findById(afectada.getId()).ifPresent(operacio -> {
+					for (RetrocesCompensacio compensacio : RetrocesHelper.descomprimir(operacio.getDades()).getCompensacions()) {
+						if (compensacio.getEstat() == RetrocesCompensacio.Estat.EXECUTADA) {
+							desfets.add(compensacio.descripcio());
+						}
+					}
+				});
+			}
+			if (!desfets.isEmpty()) {
+				prev.getAvisos().add("El retrocés va desfer efectes externs que refer no torna a fer: "
+						+ String.join(", ", desfets) + ". Caldrà repetir-los manualment.");
+			}
 		}
 		// Canvis: per a cada element, el valor de l'operació més antiga (s'apliquen de la més recent a la més antiga)
 		Map<String, CanviPla> canvis = new LinkedHashMap<>();
 		for (RetrocesOperacio operacio : pla.operacions) {
-			RetrocesDades dades = operacio == retroces ? pla.dadesArrel : RetrocesHelper.descomprimir(operacio.getDades());
+			RetrocesDades dades = pla.dadesOperacions.get(operacio.getId());
 			for (RetrocesDelta delta : dades.getDeltes()) {
 				CanviPla canvi = new CanviPla();
 				canvi.delta = delta;
@@ -561,13 +626,20 @@ public class RetrocesExecucioHelper {
 	 */
 	public RegistreCanvisDto detallCanvis(Expedient expedient, Long logId) {
 		ExpedientLog log = expedientLoggerRepository.findById(logId).orElse(null);
+		List<ExpedientLog> fills = null;
+		if (log == null && auditoriaArxiuHelper != null && expedient.getAuditoriaDocumentId() != null) {
+			// Auditoria arxivada (expedient finalitzat): no té informació de retrocés
+			List<ExpedientLog> arxivats = auditoriaArxiuHelper.logsArxivats(expedient);
+			log = arxivats.stream().filter(l -> logId.equals(l.getId())).findFirst().orElse(null);
+			fills = arxivats.stream().filter(l -> logId.equals(l.getOperacioPareId())).collect(Collectors.toList());
+		}
 		if (log == null || log.getExpedient() == null || !expedient.getId().equals(log.getExpedient().getId())) {
 			throw new ValidacioException("L'operació no és d'aquest expedient.");
 		}
 		RetrocesOperacio retroces = retrocesOperacioRepository.findByLogId(logId);
 		RegistreCanvisDto detall = new RegistreCanvisDto();
 		ExpedientLogDto operacio = toDto(log, retroces);
-		for (ExpedientLog fill : expedientLoggerRepository.findByOperacioPareIdOrderByIdAsc(logId)) {
+		for (ExpedientLog fill : fills != null ? fills : expedientLoggerRepository.findByOperacioPareIdOrderByIdAsc(logId)) {
 			operacio.getFills().add(toDto(fill, null));
 		}
 		detall.setOperacio(operacio);
@@ -575,7 +647,23 @@ public class RetrocesExecucioHelper {
 		Set<String> codisDocuments = new HashSet<>();
 		Set<String> campsExpedient = new HashSet<>();
 		if (retroces != null) {
-			List<RetrocesDelta> deltes = RetrocesHelper.descomprimir(retroces.getDades()).getDeltes();
+			RetrocesDades dadesRetroces = RetrocesHelper.descomprimir(retroces.getDades());
+			for (RetrocesCompensacio compensacio : dadesRetroces.getCompensacions()) {
+				String text;
+				switch (compensacio.getMode()) {
+					case COMPENSABLE:
+						text = "es desfà en retrocedir (" + textEstat(compensacio) + ")";
+						break;
+					case NO_RETROCEDIBLE:
+						text = "no es pot desfer: l'operació és bloquejant";
+						break;
+					default:
+						text = "no declara si té efectes externs";
+						break;
+				}
+				detall.getEfectesExterns().add(compensacio.descripcio() + ": " + text);
+			}
+			List<RetrocesDelta> deltes = dadesRetroces.getDeltes();
 			Map<String, RetrocesDelta> posteriors = deltesPosteriors(expedient, retroces, deltes);
 			for (RetrocesDelta delta : deltes) {
 				RegistreCanvisDto.Canvi canvi = canviDetall(expedient, delta, posteriors.get(delta.getClau()));
@@ -871,7 +959,121 @@ public class RetrocesExecucioHelper {
 		return data != null ? new SimpleDateFormat("dd/MM/yyyy HH:mm").format(data) : "";
 	}
 
+	private void executarCompensacions(Expedient expedient, Pla pla, boolean ometreErrors) {
+		for (CompensacioPla item : pla.compensacions) {
+			RetrocesCompensacio compensacio = item.compensacio;
+			if (compensacio.getEstat() == RetrocesCompensacio.Estat.EXECUTADA
+					|| compensacio.getEstat() == RetrocesCompensacio.Estat.OMESA) {
+				continue;
+			}
+			if (compensacio.getEstat() == RetrocesCompensacio.Estat.ERROR && ometreErrors) {
+				compensacio.setEstat(RetrocesCompensacio.Estat.OMESA);
+				compensacio.setUsuari(RetrocesHelper.usuariActual());
+				compensacio.setDataCompensacio(new Date());
+				desarCompensacions(item.operacio, pla, null);
+				continue;
+			}
+			try {
+				executarCompensacio(expedient, compensacio);
+				compensacio.setEstat(RetrocesCompensacio.Estat.EXECUTADA);
+				compensacio.setError(null);
+			} catch (Exception ex) {
+				Throwable causa = ex.getCause() != null && ex instanceof java.lang.reflect.UndeclaredThrowableException ? ex.getCause() : ex;
+				log.error("No s'ha pogut desfer l'efecte extern {} (expedientId={})", compensacio.descripcio(), expedient.getId(), causa);
+				compensacio.setEstat(RetrocesCompensacio.Estat.ERROR);
+				compensacio.setError(abreujar(causa.getMessage() != null ? causa.getMessage() : causa.getClass().getName(), 1000));
+				compensacio.setUsuari(RetrocesHelper.usuariActual());
+				compensacio.setDataCompensacio(new Date());
+				desarCompensacions(item.operacio, pla, RetrocesOperacio.Estat.PARCIAL);
+				throw new ValidacioException("No s'ha pogut desfer l'efecte extern " + compensacio.descripcio() + ": "
+						+ compensacio.getError() + ". No s'ha modificat cap dada de l'expedient. Es pot tornar a "
+						+ "intentar (les compensacions ja fetes no es repeteixen) o, amb permís d'administració, "
+						+ "forçar el retrocés per ometre-la.");
+			}
+			compensacio.setUsuari(RetrocesHelper.usuariActual());
+			compensacio.setDataCompensacio(new Date());
+			desarCompensacions(item.operacio, pla, null);
+		}
+	}
+
+	/**
+	 * Executa la compensació: el mètode {@code retrocedir} d'una instància nova del handler (amb els mateixos
+	 * paràmetres) o l'script de retrocés de l'acció, amb una HeliumApi de només lectura.
+	 */
+	private void executarCompensacio(Expedient expedient, RetrocesCompensacio compensacio) throws Exception {
+		HeliumApi heliumApi = HeliumApiNomesLectura.crear(
+				expedientHelper.crearHeliumApi(expedient, compensacio.getProcessInstanceId()));
+		DadesRetroces dades = new DadesRetroces(
+				compensacio.getClau(),
+				compensacio.getData(),
+				compensacio.getProcessInstanceId(),
+				compensacio.getDades());
+		if (compensacio.getOrigen() == RetrocesCompensacio.Origen.SCRIPT) {
+			Accio accio = compensacio.getAccioId() != null ? accioRepository.findById(compensacio.getAccioId()).orElse(null) : null;
+			if (accio == null || accio.getScriptRetroces() == null || accio.getScriptRetroces().trim().isEmpty()) {
+				throw new IllegalStateException("L'acció " + compensacio.getNom() + " ja no existeix o ja no té script de retrocés");
+			}
+			Map<String, Object> variables = new HashMap<>();
+			variables.put("dadesRetroces", dades);
+			workflowEngineApi.evaluateScript(heliumApi, accio.getScriptRetroces(), variables);
+			return;
+		}
+		Class<? extends HeliumBpmnHandler> handlerClass = heliumHandlerFactory.resoldreClasse(
+				compensacio.getClasse(),
+				() -> new HeliumHandlerFactory.ContextRecursos(expedient.getTipus().getId(), compensacio.getDefinicioProcesId()));
+		HeliumBpmnHandler handler = heliumHandlerFactory.crearHandler(handlerClass, compensacio.getParametres());
+		if (!(handler instanceof HeliumBpmnHandlerRetrocedible)) {
+			throw new IllegalStateException("El handler " + handlerClass.getName() + " ja no implementa "
+					+ HeliumBpmnHandlerRetrocedible.class.getSimpleName());
+		}
+		((HeliumBpmnHandlerRetrocedible) handler).retrocedir(heliumApi, dades);
+	}
+
+	/** Desa l'estat de les compensacions de l'operació en una transacció pròpia (sobreviu si el retrocés falla). */
+	private void desarCompensacions(RetrocesOperacio operacio, Pla pla, RetrocesOperacio.Estat estat) {
+		byte[] blob = RetrocesHelper.comprimir(pla.dadesOperacions.get(operacio.getId()));
+		RetrocesOperacio.Estat estatNou = estat != null ? estat : operacio.getEstat();
+		TransactionTemplate template = new TransactionTemplate(transactionManager);
+		template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+		template.executeWithoutResult(status ->
+				retrocesOperacioRepository.actualitzarDades(operacio.getId(), blob, blob.length, estatNou));
+		// La còpia de la transacció del retrocés ha de quedar igual (si no, en confirmar sobreescriuria el BLOB)
+		operacio.setDades(blob);
+		operacio.setMida(blob.length);
+		operacio.setEstat(estatNou);
+	}
+
+	private static String textEstat(RetrocesCompensacio compensacio) {
+		switch (compensacio.getEstat()) {
+			case EXECUTADA:
+				return "ja desfet";
+			case OMESA:
+				return "omès";
+			case ERROR:
+				return "error en l'intent anterior: " + compensacio.getError();
+			default:
+				return "es desfarà";
+		}
+	}
+
+	private static String abreujar(String text, int max) {
+		return text.length() > max ? text.substring(0, max) : text;
+	}
+
+	private static class CompensacioPla {
+		private final RetrocesOperacio operacio;
+		private final RetrocesCompensacio compensacio;
+
+		CompensacioPla(RetrocesOperacio operacio, RetrocesCompensacio compensacio) {
+			this.operacio = operacio;
+			this.compensacio = compensacio;
+		}
+	}
+
 	private static class Pla {
+		private final Map<Long, RetrocesDades> dadesOperacions = new HashMap<>();
+		/** Compensacions a executar: de l'operació més recent a la més antiga i, dins cada una, en ordre invers. */
+		private final List<CompensacioPla> compensacions = new ArrayList<>();
 		private RetrocesPrevisualitzacioDto previsualitzacio;
 		private ExpedientLog arrel;
 		private RetrocesDades dadesArrel = new RetrocesDades();

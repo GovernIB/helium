@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -134,6 +135,16 @@ public class HeliumHandlerFlowableTest {
 
 		// Handler predefinit referenciat per la seva interfície de helium-disseny
 		verify(heliumApi).expedientComentariModificar("Comentari nou");
+
+		// Per al retrocés: classe, paràmetres avaluats en text i dades desades pel handler
+		verify(motorHeliumService).handlerExecutat(
+			eq(HandlerProva.class),
+			eq("es.caib.helium.flowable.HandlerProva"),
+			eq(pi.getId()),
+			eq(pi.getProcessDefinitionId()),
+			eq("tascaHandlerPropi"),
+			eq(Map.of("text", "Valor literal", "valorVariable", "valor de la variable", "numero", "5")),
+			eq(Map.of("execucio", "1")));
 
 		verify(motorHeliumService, org.mockito.Mockito.times(2)).getHeliumApi(pi.getId());
 		assertTrue(pi.isEnded());

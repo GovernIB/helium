@@ -21,7 +21,7 @@ import es.caib.helium.commons.dto.InstanciaProcesDto;
 public class RegistreVista {
 
 	public enum Vista { PROCESSOS, UNICA }
-	public enum Agrupacio { DETALL, TASQUES }
+	public enum Agrupacio { DETALL, TASQUES, USUARIS }
 
 	private RegistreVista() {}
 
@@ -49,15 +49,25 @@ public class RegistreVista {
 			Grup grup = vista == Vista.PROCESSOS && !grups.isEmpty()
 					? grupPer(grups, operacio.getProcessInstanceId(), processInstancePrincipalId)
 					: unic;
-			String tascaId = agrupacio == Agrupacio.TASQUES ? tascaId(operacio) : null;
-			if (tascaId == null) {
+			String clau;
+			if (agrupacio == Agrupacio.TASQUES) {
+				clau = tascaId(operacio);
+			} else if (agrupacio == Agrupacio.USUARIS) {
+				clau = operacio.getUsuari() != null ? "u:" + operacio.getUsuari() : null;
+			} else {
+				clau = null;
+			}
+			if (clau == null) {
 				grup.files.add(new Fila(operacio, null));
 				continue;
 			}
-			Tasca tasca = tasques.get(tascaId);
+			// Per usuaris, una fila per usuari a cada taula (procés)
+			String clauGrup = agrupacio == Agrupacio.USUARIS ? grup.processInstanceId + "|" + clau : clau;
+			Tasca tasca = tasques.get(clauGrup);
 			if (tasca == null) {
-				tasca = new Tasca(tascaId);
-				tasques.put(tascaId, tasca);
+				tasca = new Tasca(agrupacio == Agrupacio.USUARIS ? clau.substring(2) : clau);
+				tasca.perUsuari = agrupacio == Agrupacio.USUARIS;
+				tasques.put(clauGrup, tasca);
 				grup.files.add(new Fila(null, tasca));
 			}
 			tasca.afegir(operacio);
@@ -145,9 +155,15 @@ public class RegistreVista {
 		public boolean isEsTasca() { return tasca != null; }
 	}
 
-	/** Operacions d'una mateixa tasca, de la més recent a la més antiga. */
+	/**
+	 * Operacions d'una mateixa tasca (o, a la vista per usuaris, d'un mateix usuari), de la més recent a la més
+	 * antiga.
+	 */
 	public static class Tasca {
 		private final String id;
+		/** Agrupa les operacions d'un usuari ({@link #getId()} és l'usuari). */
+		private boolean perUsuari;
+		private final Map<String, Integer> categories = new java.util.TreeMap<String, Integer>();
 		private String nom;
 		private Date dataInici;
 		private Date dataFi;
@@ -179,10 +195,16 @@ public class RegistreVista {
 				operacioCompletar = operacio;
 			}
 			error |= operacio.isResultatError();
+			if (operacio.getCategoria() != null) {
+				categories.merge(operacio.getCategoria(), 1, Integer::sum);
+			}
 			retrocedida &= "RETROCEDIT".equals(operacio.getRetrocesEstat());
 		}
 
 		private String nomTasca(ExpedientLogDto operacio) {
+			if (perUsuari) {
+				return id;
+			}
 			if (operacio.isTargetTasca() && operacio.getDescripcio() != null) {
 				return operacio.getDescripcio();
 			}
@@ -195,6 +217,9 @@ public class RegistreVista {
 		}
 
 		public String getId() { return id; }
+		public boolean isPerUsuari() { return perUsuari; }
+		/** Operacions per categoria (vista per usuaris). */
+		public Map<String, Integer> getCategories() { return categories; }
 		public String getNom() { return nom != null ? nom : id; }
 		public Date getDataInici() { return dataInici; }
 		public Date getDataFi() { return dataFi; }

@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import java.util.Date;
 
 import es.caib.helium.bpmn.handler.AbstractHeliumActionHandler;
@@ -16,6 +17,7 @@ import lombok.Setter;
  */
 @SuppressWarnings("serial")
 @Setter
+@HeliumRetroces(HeliumRetroces.Tipus.SENSE_EFECTES_EXTERNS)
 public class TerminiPausarHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.TerminiPausarHandler {
 
 	private String terminiCodi;

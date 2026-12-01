@@ -115,6 +115,7 @@
 			<div class="btn-group">
 				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'DETALL'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'DETALL');" title="<spring:message code='expedient.registre.agrupacio.DETALL.info'/>"><span class="fa fa-list"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.DETALL"/></button>
 				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'TASQUES'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'TASQUES');" title="<spring:message code='expedient.registre.agrupacio.TASQUES.info'/>"><span class="fa fa-tasks"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.TASQUES"/></button>
+				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'USUARIS'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'USUARIS');" title="<spring:message code='expedient.registre.agrupacio.USUARIS.info'/>"><span class="fa fa-users"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.USUARIS"/></button>
 			</div>
 			<div class="btn-group">
 				<button type="button" class="btn btn-default<c:if test="${vista == 'PROCESSOS'}"> active</c:if>" onclick="registreOpcio('vista', 'PROCESSOS');" title="<spring:message code='expedient.registre.vista.PROCESSOS.info'/>"><span class="fa fa-sitemap"></span>&nbsp;<spring:message code="expedient.registre.vista.PROCESSOS"/></button>
@@ -183,16 +184,24 @@
 											</td>
 											<td>${fn:escapeXml(tasca.usuaris)}</td>
 											<td>
-												<strong><spring:message code="expedient.registre.tasca"/>: ${fn:escapeXml(tasca.nom)}</strong>
-												<c:if test="${tasca.completada}"> <span class="label label-success"><spring:message code="expedient.registre.tasca.completada"/></span></c:if>
+												<c:choose>
+													<c:when test="${tasca.perUsuari}"><strong><spring:message code="expedient.registre.usuari"/>: ${fn:escapeXml(tasca.nom)}</strong></c:when>
+													<c:otherwise><strong><spring:message code="expedient.registre.tasca"/>: ${fn:escapeXml(tasca.nom)}</strong></c:otherwise>
+												</c:choose>
+												<c:if test="${tasca.completada && !tasca.perUsuari}"> <span class="label label-success"><spring:message code="expedient.registre.tasca.completada"/></span></c:if>
 												<c:if test="${tasca.error}"> <span class="label label-danger" title="<spring:message code='expedient.registre.tasca.errors.info'/>"><spring:message code="expedient.registre.tasca.errors"/></span></c:if>
 											</td>
-											<td><spring:message code="expedient.log.categoria.TRAMITACIO"/></td>
+											<td>
+												<c:choose>
+													<c:when test="${tasca.perUsuari}"><c:forEach var="categoria" items="${tasca.categories}" varStatus="st"><spring:message code="expedient.log.categoria.${categoria.key}"/>&nbsp;(${categoria.value})<c:if test="${!st.last}"><br/></c:if></c:forEach></c:when>
+													<c:otherwise><spring:message code="expedient.log.categoria.TRAMITACIO"/></c:otherwise>
+												</c:choose>
+											</td>
 											<td></td>
 											<td class="registre-canvis"><spring:message code="expedient.registre.tasca.operacions" arguments="${fn:length(tasca.operacions)}"/></td>
 											<td class="registre-accions">
 												<c:set var="completar" value="${tasca.operacioCompletar}"/>
-												<c:if test="${expedient.permisLogManage && not empty completar && completar.retrocesTemporal && (completar.retrocesEstat == 'DISPONIBLE' || completar.retrocesEstat == 'REFET')}">
+												<c:if test="${!tasca.perUsuari && expedient.permisLogManage && not empty completar && completar.retrocesTemporal && (completar.retrocesEstat == 'DISPONIBLE' || completar.retrocesEstat == 'REFET')}">
 													<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/${completar.id}/retroces"><c:param name="mode" value="TEMPORAL"/></c:url>" title="<spring:message code='expedient.registre.accio.temporal'/>"><span class="fa fa-reply-all"></span></a>
 												</c:if>
 											</td>

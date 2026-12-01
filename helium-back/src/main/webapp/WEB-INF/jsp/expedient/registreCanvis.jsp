@@ -97,6 +97,13 @@
 		</c:choose>
 	</div>
 
+	<c:if test="${not empty detall.efectesExterns}">
+		<div class="registre-canvis-seccio">
+			<h4><spring:message code="expedient.registre.canvis.efectesExterns"/></h4>
+			<ul><c:forEach var="efecte" items="${detall.efectesExterns}"><li>${fn:escapeXml(efecte)}</li></c:forEach></ul>
+		</div>
+	</c:if>
+
 	<c:if test="${not empty operacio.fills}">
 		<div class="registre-canvis-seccio">
 			<h4><spring:message code="expedient.registre.fills"/></h4>

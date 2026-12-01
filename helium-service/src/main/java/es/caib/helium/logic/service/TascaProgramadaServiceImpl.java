@@ -1,5 +1,6 @@
 package es.caib.helium.logic.service;
 
+import es.caib.helium.commons.dto.RetrocesEstatDto;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -621,6 +622,12 @@ public class TascaProgramadaServiceImpl implements TascaProgramadaService, Arxiu
 	@Override
 	public void purgarRetroces(Long expedientTipusId, Long expedientId) {
 		retrocesPurgaHelper.purgar(expedientTipusId, expedientId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public RetrocesEstatDto retrocesEstat() {
+		return retrocesPurgaHelper.estat();
 	}
 
 	/**

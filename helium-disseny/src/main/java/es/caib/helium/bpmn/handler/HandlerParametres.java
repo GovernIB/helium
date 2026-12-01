@@ -74,6 +74,14 @@ public final class HandlerParametres {
 		}
 	}
 
+	/**
+	 * Valor d'un paràmetre en text, tal com s'injectaria a un setter {@code String} (dates en {@code dd/MM/yyyy} i
+	 * terminis en {@code a/m/d}). Es fa servir per desar els paràmetres avaluats i tornar-los a injectar.
+	 */
+	public static String aText(Object valor) {
+		return (String) convertir(valor, String.class, null);
+	}
+
 	/** Indica si el handler té el paràmetre (un setter JavaBean o un camp amb aquest nom). */
 	public static boolean teParametre(Class<?> handlerClass, String nom) {
 		if (handlerClass == null || nom == null || nom.isEmpty())

@@ -146,9 +146,6 @@
 							<c:when test="${fn:endsWith(dada['class'].name, 'TerminiDto')}">
 								<%@ include file="expedientTaulaTermini.jsp" %>
 							</c:when>
-							<c:when test="${fn:endsWith(dada['class'].name, 'ExpedientLogDto')}">
-								<%@ include file="expedientTaulaLog.jsp" %>
-							</c:when>
 							<c:when test="${fn:endsWith(dada['class'].name, 'ExpedientTascaDto')}">
 								<%@ include file="expedientTaulaTasca.jsp" %>
 							</c:when>

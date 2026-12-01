@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import java.util.Date;
 
 import es.caib.helium.bpmn.api.HeliumApi;
@@ -17,6 +18,7 @@ import lombok.Setter;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
+@HeliumRetroces(HeliumRetroces.Tipus.SENSE_EFECTES_EXTERNS)
 public class TerminiCancelarHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.TerminiCancelarHandler {
 
 	private String terminiCodi;

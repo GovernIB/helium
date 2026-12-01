@@ -3,6 +3,11 @@
  */
 package es.caib.helium.ejb;
 
+import es.caib.helium.commons.dto.PaginacioParamsDto;
+import es.caib.helium.commons.dto.PaginaDto;
+import es.caib.helium.commons.dto.ExpedientTipusDto;
+import es.caib.helium.commons.dto.AuditoriaResumDto;
+import es.caib.helium.commons.dto.AuditoriaFiltreDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
 import es.caib.helium.commons.dto.RegistreFiltreDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
@@ -40,15 +45,6 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 		this.delegateService = delegateService;
 	}
 
-	@Override
-	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
-	public SortedSet<Entry<InstanciaProcesDto, List<ExpedientLogDto>>> registreFindLogsOrdenatsPerData(
-			Long expedientId,
-			boolean detall) throws NoTrobatException, PermisDenegatException {
-		return delegateService.registreFindLogsOrdenatsPerData(
-				expedientId,
-				detall);
-	}
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
@@ -59,25 +55,7 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 	}
 
 
-	@Override
-	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
-	public Map<String, ExpedientTascaDto> registreFindTasquesPerLogExpedient(
-			Long expedientId) throws NoTrobatException, PermisDenegatException {
-		return delegateService.registreFindTasquesPerLogExpedient(
-				expedientId);
-	}
 
-	@Override
-	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
-	public void registreRetrocedir(
-			Long expedientId,
-			Long logId,
-			boolean retrocedirPerTasques) throws NoTrobatException, PermisDenegatException {
-		delegateService.registreRetrocedir(
-				expedientId,
-				logId,
-				retrocedirPerTasques);
-	}
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
@@ -86,25 +64,7 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 		delegateService.registreBuidarLog(expedientId);
 	}
 
-	@Override
-	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
-	public List<ExpedientLogDto> registreFindLogsTascaOrdenatsPerData(
-			Long expedientId,
-			String targetId) throws NoTrobatException, PermisDenegatException {
-		return delegateService.registreFindLogsTascaOrdenatsPerData(
-				expedientId,
-				targetId);
-	}
 
-	@Override
-	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
-	public List<ExpedientLogDto> registreFindLogsRetroceditsOrdenatsPerData(
-			Long expedientId,
-			Long logId) throws NoTrobatException, PermisDenegatException {
-		return delegateService.registreFindLogsRetroceditsOrdenatsPerData(
-				expedientId,
-				logId);
-	}
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
@@ -146,6 +106,30 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 			RetrocesModeEnumDto mode,
 			boolean forcar) throws NoTrobatException, PermisDenegatException {
 		delegateService.registreRetrocedir(expedientId, logId, mode, forcar);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public List<ExpedientTipusDto> auditoriaFindTipusPermesos(Long entornId) {
+		return delegateService.auditoriaFindTipusPermesos(entornId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public PaginaDto<ExpedientLogDto> auditoriaFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
+		return delegateService.auditoriaFind(entornId, filtre, paginacioParams);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public PaginaDto<AuditoriaResumDto> auditoriaResumFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
+		return delegateService.auditoriaResumFind(entornId, filtre, paginacioParams);
 	}
 
 }

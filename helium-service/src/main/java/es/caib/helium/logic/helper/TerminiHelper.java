@@ -23,11 +23,9 @@ import es.caib.helium.persistence.entity.DefinicioProces;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.Festiu;
-import es.caib.helium.persistence.entity.Registre;
 import es.caib.helium.persistence.entity.Termini;
 import es.caib.helium.persistence.entity.TerminiIniciat;
 import es.caib.helium.persistence.repository.FestiuRepository;
-import es.caib.helium.persistence.repository.RegistreRepository;
 import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 import es.caib.helium.persistence.repository.TerminiRepository;
 
@@ -47,8 +45,6 @@ public class TerminiHelper {
 	private TerminiRepository terminiRepository;
 	@Resource
 	private TerminiIniciatRepository terminiIniciatRepository;
-	@Resource
-	private RegistreRepository registreRepository;
 	@Resource
 	private FestiuRepository festiuRepository;
 	@Resource

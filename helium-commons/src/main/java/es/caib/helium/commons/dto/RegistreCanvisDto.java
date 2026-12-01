@@ -19,6 +19,8 @@ public class RegistreCanvisDto {
 	/** Operació (amb les accions incloses a {@code fills}). */
 	private ExpedientLogDto operacio;
 	private List<Canvi> canvis = new ArrayList<>();
+	/** Efectes externs (handlers i scripts) de l'operació i què se'n fa en retrocedir. */
+	private List<String> efectesExterns = new ArrayList<>();
 	/** Avís general sobre els valors (p. ex. no s'han desat perquè el retrocés no és actiu o ja s'han purgat). */
 	private String avis;
 

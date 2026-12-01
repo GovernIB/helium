@@ -110,19 +110,6 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		BLOCAR,
 		RETROCEDIT_TASQUES}
 
-	public enum LogInfo {
-		NUMERO,
-		TITOL,
-		RESPONSABLE,
-		INICI,
-		COMENTARI,
-		ESTAT,
-		GEOPOSICIOX,
-		GEOPOSICIOY,
-		GEOREFERENCIA,
-		GRUP,
-		UNITAT_ORGANITZATIVA}
-
 	private Long id;
 	private String usuari;
 	private String accioParams;

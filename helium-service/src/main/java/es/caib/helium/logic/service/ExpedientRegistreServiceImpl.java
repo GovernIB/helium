@@ -3,6 +3,23 @@
  */
 package es.caib.helium.logic.service;
 
+import java.util.Date;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Page;
+import es.caib.helium.logic.helper.PaginacioHelper;
+import es.caib.helium.logic.helper.ExpedientTipusHelper;
+import es.caib.helium.logic.helper.EntornHelper;
+import es.caib.helium.persistence.repository.AuditoriaResumRepository;
+import es.caib.helium.persistence.entity.Entorn;
+import es.caib.helium.persistence.entity.ExpedientTipus;
+import es.caib.helium.persistence.entity.AuditoriaResum;
+import es.caib.helium.commons.dto.PaginacioParamsDto;
+import es.caib.helium.commons.dto.PaginaDto;
+import es.caib.helium.commons.dto.ExpedientTipusDto;
+import es.caib.helium.commons.dto.AuditoriaResumDto;
+import es.caib.helium.commons.dto.AuditoriaFiltreDto;
+import es.caib.helium.logic.retroces.AuditoriaArxiuHelper;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -47,6 +64,7 @@ import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.logic.retroces.RetrocesExecucioHelper;
+import es.caib.helium.logic.retroces.RetrocesPurgaHelper;
 import es.caib.helium.logic.retroces.RetrocesHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
@@ -83,69 +101,21 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Resource
 	private RetrocesExecucioHelper retrocesExecucioHelper;
+	@Autowired
+	private RetrocesPurgaHelper retrocesPurgaHelper;
+	@Autowired
+	private AuditoriaArxiuHelper auditoriaArxiuHelper;
+	@Autowired
+	private AuditoriaResumRepository auditoriaResumRepository;
+	@Autowired
+	private EntornHelper entornHelper;
+	@Autowired
+	private ExpedientTipusHelper expedientTipusHelper;
+	@Autowired
+	private PaginacioHelper paginacioHelper;
 
 
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@Override
-	@Transactional(readOnly = true)
-	public SortedSet<Entry<InstanciaProcesDto, List<ExpedientLogDto>>> registreFindLogsOrdenatsPerData(
-			Long expedientId,
-			boolean detall) throws NoTrobatException, PermisDenegatException {
-		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
-				expedientId,
-				new Permission[] {
-						ExtendedPermission.LOG_READ,
-						ExtendedPermission.ADMINISTRATION});
-		mesuresTemporalsHelper.mesuraIniciar("Expedient REGISTRE", "expedient", expedient.getTipus().getNom(), null, "findAmbExpedientIdOrdenatsPerData");
-		Map<InstanciaProcesDto, List<ExpedientLogDto>> resposta = new HashMap<InstanciaProcesDto, List<ExpedientLogDto>>();
-		List<InstanciaProcesDto> arbre = expedientHelper.getArbreInstanciesProces(
-				expedient.getProcessInstanceId());
-		List<ExpedientLog> logs = expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId());
-		List<String> taskIds = new ArrayList<String>();
-		String parentProcessInstanceId = null;
-		Map<String, String> processos = new HashMap<String, String>();
-		for (InstanciaProcesDto ip: arbre) {
-			resposta.put(ip, new ArrayList<ExpedientLogDto>());
-			for (ExpedientLog log: logs) {
-				if (log.getProcessInstanceId().toString().equals(ip.getId())) {
-					// Inclourem el log si:
-					//    - Estam mostrant el log detallat
-					//    - El log no se correspon a una tasca
-					//    - Si el log pertany a una tasca i encara
-					//      no s'ha afegit cap log d'aquesta tasca
-					if (detall || !log.isTargetTasca() || !taskIds.contains(log.getTargetId())) {
-						taskIds.add(log.getTargetId());
-						resposta.get(ip).addAll(
-								getLogs(
-										processos,
-										log,
-										parentProcessInstanceId,
-										ip.getId(),
-										detall));
-					}
-				}
-			}
-		}
-		SortedSet<Map.Entry<InstanciaProcesDto, List<ExpedientLogDto>>> sortedEntries = new TreeSet<Map.Entry<InstanciaProcesDto, List<ExpedientLogDto>>>(new Comparator<Map.Entry<InstanciaProcesDto, List<ExpedientLogDto>>>() {
-			@Override
-			public int compare(Map.Entry<InstanciaProcesDto, List<ExpedientLogDto>> e1, Map.Entry<InstanciaProcesDto, List<ExpedientLogDto>> e2) {
-				if (e1.getKey() == null || e2.getKey() == null)
-					return 0;
-				int res = e1.getKey().getId().compareTo(e2.getKey().getId());
-				if (e1.getKey().getId().equals(e2.getKey().getId())) {
-					return res;
-				} else {
-					return res != 0 ? res : 1;
-				}
-			}
-		});
-		sortedEntries.addAll(resposta.entrySet());
-		mesuresTemporalsHelper.mesuraCalcular("Expedient REGISTRE", "expedient", expedient.getTipus().getNom(), null, "obtenir tokens tasca");
-		return sortedEntries;
-	}
 
 	/**
 	 * {@inheritDoc}
@@ -166,53 +136,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	}
 
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@Override
-	@Transactional(readOnly = true)
-	public Map<String, ExpedientTascaDto> registreFindTasquesPerLogExpedient(
-			Long expedientId) throws NoTrobatException, PermisDenegatException {
-		logger.debug("Consultant tasques per la pipella de registre de l'expedient (expedientId=" + expedientId + ")");
-		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
-				expedientId,
-				new Permission[] {
-						ExtendedPermission.LOG_READ,
-						ExtendedPermission.ADMINISTRATION});
-		List<ExpedientLog> logs = expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedientId);
-		Map<String, ExpedientTascaDto> tasquesPerLogs = new HashMap<String, ExpedientTascaDto>();
-		for (ExpedientLog log: logs) {
-			if (log.isTargetTasca()) {
-				WTaskInstance task = workflowEngineApi.getTaskById(log.getTargetId());
-				if (task != null) {
-					tasquesPerLogs.put(
-							log.getTargetId(),
-							tascaHelper.toExpedientTascaDto(
-									task,
-									expedient,
-									false,
-									false));
-				}
-			}
-		}
-		return tasquesPerLogs;
-	}
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@Override
-	@Transactional
-	public void registreRetrocedir(
-			Long expedientId,
-			Long logId,
-			boolean retrocedirPerTasques) throws NoTrobatException, PermisDenegatException {
-		registreRetrocedir(
-				expedientId,
-				logId,
-				retrocedirPerTasques ? RetrocesModeEnumDto.TEMPORAL : RetrocesModeEnumDto.SELECTIU,
-				false);
-	}
 
 	/**
 	 * {@inheritDoc}
@@ -227,7 +151,8 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 				new Permission[] {
 						ExtendedPermission.LOG_READ,
 						ExtendedPermission.ADMINISTRATION});
-		List<ExpedientLog> logs = expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId());
+		List<ExpedientLog> logs = new ArrayList<ExpedientLog>(auditoriaArxiuHelper.logsArxivats(expedient));
+		logs.addAll(expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId()));
 		Map<Long, ExpedientLogDto> arrels = new LinkedHashMap<Long, ExpedientLogDto>();
 		List<ExpedientLog> fills = new ArrayList<ExpedientLog>();
 		Set<Long> ids = new HashSet<Long>();
@@ -395,48 +320,11 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 						ExtendedPermission.LOG_MANAGE,
 						ExtendedPermission.SUPERVISION,
 						ExtendedPermission.ADMINISTRATION});
-		workflowEngineApi.deleteProcessInstanceTreeLogs(expedient.getProcessInstanceId());
+		// La informació de retrocés (l'auditoria es conserva)
+		retrocesPurgaHelper.buidarExpedient(expedient);
 	}
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@Override
-	@Transactional(readOnly = true)
-	public List<ExpedientLogDto> registreFindLogsTascaOrdenatsPerData(
-			Long expedientId,
-			String targetId) throws NoTrobatException, PermisDenegatException {
-		logger.debug("Consultant logs d'una tasca de l'expedient (" +
-				"expedientId=" + expedientId + ", " +
-				"targetId=" + targetId + ")");
-		expedientHelper.getExpedientComprovantPermisos(
-				expedientId,
-				new Permission[] {
-						ExtendedPermission.LOG_READ,
-						ExtendedPermission.ADMINISTRATION});
-		List<ExpedientLog> logs = expedientLogRepository.findLogsTascaByIdOrdenatsPerData(targetId);
-		return conversioTipusHelper.convertirList(logs, ExpedientLogDto.class);
-	}
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@Override
-	@Transactional(readOnly = true)
-	public List<ExpedientLogDto> registreFindLogsRetroceditsOrdenatsPerData(
-			Long expedientId,
-			Long logId) throws NoTrobatException, PermisDenegatException {
-		logger.debug("Consultant logs d'un retrocés (" +
-				"expedientId=" + expedientId + ", " +
-				"logId=" + logId + ")");
-		expedientHelper.getExpedientComprovantPermisos(
-				expedientId,
-				new Permission[] {
-						ExtendedPermission.LOG_READ,
-						ExtendedPermission.ADMINISTRATION});
-		List<ExpedientLog> logs = expedientLoggerHelper.findLogsRetrocedits(logId);
-		return conversioTipusHelper.convertirList(logs, ExpedientLogDto.class);
-	}
 
 	/**
 	 * {@inheritDoc}
@@ -447,92 +335,182 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		logger.debug("Consultant log donat el seu id (" +
 				//"expedientId=" + expedientId + ", " +
 				"logId=" + logId + ")");
-		/*expedientHelper.getExpedientComprovantPermisos(
-				expedientId,
-				new Permission[] {
-						ExtendedPermission.LOG_READ,
-						ExtendedPermission.ADMINISTRATION});*/
-		return conversioTipusHelper.convertir(
-				expedientLogRepository.findById(logId),
-				ExpedientLogDto.class);
+		ExpedientLog log = expedientLogRepository.findById(logId)
+				.orElseThrow(() -> new NoTrobatException(ExpedientLog.class, logId));
+		if (log.getExpedient() != null) {
+			expedientHelper.getExpedientComprovantPermisos(
+					log.getExpedient().getId(),
+					new Permission[] {
+							ExtendedPermission.LOG_READ,
+							ExtendedPermission.ADMINISTRATION});
+		}
+		return RetrocesExecucioHelper.toDto(log, null);
 	}
 
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public List<ExpedientTipusDto> auditoriaFindTipusPermesos(Long entornId) {
+		return conversioTipusHelper.convertirList(tipusPermesosAuditoria(entornId), ExpedientTipusDto.class);
+	}
 
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public PaginaDto<ExpedientLogDto> auditoriaFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
+		AmbitAuditoria ambit = ambitAuditoria(entornId, filtre);
+		Map<String, String> ordenacio = new HashMap<String, String>();
+		ordenacio.put("expedientTipusNom", "expedientTipusId");
+		Page<ExpedientLog> pagina = expedientLogRepository.findPerFiltre(
+				entornId,
+				ambit.totsTipus,
+				ambit.tipusIds,
+				like(filtre.getUsuari()),
+				like(filtre.getExpedientNumero()),
+				filtre.getCategoria(),
+				filtre.getOrigen(),
+				filtre.getResultat() != null && !filtre.getResultat().isEmpty()
+						? ExpedientLog.ExpedientLogResultat.valueOf(filtre.getResultat())
+						: null,
+				filtre.isNomesOperacions(),
+				filtre.getDataInici(),
+				fiDelDia(filtre.getDataFi()),
+				paginacioParams.getPaginaTamany() > 0
+						? paginacioHelper.toSpringDataPageable(paginacioParams, ordenacio)
+						: PageRequest.of(0, AUDITORIA_MAX_FILES, Sort.by(Sort.Direction.DESC, "data", "id")));
+		return paginacioHelper.toPaginaDto(
+				pagina.getContent(),
+				(int) pagina.getTotalElements(),
+				paginacioParams.getPaginaTamany() > 0 ? paginacioParams : paginacioTota(pagina),
+				log -> {
+					ExpedientLogDto dto = RetrocesExecucioHelper.toDto(log, null);
+					dto.setExpedientId(log.getExpedient() != null ? log.getExpedient().getId() : null);
+					dto.setExpedientTipusNom(ambit.noms.get(log.getExpedientTipusId()));
+					return dto;
+				});
+	}
 
-	private List<ExpedientLogDto> getLogs(
-			Map<String, String> processos,
-			ExpedientLog log,
-			String parentProcessInstanceId,
-			String piId,
-			boolean detall) {
-		// Obtenim el token de cada registre
-		WToken token = null;
-		if (log.getBpmLogId() != null) {
-			token = expedientLoggerHelper.getTokenByBpmLogId(log.getBpmLogId());
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public PaginaDto<AuditoriaResumDto> auditoriaResumFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
+		AmbitAuditoria ambit = ambitAuditoria(entornId, filtre);
+		Map<String, String> ordenacio = new HashMap<String, String>();
+		ordenacio.put("expedientTipusNom", "expedientTipusId");
+		Page<AuditoriaResum> pagina = auditoriaResumRepository.findPerFiltre(
+				entornId,
+				ambit.totsTipus,
+				ambit.tipusIds,
+				like(filtre.getUsuari()),
+				like(filtre.getExpedientNumero()),
+				filtre.getDataInici(),
+				fiDelDia(filtre.getDataFi()),
+				paginacioHelper.toSpringDataPageable(paginacioParams, ordenacio));
+		return paginacioHelper.toPaginaDto(
+				pagina.getContent(),
+				(int) pagina.getTotalElements(),
+				paginacioParams,
+				resum -> {
+					AuditoriaResumDto dto = new AuditoriaResumDto();
+					dto.setId(resum.getId());
+					dto.setExpedientId(resum.getExpedientId());
+					dto.setExpedientTipusId(resum.getExpedientTipusId());
+					dto.setExpedientTipusNom(ambit.noms.get(resum.getExpedientTipusId()));
+					dto.setExpedientNumero(resum.getExpedientNumero());
+					dto.setUsuari(resum.getUsuari());
+					dto.setPrimeraData(resum.getPrimeraData());
+					dto.setDarreraData(resum.getDarreraData());
+					dto.setOperacions(resum.getOperacions());
+					dto.setCategories(resum.getCategories());
+					return dto;
+				});
+	}
+
+	/** Màxim de files de l'exportació (consulta sense paginar). */
+	private static final int AUDITORIA_MAX_FILES = 50000;
+
+	private static class AmbitAuditoria {
+		private boolean totsTipus;
+		private List<Long> tipusIds = new ArrayList<Long>();
+		private final Map<Long, String> noms = new HashMap<Long, String>();
+	}
+
+	/** Tipus d'expedient de la consulta: els que l'usuari pot consultar, restringits al del filtre si n'hi ha. */
+	private AmbitAuditoria ambitAuditoria(Long entornId, AuditoriaFiltreDto filtre) {
+		List<ExpedientTipus> permesos = tipusPermesosAuditoria(entornId);
+		boolean adminEntorn = entornHelper.esAdminEntorn(entornId);
+		if (permesos.isEmpty() && !adminEntorn) {
+			throw new PermisDenegatException(
+					entornId,
+					es.caib.helium.persistence.entity.Entorn.class,
+					new Permission[] {ExtendedPermission.ADMINISTRATION});
 		}
-		String tokenName = null;
-		String processInstanceId = null;
-		List<ExpedientLogDto> resposta = new ArrayList<ExpedientLogDto>();
-		if (token != null) {
-			tokenName = token.getName();
-			processInstanceId = token.getProcessInstanceId();
-
-			// Entram per primera vegada
-			if (parentProcessInstanceId == null) {
-				parentProcessInstanceId = processInstanceId;
-				processos.put(processInstanceId, "");
-			} else {
-				// Canviam de procés
-				if (!parentProcessInstanceId.equals(token.getProcessInstanceId())){
-					// Entram en un nou subproces
-					if (!processos.containsKey(processInstanceId)) {
-						//TODO: revisar quan es faci la retroacció
-						processos.put(processInstanceId, token.getSuperRootTokenId());
-
-						if (parentProcessInstanceId.equals(piId)){
-							// Añadimos una nueva línea para indicar la llamada al subproceso
-							ExpedientLogDto dto = new ExpedientLogDto();
-							dto.setId(log.getId());
-							dto.setData(log.getData());
-							dto.setUsuari(log.getUsuari());
-							dto.setEstat(ExpedientLogEstat.IGNORAR.name());
-							dto.setAccioTipus(ExpedientLogAccioTipus.PROCES_LLAMAR_SUBPROCES.name());
-							String titol = null;
-							if (token.getProcessInstanceKey() == null)
-								titol = token.getProcessDefinitionName() + " " + log.getProcessInstanceId();
-							else
-								titol = token.getProcessInstanceKey();
-							dto.setAccioParams(titol);
-							dto.setTargetId(log.getTargetId());
-							dto.setTargetTasca(false);
-							dto.setTargetProces(false);
-							dto.setTargetExpedient(true);
-							if (detall || (!("RETROCEDIT".equals(dto.getEstat()) || "RETROCEDIT_TASQUES".equals(dto.getEstat()) || "EXPEDIENT_MODIFICAR".equals(dto.getAccioTipus()))))
-								resposta.add(dto);
-						}
-					}
-				}
-				tokenName = processos.get(processInstanceId) + tokenName;
+		AmbitAuditoria ambit = new AmbitAuditoria();
+		for (ExpedientTipus tipus : permesos) {
+			ambit.noms.put(tipus.getId(), tipus.getNom());
+		}
+		if (filtre.getExpedientTipusId() != null) {
+			if (!ambit.noms.containsKey(filtre.getExpedientTipusId())) {
+				throw new PermisDenegatException(
+						filtre.getExpedientTipusId(),
+						ExpedientTipus.class,
+						new Permission[] {ExtendedPermission.ADMINISTRATION});
 			}
+			ambit.tipusIds.add(filtre.getExpedientTipusId());
+		} else if (adminEntorn) {
+			// Inclou també les files sense tipus de l'entorn (p. ex. expedients esborrats abans de desnormalitzar)
+			ambit.totsTipus = true;
+		} else {
+			ambit.tipusIds.addAll(ambit.noms.keySet());
 		}
+		if (ambit.tipusIds.isEmpty()) {
+			// Una llista buida a l'"in" no és SQL vàlid
+			ambit.tipusIds.add(-1L);
+		}
+		return ambit;
+	}
 
-		if (piId == null || log.getProcessInstanceId().equals(piId)) {
-			ExpedientLogDto dto = new ExpedientLogDto();
-			dto.setId(log.getId());
-			dto.setData(log.getData());
-			dto.setUsuari(log.getUsuari());
-			dto.setEstat(token == null ? ExpedientLogEstat.IGNORAR.name() : log.getEstat().name());
-			dto.setAccioTipus(log.getAccioTipus().name());
-			dto.setAccioParams(log.getAccioParams());
-			dto.setTargetId(log.getTargetId());
-			dto.setTokenName(tokenName);
-			dto.setTargetTasca(log.isTargetTasca());
-			dto.setTargetProces(log.isTargetProces());
-			dto.setTargetExpedient(log.isTargetExpedient());
-			if (detall || (!("RETROCEDIT".equals(dto.getEstat()) || "RETROCEDIT_TASQUES".equals(dto.getEstat()) || "EXPEDIENT_MODIFICAR".equals(dto.getAccioTipus()))))
-				resposta.add(dto);
+	private List<ExpedientTipus> tipusPermesosAuditoria(Long entornId) {
+		Entorn entorn = entornHelper.getEntornComprovantPermisos(entornId, true);
+		if (entornHelper.esAdminEntorn(entornId)) {
+			return expedientTipusHelper.findAmbEntorn(entorn);
 		}
-		return resposta;
+		return expedientTipusHelper.findAmbPermisos(
+				entorn,
+				new Permission[] {ExtendedPermission.ADMINISTRATION});
+	}
+
+	private static String like(String valor) {
+		return valor != null && !valor.trim().isEmpty() ? "%" + valor.trim() + "%" : null;
+	}
+
+	private static Date fiDelDia(Date data) {
+		if (data == null) {
+			return null;
+		}
+		java.util.Calendar calendar = java.util.Calendar.getInstance();
+		calendar.setTime(data);
+		calendar.add(java.util.Calendar.DAY_OF_MONTH, 1);
+		return calendar.getTime();
+	}
+
+	private static PaginacioParamsDto paginacioTota(Page<?> pagina) {
+		PaginacioParamsDto params = new PaginacioParamsDto();
+		params.setPaginaNum(0);
+		params.setPaginaTamany(Math.max(1, pagina.getContent().size()));
+		return params;
 	}
 
 	private static final Logger logger = LoggerFactory.getLogger(ExpedientRegistreServiceImpl.class);

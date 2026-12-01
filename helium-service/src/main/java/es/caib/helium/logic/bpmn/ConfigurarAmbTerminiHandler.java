@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.bpmn.exception.BpmnException;
@@ -14,6 +15,7 @@ import lombok.Setter;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
+@HeliumRetroces(HeliumRetroces.Tipus.SENSE_EFECTES_EXTERNS)
 public class ConfigurarAmbTerminiHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.ConfigurarAmbTerminiHandler {
 	private String terminiCodi;
 

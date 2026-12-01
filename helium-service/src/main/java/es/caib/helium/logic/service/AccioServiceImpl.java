@@ -78,6 +78,7 @@ public class AccioServiceImpl implements AccioService {
 		entity.setDefprocBpmKey(accio.getDefprocBpmKey());
 		entity.setBpmAction(accio.getBpmAction());
 		entity.setScript(accio.getScript());
+		entity.setScriptRetroces(accio.getScriptRetroces());
 		entity.setPublica(accio.isPublica());
 		entity.setOculta(accio.isOculta());
 		entity.setRols(accio.getRols());
@@ -112,6 +113,7 @@ public class AccioServiceImpl implements AccioService {
 		entity.setDefprocBpmKey(accio.getDefprocBpmKey());
 		entity.setBpmAction(accio.getBpmAction());
 		entity.setScript(accio.getScript());
+		entity.setScriptRetroces(accio.getScriptRetroces());
 		entity.setPublica(accio.isPublica());
 		entity.setOculta(accio.isOculta());
 		entity.setRols(accio.getRols());

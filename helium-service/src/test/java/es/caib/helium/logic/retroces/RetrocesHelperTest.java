@@ -312,4 +312,20 @@ public class RetrocesHelperTest {
 		return captor.getValue();
 	}
 
+	@Test
+	void elModeDeRetrocesDelsHandlersEsDeclaraALaClasse() {
+		assertEquals(RetrocesCompensacio.Mode.COMPENSABLE, RetrocesHelper.modeHandler(es.caib.helium.logic.bpmn.PortasignaturesHandler.class));
+		assertEquals(RetrocesCompensacio.Mode.NO_RETROCEDIBLE, RetrocesHelper.modeHandler(es.caib.helium.logic.bpmn.NotificacioAltaHandler.class));
+		assertEquals(null, RetrocesHelper.modeHandler(es.caib.helium.logic.bpmn.ExpedientTitolModificarHandler.class));
+		// Pinbal: l'anotació és a la classe abstracta i s'hereta
+		assertEquals(null, RetrocesHelper.modeHandler(es.caib.helium.logic.bpmn.PinbalConsultaGenericaHandler.class));
+		assertEquals(RetrocesCompensacio.Mode.DESCONEGUT, RetrocesHelper.modeHandler(HandlerSenseDeclaracio.class));
+	}
+
+	public static class HandlerSenseDeclaracio implements es.caib.helium.bpmn.handler.HeliumBpmnHandler {
+		@Override
+		public void execute(es.caib.helium.bpmn.api.HeliumApi heliumApi) {
+		}
+	}
+
 }

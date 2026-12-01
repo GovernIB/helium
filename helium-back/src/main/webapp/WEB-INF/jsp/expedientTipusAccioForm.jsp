@@ -75,6 +75,7 @@
 			</fieldset>
 			<div id="rowScript">
 				<hel:inputTextarea name="script" required="true" textKey="expedient.tipus.accio.form.accio.script" />
+				<hel:inputTextarea name="scriptRetroces" textKey="expedient.tipus.accio.form.accio.scriptRetroces" placeholderKey="expedient.tipus.accio.form.accio.scriptRetroces.comentari"/>
 			</div>
 		</div>
 

@@ -21,6 +21,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.caib.helium.bpmn.handler.HandlerParametres;
+import es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible;
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import es.caib.helium.bpmn.handler.HeliumBpmnHandler;
 
 /**
@@ -31,13 +33,9 @@ import es.caib.helium.bpmn.handler.HeliumBpmnHandler;
  */
 public class CatalegHandlersPredefinitsTest {
 
-	/**
-	 * Handlers del catàleg encara pendents: ConfigurarAmbTerminiHandler (terminis) i el de buidar els logs
-	 * (va amb les funcionalitats de retrocés).
-	 */
+	/** Handlers del catàleg encara pendents: ConfigurarAmbTerminiHandler (terminis). */
 	private static final Set<String> PENDENTS = Set.of(
-		"ConfigurarAmbTerminiHandler",
-		"ExpedientBuidaLogHandler");
+		"ConfigurarAmbTerminiHandler");
 
 	@Test
 	void totsElsHandlersDelCatalegEstanImplementatsISincronitzats() throws Exception {
@@ -79,6 +77,16 @@ public class CatalegHandlersPredefinitsTest {
 				.collect(Collectors.toCollection(TreeSet::new));
 			if (!setters.equals(new TreeSet<>(parametres))) {
 				errors.add(classe + ": la interfície té " + setters + " i el catàleg " + new TreeSet<>(parametres));
+			}
+			// El comportament en retrocedir ha de coincidir amb la implementació
+			String retroces = handler.has("retroces") ? handler.get("retroces").asText() : null;
+			String esperat = HeliumBpmnHandlerRetrocedible.class.isAssignableFrom(implementacio)
+				? "RETROCEDIBLE"
+				: implementacio.getAnnotation(HeliumRetroces.class) != null
+					? implementacio.getAnnotation(HeliumRetroces.class).value().name()
+					: null;
+			if (!java.util.Objects.equals(esperat, retroces)) {
+				errors.add(classe + ": retrocés " + retroces + " al catàleg i " + esperat + " a la implementació");
 			}
 			// Tots els paràmetres del catàleg s'han de poder injectar
 			for (String parametre : parametres) {

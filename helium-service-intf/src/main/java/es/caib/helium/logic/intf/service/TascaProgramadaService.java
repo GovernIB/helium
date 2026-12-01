@@ -1,5 +1,6 @@
 package es.caib.helium.logic.intf.service;
 
+import es.caib.helium.commons.dto.RetrocesEstatDto;
 import es.caib.helium.commons.exception.ExecucioMassivaException;
 import es.caib.helium.commons.exception.NoTrobatException;
 
@@ -47,4 +48,7 @@ public interface TascaProgramadaService {
 	 * Purga manual de la informació de retrocés d'un tipus d'expedient (segons les regles) o de tot un expedient.
 	 */
 	public void purgarRetroces(Long expedientTipusId, Long expedientId);
+
+	/** Darrera purga, volum de la informació de retrocés i configuració per tipus d'expedient. */
+	public RetrocesEstatDto retrocesEstat();
 }

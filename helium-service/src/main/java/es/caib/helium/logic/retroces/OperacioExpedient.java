@@ -52,6 +52,8 @@ public class OperacioExpedient {
 	private final Map<String, String> valorsAuditoria = new LinkedHashMap<>();
 	private boolean bloquejant;
 	private String error;
+	/** Efectes externs dels handlers i scripts executats dins l'operació. */
+	private final List<RetrocesCompensacio> compensacions = new ArrayList<>();
 	/** Informació pròpia d'una operació de retrocés o de refer. */
 	private RetrocesDades extra;
 
@@ -117,7 +119,7 @@ public class OperacioExpedient {
 	}
 
 	boolean teCanvis() {
-		return !deltes.isEmpty() || !codisDades.isEmpty() || !codisDocuments.isEmpty();
+		return !deltes.isEmpty() || !codisDades.isEmpty() || !codisDocuments.isEmpty() || !compensacions.isEmpty();
 	}
 
 	List<ExpedientLog> getTotsElsLogs() {

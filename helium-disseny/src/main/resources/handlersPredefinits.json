@@ -10,7 +10,8 @@
             "param" : "comentari",
             "paramDesc" : "Comentari de l'expedient"
         }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientEstatModificarHandler",
@@ -24,7 +25,8 @@
                 "param" : "estatCodi",
                 "paramDesc" : "Codi de l'estat"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientNumeroModificarHandler",
@@ -38,7 +40,8 @@
                 "param" : "numero",
                 "paramDesc" : "Número d'expedient"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientResponsableModificarHandler",
@@ -52,7 +55,8 @@
                 "param" : "responsableCodi",
                 "paramDesc" : "Codi de l'usuari responsable"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientTitolModificarHandler",
@@ -66,7 +70,8 @@
                 "param" : "titol",
                 "paramDesc" : "Títol de l'expedient"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientGeorefModificarHandler",
@@ -94,7 +99,8 @@
                 "param" : "referencia",
                 "paramDesc" : "Referència cadastral"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -109,7 +115,8 @@
                 "param" : "grup",
                 "paramDesc" : "Codi del nou grup"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientAturarHandler",
@@ -123,21 +130,24 @@
                 "param" : "motiu",
                 "paramDesc" : "Motiu pel qual s'ha aturat l'expedient"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientReprendreHandler",
         "nom" : "Reprendre un expedient aturat",
         "descripcio" : "Handler que possibilita reprendre la tramitació d'un expedient aturat.",
         "parametres" : [],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientFinalitzarHandler",
         "nom" : "Finalitzar un expedient",
         "descripcio" : "Handler que permet finalitzar l'expedient des de qualsevol node.",
         "parametres" : [],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientDesfinalitzarHandler",
@@ -151,7 +161,8 @@
                 "param" : "reprendre",
                 "paramDesc" : "Indica si es reprèn o no l'expedient"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ProcesTitolModificarHandler",
@@ -165,14 +176,16 @@
                 "param" : "titol",
                 "paramDesc" : "Títol de l'expedient"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientBuidaLogHandler",
         "nom" : "Buidar els logs",
-        "descripcio" : "Aquest handler ens permet buidar els logs de l'expedient.",
+        "descripcio" : "Elimina la informació de retrocés de l'expedient: les operacions fetes fins ara ja no es podran retrocedir. L'auditoria es conserva.",
         "parametres" : [],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientConsultarHandler",
@@ -204,7 +217,8 @@
                 "param" : "varDataInici",
                 "paramDesc" : "Codi de la variable on guardar la data d'inici de l'expedient"
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.DocumentEsborrarHandler",
@@ -218,7 +232,8 @@
                 "param" : "documentCodi",
                 "paramDesc" : "Codi del document a esborrar"
             }],
-        "agrupacio" : "DOCUMENTS"
+        "agrupacio" : "DOCUMENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.DocumentEscriureProcesPareHandler",
@@ -232,7 +247,8 @@
                 "param" : "documentCodi",
                 "paramDesc" : "Codi del document a copiar"
             }],
-        "agrupacio" : "DOCUMENTS"
+        "agrupacio" : "DOCUMENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.DocumentLlegirProcesPareHandler",
@@ -246,7 +262,8 @@
                 "param" : "documentCodi",
                 "paramDesc" : "Codi del document a copiar"
             }],
-        "agrupacio" : "DOCUMENTS"
+        "agrupacio" : "DOCUMENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.DocumentExpedientCopiarDestiHandler",
@@ -278,7 +295,8 @@
                 "param" : "documentCodi",
                 "paramDesc" : "Codi del document a copiar"
             }],
-        "agrupacio" : "DOCUMENTS"
+        "agrupacio" : "DOCUMENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.DocumentExpedientCopiarOrigenHandler",
@@ -309,7 +327,8 @@
                 "obligatori" : true,
                 "param" : "documentCodi",
                 "paramDesc" : "Codi del document a copiar"
-            }],  "agrupacio" : "DOCUMENTS"
+            }],  "agrupacio" : "DOCUMENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.DocumentGenerarHandler",
@@ -329,7 +348,8 @@
                 "param" : "data",
                 "paramDesc" : "Data amb què es crearà el document"
             }],
-        "agrupacio" : "DOCUMENTS"
+        "agrupacio" : "DOCUMENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -422,7 +442,8 @@
                 "param" : "portafirmesFluxId",
                 "paramDesc" : "Identificador d'una plantilla de flux de firma del Portafirmes, en lloc dels responsables de cada passa"
             }],
-        "agrupacio" : "DOCUMENTS"
+        "agrupacio" : "DOCUMENTS",
+        "retroces" : "RETROCEDIBLE"
     },
 
     {
@@ -461,7 +482,8 @@
                 "param" : "esborrarDocument",
                 "paramDesc" : "Indica si esborrar el document de l'expedient després d'adjuntar-lo"
             }],
-        "agrupacio" : "DOCUMENTS"
+        "agrupacio" : "DOCUMENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
 
@@ -489,7 +511,8 @@
                 "param" : "varUrl",
                 "paramDesc" : "Codi de la variable on guardar la URL de verificació de firmes del document."
             }],
-        "agrupacio" : "EXPEDIENTS"
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
 
@@ -510,7 +533,8 @@
             "param" : "text",
             "paramDesc" : "Text de l'alerta"
         } ],
-        "agrupacio" : "ALERTES"
+        "agrupacio" : "ALERTES",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -549,7 +573,8 @@
                 "param" : "esDataFi",
                 "paramDesc" : "Indica si la data és la data final del termini. En aquest cas, es calcula la data inici a partir de la data final. S'ha de posar el valor 'true'"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.TerminiPausarHandler",
@@ -569,7 +594,8 @@
                 "param" : "data",
                 "paramDesc" : "Data de referència (dd/MM/yyyy). Si no s'informa, la data actual"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.TerminiContinuarHandler",
@@ -589,7 +615,8 @@
                 "param" : "data",
                 "paramDesc" : "Data de referència (dd/MM/yyyy). Si no s'informa, la data actual"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.TerminiCancelarHandler",
@@ -609,7 +636,8 @@
                 "param" : "data",
                 "paramDesc" : "Data de referència (dd/MM/yyyy). Si no s'informa, la data actual"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.TerminiCalcularDataIniciHandler",
@@ -647,7 +675,8 @@
                 "param" : "varDataInici",
                 "paramDesc" : "Codi de la variable on guardar la data d'inici calculada"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.TerminiCalcularDataFiHandler",
@@ -685,7 +714,8 @@
                 "param" : "varDataFi",
                 "paramDesc" : "Codi de la variable on guardar la data de fi calculada"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -718,7 +748,8 @@
                 "param" : "dies",
                 "paramDesc" : "Número de dies de la durada del termini"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
         "classe" : "es.caib.helium.logic.bpmn.ConfigurarAmbTerminiHandler",
@@ -732,7 +763,8 @@
                 "param" : "terminiCodi",
                 "paramDesc" : "Codi del termini"
             }],
-        "agrupacio" : "TERMINIS"
+        "agrupacio" : "TERMINIS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -1074,7 +1106,8 @@
                 "paramDesc" : "Codi de la variable on guardar la data de registre un cop enregistrada la sortida del document."
             }
         ],
-        "agrupacio" : "REGISTRE"
+        "agrupacio" : "REGISTRE",
+        "retroces" : "NO_RETROCEDIBLE"
     },
 
     {
@@ -1215,7 +1248,8 @@
                 "param" : "canalNotif",
                 "paramDesc" : "Valor pel canal notificació"
             }],
-        "agrupacio" : "INTERESSATS"
+        "agrupacio" : "INTERESSATS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -1356,7 +1390,8 @@
                 "param" : "canalNotif",
                 "paramDesc" : "Valor pel canal notificació"
             }],
-        "agrupacio" : "INTERESSATS"
+        "agrupacio" : "INTERESSATS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -1371,7 +1406,8 @@
                 "param" : "codi",
                 "paramDesc" : "Codi de l'interessat a esborrar"
             }],
-        "agrupacio" : "INTERESSATS"
+        "agrupacio" : "INTERESSATS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -1711,7 +1747,8 @@
                 "paramDesc" : "Indica si la notificació té activada l'entrega DEH."
             }
         ],
-        "agrupacio" : "NOTIB"
+        "agrupacio" : "NOTIB",
+        "retroces" : "NO_RETROCEDIBLE"
     },
 
     {
@@ -1804,7 +1841,8 @@
                 "param" : "transicioKO",
                 "paramDesc" : "Codi opcional de la transició de sortida en el cas que la consulta a PINBAL finalitzi incorrectament"
             }],
-        "agrupacio" : "PINBAL"
+        "agrupacio" : "PINBAL",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -1891,7 +1929,8 @@
                 "param" : "transicioKO",
                 "paramDesc" : "Codi opcional de la transició de sortida en el cas que la consulta a PINBAL finalitzi incorrectament"
             }],
-        "agrupacio" : "PINBAL"
+        "agrupacio" : "PINBAL",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -1972,7 +2011,8 @@
                 "param" : "transicioKO",
                 "paramDesc" : "Codi opcional de la transició de sortida en el cas que la consulta a PINBAL finalitzi incorrectament"
             }],
-        "agrupacio" : "PINBAL"
+        "agrupacio" : "PINBAL",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     },
 
     {
@@ -2053,6 +2093,7 @@
                 "param" : "transicioKO",
                 "paramDesc" : "Codi opcional de la transició de sortida en el cas que la consulta a PINBAL finalitzi incorrectament"
             }],
-        "agrupacio" : "PINBAL"
+        "agrupacio" : "PINBAL",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
     }
 ]

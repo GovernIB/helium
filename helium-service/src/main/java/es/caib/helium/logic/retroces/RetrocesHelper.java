@@ -34,6 +34,8 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible;
+import es.caib.helium.bpmn.handler.HeliumRetroces;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.utils.OrigenOperacio;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
@@ -167,6 +169,97 @@ public class RetrocesHelper {
 		if (operacio != null) {
 			operacio.setExtra(dades);
 		}
+	}
+
+	/**
+	 * S'ha executat un handler (al motor o en una acció). Segons la classe, se'n desa la compensació
+	 * ({@code HeliumBpmnHandlerRetrocedible}), l'operació passa a ser bloquejant ({@code @HeliumRetroces(NO_RETROCEDIBLE)})
+	 * o queda com a efecte desconegut (sense declaració), per avisar-ne en retrocedir.
+	 */
+	public void handlerExecutat(
+			Expedient expedient,
+			Class<?> handlerClass,
+			String classe,
+			String nom,
+			String processInstanceId,
+			Long definicioProcesId,
+			Map<String, String> parametres,
+			Map<String, String> dadesRetroces) {
+		RetrocesCompensacio.Mode mode = modeHandler(handlerClass);
+		if (mode == null) {
+			return;
+		}
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio == null || !operacio.isRetrocesActiu()) {
+			return;
+		}
+		if (mode == RetrocesCompensacio.Mode.NO_RETROCEDIBLE) {
+			operacio.setBloquejant(true);
+		}
+		RetrocesCompensacio compensacio = new RetrocesCompensacio();
+		compensacio.setOrigen(RetrocesCompensacio.Origen.HANDLER);
+		compensacio.setMode(mode);
+		compensacio.setClau(java.util.UUID.randomUUID().toString());
+		compensacio.setData(new java.util.Date());
+		compensacio.setClasse(classe);
+		compensacio.setNom(nom);
+		compensacio.setProcessInstanceId(processInstanceId);
+		compensacio.setDefinicioProcesId(definicioProcesId);
+		if (mode == RetrocesCompensacio.Mode.COMPENSABLE) {
+			if (parametres != null) {
+				compensacio.getParametres().putAll(parametres);
+			}
+			if (dadesRetroces != null) {
+				compensacio.getDades().putAll(dadesRetroces);
+			}
+		}
+		operacio.getCompensacions().add(compensacio);
+	}
+
+	/**
+	 * S'ha executat l'script d'una acció: si l'acció té script de retrocés, se'n desa la compensació; si no, queda
+	 * com a efecte desconegut.
+	 */
+	public void scriptExecutat(
+			Expedient expedient,
+			Long accioId,
+			String accioCodi,
+			boolean ambScriptRetroces,
+			String processInstanceId,
+			Map<String, String> dadesRetroces) {
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio == null || !operacio.isRetrocesActiu()) {
+			return;
+		}
+		RetrocesCompensacio compensacio = new RetrocesCompensacio();
+		compensacio.setOrigen(RetrocesCompensacio.Origen.SCRIPT);
+		compensacio.setMode(ambScriptRetroces ? RetrocesCompensacio.Mode.COMPENSABLE : RetrocesCompensacio.Mode.DESCONEGUT);
+		compensacio.setClau(java.util.UUID.randomUUID().toString());
+		compensacio.setData(new java.util.Date());
+		compensacio.setNom(accioCodi);
+		compensacio.setAccioId(accioId);
+		compensacio.setProcessInstanceId(processInstanceId);
+		if (ambScriptRetroces && dadesRetroces != null) {
+			compensacio.getDades().putAll(dadesRetroces);
+		}
+		operacio.getCompensacions().add(compensacio);
+	}
+
+	/** Què cal fer amb els efectes d'un handler en retrocedir; null si no en té d'externs. */
+	static RetrocesCompensacio.Mode modeHandler(Class<?> handlerClass) {
+		if (handlerClass == null) {
+			return RetrocesCompensacio.Mode.DESCONEGUT;
+		}
+		if (HeliumBpmnHandlerRetrocedible.class.isAssignableFrom(handlerClass)) {
+			return RetrocesCompensacio.Mode.COMPENSABLE;
+		}
+		HeliumRetroces anotacio = handlerClass.getAnnotation(HeliumRetroces.class);
+		if (anotacio == null) {
+			return RetrocesCompensacio.Mode.DESCONEGUT;
+		}
+		return anotacio.value() == HeliumRetroces.Tipus.NO_RETROCEDIBLE
+				? RetrocesCompensacio.Mode.NO_RETROCEDIBLE
+				: null;
 	}
 
 	/** Marca l'operació com a bloquejant (té efectes que no es poden desfer). */
@@ -315,12 +408,14 @@ public class RetrocesHelper {
 		if (!operacio.isRetrocesActiu()) {
 			return;
 		}
-		if (operacio.getDeltes().isEmpty() && operacio.getMotor() == null && operacio.getExtra() == null) {
+		if (operacio.getDeltes().isEmpty() && operacio.getMotor() == null && operacio.getExtra() == null
+				&& operacio.getCompensacions().isEmpty() && !operacio.isBloquejant()) {
 			return;
 		}
 		RetrocesDades dades = operacio.getExtra() != null ? operacio.getExtra() : new RetrocesDades();
 		dades.setDeltes(new ArrayList<>(operacio.getDeltes().values()));
 		dades.setMotor(operacio.getMotor());
+		dades.getCompensacions().addAll(operacio.getCompensacions());
 		byte[] blob = comprimir(dades);
 		RetrocesOperacio retroces = new RetrocesOperacio();
 		retroces.setExpedientId(expedient.getId());

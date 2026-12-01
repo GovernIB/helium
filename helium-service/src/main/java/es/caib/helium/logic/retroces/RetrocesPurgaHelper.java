@@ -1,5 +1,7 @@
 package es.caib.helium.logic.retroces;
 
+import java.util.HashMap;
+import es.caib.helium.commons.dto.RetrocesEstatDto;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -19,6 +21,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.ExpedientLoggerHelper;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
@@ -71,6 +74,12 @@ public class RetrocesPurgaHelper {
 	private DocumentHelperV3 documentHelper;
 	@Resource
 	private PlatformTransactionManager transactionManager;
+	@Resource
+	@Lazy
+	private ExpedientLoggerHelper expedientLoggerHelper;
+	@Resource
+	@Lazy
+	private AuditoriaArxiuHelper auditoriaArxiuHelper;
 
 	/** Purga programada: aplica les regles a tots els tipus d'expedient. */
 	public void purgar() {
@@ -106,6 +115,9 @@ public class RetrocesPurgaHelper {
 						? java.util.Collections.singletonList(expedientTipusId)
 						: retrocesOperacioRepository.findExpedientTipusIds();
 				for (Long tipusId : tipusIds) {
+					if (System.currentTimeMillis() > limit) {
+						break;
+					}
 					Map<Long, Date> talls = calcularTalls(tipusId);
 					List<Long> expedients = new ArrayList<>(talls.keySet());
 					int lot = Math.max(1, config.getPurgaLot());
@@ -121,6 +133,10 @@ public class RetrocesPurgaHelper {
 						purgarLot(parcial, comptadors);
 					}
 				}
+				if (expedientTipusId == null && System.currentTimeMillis() <= limit) {
+					// Auditoria: arxivat dels expedients finalitzats, degradació i retenció final
+					auditoriaArxiuHelper.executar(limit);
+				}
 			}
 		} catch (Exception ex) {
 			error = ex.getMessage();
@@ -128,6 +144,71 @@ public class RetrocesPurgaHelper {
 		} finally {
 			alliberarBloqueig(comptadors, error);
 		}
+	}
+
+	/**
+	 * Elimina tota la informació de retrocés d'un expedient ("Eliminar informació de registre", també en
+	 * execució massiva i amb el handler predefinit), dins la transacció en curs. L'auditoria es conserva i la
+	 * purga hi queda com una operació de l'expedient.
+	 *
+	 * @return el nombre d'operacions purgades.
+	 */
+	public long buidarExpedient(Expedient expedient) {
+		long[] comptadors = new long[3];
+		purgarExpedient(expedient.getId(), new Date(Long.MAX_VALUE / 2), comptadors);
+		expedientLoggerHelper.afegirLogExpedient(
+				expedient.getId(),
+				ExpedientLogAccioTipus.RETROCES_PURGAR,
+				"operacions=" + comptadors[1] + ", documents=" + comptadors[2]);
+		return comptadors[1];
+	}
+
+	/** Estat per a la pantalla d'administració. */
+	public RetrocesEstatDto estat() {
+		RetrocesEstatDto estat = new RetrocesEstatDto();
+		estat.setPurgaCron(config.getPurgaCron());
+		retrocesPurgaRepository.findById(RetrocesPurga.CODI).ifPresent(purga -> {
+			estat.setPurgaNode(purga.getNode());
+			estat.setPurgaDataInici(purga.getDataInici());
+			estat.setPurgaDataFi(purga.getDataFi());
+			estat.setPurgaExpedients(purga.getExpedients());
+			estat.setPurgaOperacions(purga.getOperacions());
+			estat.setPurgaDocuments(purga.getDocuments());
+			estat.setPurgaError(purga.getError());
+		});
+		Map<Long, Object[]> volum = new HashMap<>();
+		for (Object[] fila : retrocesOperacioRepository.findEstadistiquesPerTipus()) {
+			volum.put((Long) fila[0], fila);
+		}
+		for (ExpedientTipus tipus : expedientTipusRepository.findAll()) {
+			Object[] fila = volum.get(tipus.getId());
+			if (!tipus.isAmbRetroaccio() && fila == null
+					&& config.getAuditoriaArxivarMode(tipus) == RetrocesConfig.ModeArxivat.NO) {
+				continue;
+			}
+			RetrocesEstatDto.Tipus dto = new RetrocesEstatDto.Tipus();
+			dto.setId(tipus.getId());
+			dto.setCodi(tipus.getCodi());
+			dto.setNom(tipus.getNom());
+			dto.setActiu(config.isActiu(tipus));
+			dto.setOperacions(fila != null ? ((Number) fila[1]).longValue() : 0);
+			dto.setBytes(fila != null && fila[2] != null ? ((Number) fila[2]).longValue() : 0);
+			dto.setPurgaDies(config.getPurgaDies(tipus));
+			dto.setPurgaDiesFinalitzat(config.getPurgaDiesFinalitzat(tipus));
+			dto.setPurgaMaxOperacions(config.getPurgaMaxOperacions(tipus));
+			dto.setArxivatMode(config.getAuditoriaArxivarMode(tipus).name());
+			dto.setArxivatDiesFinalitzat(config.getAuditoriaArxivarDiesFinalitzat(tipus));
+			dto.setDegradarAnys(config.getAuditoriaDegradarAnys(tipus));
+			dto.setPurgaAnys(config.getAuditoriaPurgaAnys(tipus));
+			estat.getTipus().add(dto);
+		}
+		estat.getTipus().sort(java.util.Comparator.comparing(RetrocesEstatDto.Tipus::getCodi, java.util.Comparator.nullsLast(String::compareTo)));
+		return estat;
+	}
+
+	/** Purga tota la informació de retrocés de l'expedient (en arxivar-ne l'auditoria), dins la transacció en curs. */
+	void purgarTot(Long expedientId) {
+		purgarExpedient(expedientId, new Date(Long.MAX_VALUE / 2), new long[3]);
 	}
 
 	/** Data fins a la qual es purga cada expedient del tipus (la més restrictiva de les regles). */

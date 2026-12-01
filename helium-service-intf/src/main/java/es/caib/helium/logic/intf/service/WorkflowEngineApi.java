@@ -14,7 +14,6 @@ import es.caib.helium.bpmn.engine.WDeployment;
 import es.caib.helium.bpmn.engine.WExpedientDto;
 import es.caib.helium.bpmn.engine.WProcessDefinition;
 import es.caib.helium.bpmn.engine.WProcessInstance;
-import es.caib.helium.bpmn.engine.WProcessLog;
 import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.bpmn.engine.WToken;
 import es.caib.helium.bpmn.engine.WUserTask;
@@ -701,6 +700,11 @@ public interface WorkflowEngineApi {
 	public void evaluateScript(
 			HeliumApi api,
 			String script);
+	/** Avalua un script amb {@code heliumApi} i les variables indicades (p. ex. {@code dadesRetroces}). */
+	public void evaluateScript(
+			HeliumApi api,
+			String script,
+			Map<String, Object> variables);
 	public Object evaluateExpression(
 			String taskInstanceInstanceId,
 			String processInstanceId,
@@ -763,10 +767,6 @@ public interface WorkflowEngineApi {
             Long processDefinitionId);
 
 	// Retroacció
-	public void retrocedirAccio(String processInstanceId,
-								String actionName,
-								List<String> params,
-								String processDefinitionPareId);
 //	public Map<Token, List<ProcessLog>> getProcessInstanceLogs(String processInstanceId);
 //	public long addProcessInstanceMessageLog(String processInstanceId, String message);
 //	public long addTaskInstanceMessageLog(String taskInstanceId, String message);
@@ -793,17 +793,12 @@ public interface WorkflowEngineApi {
 	 */
 	public WProcessDefinition parse(String nomArxiu, byte[] contingut) throws Exception;
 
-	public WProcessLog getProcessLogById(Long bpmLogId);
 
-	public long addProcessInstanceMessageLog(String processInstanceId, String string);
 
-	public Map<WToken, List<WProcessLog>> getProcessInstanceLogs(String id);
 
-	public Long addTaskInstanceMessageLog(String taskInstanceId, String messageLogPerTipus);
 
 	public List<WTaskInstance> findTaskInstancesForProcessInstance(String processInstanceId, boolean completed);
 
-	public void deleteProcessInstanceTreeLogs(String processInstanceId);
 
 	public void describeTaskInstance(String id, String titol, Object descriptionWithFields);
 
@@ -826,7 +821,6 @@ public interface WorkflowEngineApi {
 			boolean mostrarAssignadesUsuari, boolean mostrarAssignadesGrup, boolean b, boolean administrador,
 			PaginacioParamsDto paginacioParams);
 
-	public String getVariableIdFromVariableLog(String id);
 
 	public String getTaskInstanceIdByTokenId(String tokenId);
 

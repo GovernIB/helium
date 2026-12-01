@@ -34,7 +34,21 @@ public class RetrocesConfig {
 	/** Desar valor vell i nou (resumits) a l'auditoria, no només els codis afectats. */
 	public static final String AUDITORIA_VALORS = "es.caib.helium.auditoria.valors";
 
+	private static final String PREFIX_AUDITORIA = "es.caib.helium.auditoria.";
+	/** Arxivat de l'auditoria dels expedients finalitzats: NO (tot a la base de dades) o DOCUMENT. */
+	public static final String AUDITORIA_ARXIVAR_MODE = PREFIX_AUDITORIA + "arxivar.mode";
+	/** Dies des de la finalització de l'expedient abans d'arxivar-ne l'auditoria. */
+	public static final String AUDITORIA_ARXIVAR_DIES_FINALITZAT = PREFIX_AUDITORIA + "arxivar.dies.finalitzat";
+	/** Desar l'índex resum (expedient i usuari) en arxivar, per a les cerques transversals. */
+	public static final String AUDITORIA_ARXIVAR_RESUM = PREFIX_AUDITORIA + "arxivar.resum";
+	/** Anys després dels quals s'esborra el resum de canvis de l'auditoria (0 = mai). */
+	public static final String AUDITORIA_DEGRADAR_ANYS = PREFIX_AUDITORIA + "degradar.anys";
+	/** Anys després dels quals s'esborra definitivament l'auditoria (0 = mai). */
+	public static final String AUDITORIA_PURGA_ANYS = PREFIX_AUDITORIA + "purga.anys";
+
 	public static final String PURGA_CRON_DEFECTE = "0 0 2 * * *";
+
+	public enum ModeArxivat { NO, DOCUMENT }
 
 	/** Retrocés actiu per al tipus d'expedient (global i marca del tipus). */
 	public boolean isActiu(ExpedientTipus tipus) {
@@ -73,6 +87,31 @@ public class RetrocesConfig {
 
 	public boolean isAuditoriaValors(ExpedientTipus tipus) {
 		return getBoolean(AUDITORIA_VALORS, tipus, false);
+	}
+
+	public ModeArxivat getAuditoriaArxivarMode(ExpedientTipus tipus) {
+		String valor = getProperty(AUDITORIA_ARXIVAR_MODE, tipus);
+		try {
+			return valor != null ? ModeArxivat.valueOf(valor.trim().toUpperCase()) : ModeArxivat.NO;
+		} catch (IllegalArgumentException ex) {
+			return ModeArxivat.NO;
+		}
+	}
+
+	public int getAuditoriaArxivarDiesFinalitzat(ExpedientTipus tipus) {
+		return getInt(AUDITORIA_ARXIVAR_DIES_FINALITZAT, tipus, 30);
+	}
+
+	public boolean isAuditoriaArxivarResum(ExpedientTipus tipus) {
+		return getBoolean(AUDITORIA_ARXIVAR_RESUM, tipus, true);
+	}
+
+	public int getAuditoriaDegradarAnys(ExpedientTipus tipus) {
+		return getInt(AUDITORIA_DEGRADAR_ANYS, tipus, 0);
+	}
+
+	public int getAuditoriaPurgaAnys(ExpedientTipus tipus) {
+		return getInt(AUDITORIA_PURGA_ANYS, tipus, 0);
 	}
 
 	public int getPurgaLot() {

@@ -27,6 +27,8 @@ public class RetrocesDades {
 	private List<RetrocesDelta> deltes = new ArrayList<>();
 	/** Foto del motor d'abans de l'operació (només les que poden moure el procés). */
 	private EstatMotorDto motor;
+	/** Efectes externs (handlers i scripts d'accions) i les seves compensacions. */
+	private List<RetrocesCompensacio> compensacions = new ArrayList<>();
 
 	// Operacions de retrocés i de refer
 	/** Operacions que ha retrocedit (o refet) aquesta, amb l'estat que tenien. */
