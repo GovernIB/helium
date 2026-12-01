@@ -27,6 +27,7 @@
 	<script type="text/javascript">
 	// <![CDATA[
 	$(document).ready(function() {
+		$('select.retroces-parametre-select').select2({width: '100%', minimumResultsForSearch: -1});
 		$('#parametres-pestanyes a[data-toggle="tab"]').on('shown.bs.tab', function() {
 			$('#pestanya').val($(this).data('pestanya'));
 		});

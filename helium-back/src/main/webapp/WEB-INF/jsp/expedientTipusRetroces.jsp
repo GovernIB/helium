@@ -15,6 +15,7 @@
 <script type="text/javascript">
 // <![CDATA[
 $(document).ready(function() {
+	$('select.retroces-parametre-select', '#retrocesParametresCommand').select2({width: '100%', minimumResultsForSearch: -1});
 	$('#retrocesParametresCommand').submit(function(e) {
 		$('#accioGuardarProcessantRetroces').show();
 		webutilRefreshMissatges();
@@ -29,7 +30,8 @@ $(document).ready(function() {
 					var $form = $('#retrocesParametresCommand');
 					$form.webutilMostrarErrorsCamps(ajaxResponse.errorsCamps);
 					$.each(ajaxResponse.errorsCamps, function(i, error) {
-						$(':input[name="' + error.camp + '"]', $form).after($('<p class="help-block retroces-error"/>').text(error.missatge));
+						var $camp = $(':input[name="' + error.camp + '"]', $form);
+						($camp.prev('.select2-container').length ? $camp.prev('.select2-container') : $camp).after($('<p class="help-block retroces-error"/>').text(error.missatge));
 					});
 				}
 			},

@@ -38,7 +38,7 @@
 		<div class="col-xs-7">
 			<c:choose>
 				<c:when test="${p.tipus == 'BOOLEA' or p.tipus == 'OPCIONS'}">
-					<select id="valors_${p.nom}" name="valors[${p.nom}]" class="form-control">
+					<select id="valors_${p.nom}" name="valors[${p.nom}]" class="form-control retroces-parametre-select">
 						<option value="">${fn:escapeXml(heretatPrefix)}: ${fn:escapeXml(heretatText)}</option>
 						<c:choose>
 							<c:when test="${p.tipus == 'BOOLEA'}">
