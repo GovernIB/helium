@@ -36,7 +36,7 @@
 
 <c:choose>
 	<c:when test="${not empty definicioProces}">
-		<div class="row">
+		<div class="row info-amb-eines">
 		<div class="${potDissenyarDefinicioProcesAdmin ? 'col-md-9' : 'col-md-12'}">
 		<form class="well">
 			<div id="definicioProces-info" class="row">

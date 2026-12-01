@@ -24,6 +24,8 @@ public class UsuariPreferenciesDto {
 	private boolean correusBustia;
 	private boolean correusBustiaAgrupatsDia;
 	private String emailAlternatiu;
+	/** Disseny (tipus d'expedient i definició de procés) amb pestanyes en lloc del menú lateral. */
+	private boolean dissenyPestanyes;
 	private String currentEntornCodi;
 	private Date currentEntornData;
 
@@ -95,6 +97,12 @@ public class UsuariPreferenciesDto {
 	}
 	public String getEmailAlternatiu() {
 		return emailAlternatiu;
+	}
+	public boolean isDissenyPestanyes() {
+		return dissenyPestanyes;
+	}
+	public void setDissenyPestanyes(boolean dissenyPestanyes) {
+		this.dissenyPestanyes = dissenyPestanyes;
 	}
 	public void setEmailAlternatiu(String emailAlternatiu) {
 		this.emailAlternatiu = emailAlternatiu;

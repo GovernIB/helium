@@ -43,6 +43,7 @@ public class PersonaUsuariCommand {
 	
 	@Email(message="El contingut d''aquest camp ha de ser una adreça de correu vàlida")
 	private String emailAlternatiu;
+	private boolean dissenyPestanyes;
 	
 	private boolean hombre;
 
@@ -156,6 +157,12 @@ public class PersonaUsuariCommand {
 	}
 	public String getEmailAlternatiu() {
 		return emailAlternatiu;
+	}
+	public boolean isDissenyPestanyes() {
+		return dissenyPestanyes;
+	}
+	public void setDissenyPestanyes(boolean dissenyPestanyes) {
+		this.dissenyPestanyes = dissenyPestanyes;
 	}
 	public void setEmailAlternatiu(String emailAlternatiu) {
 		this.emailAlternatiu = emailAlternatiu;

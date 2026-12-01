@@ -198,6 +198,12 @@
 							</p>
 						</div>
 						<div class="control-group">
+							<hel:inputSelect name="dissenyPestanyes" textKey="perfil.usuari.disseny" placeholderKey="perfil.usuari.disseny" optionItems="${vistesDisseny}" optionValueAttribute="codi" optionTextAttribute="valor" inline="false"/>
+							<p class="help-block">
+								<span class="label label-info"><spring:message code="perfil.usuari.nota"/></span> <spring:message code="perfil.usuari.nota.disseny"/>
+							</p>
+						</div>
+						<div class="control-group">
 							<hel:inputSelect name="numElementosPagina" textKey="perfil.usuari.elements.page" placeholderKey="perfil.usuari.elements.page" optionItems="${numElementsPagina}" optionValueAttribute="codi" optionTextAttribute="valor" inline="false"/>
 							<p class="help-block">
 								<span class="label label-info"><spring:message code="perfil.usuari.nota"/></span> <spring:message code="perfil.usuari.nota.numelements"/>

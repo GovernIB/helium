@@ -7,6 +7,8 @@
 <%@ taglib uri="http://www.springframework.org/security/tags" prefix="security"%>
 <%@ taglib tagdir="/WEB-INF/tags/helium" prefix="hel"%>
 <c:set var="idioma">ca</c:set>
+<%-- Navegació amb menú lateral (per defecte) o amb pestanyes, segons el perfil de l'usuari --%>
+<c:set var="menuLateral" value="${not preferenciesUsuari.dissenyPestanyes}"/>
 
 <c:set var="potDissenyarExpedientTipusAdmin" value="${potAdministrarEntorn
 														or potDissenyarEntorn
@@ -82,10 +84,17 @@
 
 </head>
 <body>
-	<div id="expedientTipus-pipelles" class="amb-menu-lateral">
-		<nav id="expedientTipus-menu" class="menu-lateral">
-			<button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button>
-			<ul class="nav nav-pills nav-stacked" role="tablist">
+	<div id="expedientTipus-pipelles" class="${menuLateral ? 'amb-menu-lateral' : 'amb-pestanyes'}">
+		<nav id="expedientTipus-menu" class="${menuLateral ? 'menu-lateral' : 'menu-pestanyes'}">
+			<c:choose>
+				<c:when test="${menuLateral}"><button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button></c:when>
+				<c:otherwise>
+					<div class="scroller scroller-left"><i class="glyphicon glyphicon-chevron-left"></i></div>
+					<div class="scroller scroller-right"><i class="glyphicon glyphicon-chevron-right"></i></div>
+					<div class="wrapper">
+				</c:otherwise>
+			</c:choose>
+			<ul class="nav ${menuLateral ? 'nav-pills nav-stacked' : 'nav-tabs pipelles'}" role="tablist">
 				<li id="pipella-informacio"><a href="#contingut-informacio" role="tab" data-toggle="tab"><span class="fa fa-fw fa-info-circle menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.informacio"/></span></a></li>
 				<c:if test="${potDissenyarExpedientTipusDelegat}">
 				<li class="menu-grup"><spring:message code="expedient.tipus.menu.grup.disseny"/></li>
@@ -126,6 +135,7 @@
 				<li id="pipella-retroces"><a href="#contingut-retroces" role="tab" data-toggle="tab"><span class="fa fa-fw fa-history menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.retroces"/></span></a></li>
 				</c:if>
 			</ul>
+			<c:if test="${not menuLateral}"></div></c:if>
 		</nav>
 		<div class="menu-lateral-contingut">
 			<div class="tab-content">

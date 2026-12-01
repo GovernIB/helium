@@ -327,6 +327,7 @@ public class AdminServiceImpl implements AdminService {
 		usuari.setCorreusBustia(preferencies.isCorreusBustia());
 		usuari.setCorreusBustiaAgrupatsDia(preferencies.isCorreusBustiaAgrupatsDia());
 		usuari.setEmailAlternatiu(preferencies.getEmailAlternatiu());
+		usuari.setDissenyPestanyes(preferencies.isDissenyPestanyes());
 		usuariPreferenciesRepository.save(usuari);
 	}
 

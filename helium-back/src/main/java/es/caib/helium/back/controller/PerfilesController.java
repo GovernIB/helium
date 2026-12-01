@@ -147,6 +147,14 @@ public class PerfilesController extends BaseController {
 		return resposta;
 	}
 
+	@ModelAttribute("vistesDisseny")
+	public List<ParellaCodiValorDto> vistesDisseny(HttpServletRequest request) {
+		List<ParellaCodiValorDto> resposta = new ArrayList<ParellaCodiValorDto>();
+		resposta.add(new ParellaCodiValorDto("false", getMessage(request, "perfil.usuari.disseny.menu")));
+		resposta.add(new ParellaCodiValorDto("true", getMessage(request, "perfil.usuari.disseny.pestanyes")));
+		return resposta;
+	}
+
 	@ModelAttribute("sexes")
 	public List<ParellaCodiValorDto> sexes(HttpServletRequest request) {
 		List<ParellaCodiValorDto> resposta = new ArrayList<ParellaCodiValorDto>();
@@ -224,6 +232,7 @@ public class PerfilesController extends BaseController {
 		filtreCommand.setCorreusBustia(preferencies.isCorreusBustia());
 		filtreCommand.setCorreusBustiaAgrupatsDia(preferencies.isCorreusBustiaAgrupatsDia());
 		filtreCommand.setEmailAlternatiu(preferencies.getEmailAlternatiu());
+		filtreCommand.setDissenyPestanyes(preferencies.isDissenyPestanyes());
 		PersonaDto usuari = getPersonaActual(request);
 		filtreCommand.setNomSencer(usuari.getNomSencer());
 		filtreCommand.setNom(usuari.getNom());
@@ -271,6 +280,7 @@ public class PerfilesController extends BaseController {
 	        	preferencies.setCorreusBustia(personaUsuariCommand.isCorreusBustia());
 	        	preferencies.setCorreusBustiaAgrupatsDia(personaUsuariCommand.isCorreusBustiaAgrupatsDia());
 	        	preferencies.setEmailAlternatiu(personaUsuariCommand.getEmailAlternatiu());
+	        	preferencies.setDissenyPestanyes(personaUsuariCommand.isDissenyPestanyes());
 	        	adminService.updatePerfil(preferencies);
 	        	SessionHelper.getSessionManager(request).setPreferenciesUsuari(preferencies);
         	} else if ("Modificar".equals(accio) && !result.hasErrors()) {
@@ -297,6 +307,7 @@ public class PerfilesController extends BaseController {
                 personaUsuariCommand.setNumElementosPagina(pars.getNumElementosPagina());
                 personaUsuariCommand.setCorreusBustia(pars.isCorreusBustia());
                 personaUsuariCommand.setCorreusBustiaAgrupatsDia(pars.isCorreusBustiaAgrupatsDia());
+                personaUsuariCommand.setDissenyPestanyes(pars.isDissenyPestanyes());
         		return "persona/perfil";
         	}
     		SessionHelper.getSessionManager(request).setFiltreConsultaGeneral(null);

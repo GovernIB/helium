@@ -34,6 +34,8 @@ public class UsuariPreferencies implements Serializable, GenericEntity<String> {
 	private Boolean correusBustia;
 	private Boolean correusBustiaAgrupatsDia;
 	private String emailAlternatiu;
+	/** Disseny (tipus d'expedient i definició de procés) amb pestanyes en lloc del menú lateral. */
+	private Boolean dissenyPestanyes;
 	private String currentEntornCodi;
 	private Date currentEntornData;
 	
@@ -135,6 +137,14 @@ public class UsuariPreferencies implements Serializable, GenericEntity<String> {
 	}
 	public void setEmailAlternatiu(String emailAlternatiu) {
 		this.emailAlternatiu = emailAlternatiu;
+	}
+
+	@Column(name="disseny_pestanyes", nullable=true)
+	public Boolean isDissenyPestanyes() {
+		return dissenyPestanyes;
+	}
+	public void setDissenyPestanyes(Boolean dissenyPestanyes) {
+		this.dissenyPestanyes = dissenyPestanyes;
 	}
 
 	@Column(name="ENTORN_ACTUAL", length=64, nullable=true)

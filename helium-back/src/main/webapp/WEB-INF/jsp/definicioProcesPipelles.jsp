@@ -7,6 +7,8 @@
 <%@ taglib uri="http://www.springframework.org/security/tags" prefix="security"%>
 <%@ taglib tagdir="/WEB-INF/tags/helium" prefix="hel"%>
 <c:set var="idioma">ca</c:set>
+<%-- Navegació amb menú lateral (per defecte) o amb pestanyes, segons el perfil de l'usuari --%>
+<c:set var="menuLateral" value="${not preferenciesUsuari.dissenyPestanyes}"/>
 <c:set var="potDissenyarDefinicioProcesAdmin" value="${potAdministrarEntorn
 														or potDissenyarEntorn
 														or definicioProces.expedientTipus.permisAdministration
@@ -101,10 +103,26 @@
 <c:choose>
 	<c:when test="${not empty definicioProces and potDissenyarDefinicioProcesDeleg}">
 
-	<div id="definicioProces-pipelles" class="amb-menu-lateral">
-		<nav id="definicioProces-menu" class="menu-lateral">
-			<button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button>
-			<ul class="nav nav-pills nav-stacked" role="tablist">
+	<c:if test="${not menuLateral}">
+		<form id="definicioProces-versio" class="well form-horizontal">
+			<hel:inputSelect required="false" emptyOption="false" name="versions" textKey="definicio.proces.pipelles.definicio.proces.actual" optionItems="${versions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
+		</form>
+	</c:if>
+	<div id="definicioProces-pipelles" class="${menuLateral ? 'amb-menu-lateral' : 'amb-pestanyes'}">
+		<nav id="definicioProces-menu" class="${menuLateral ? 'menu-lateral' : 'menu-pestanyes'}">
+			<c:choose>
+				<c:when test="${menuLateral}"><button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button></c:when>
+				<c:otherwise>
+					<div class="scroller scroller-left"><i class="glyphicon glyphicon-chevron-left"></i></div>
+					<%-- Amb pestanyes, l'enllaç per tornar al tipus d'expedient va fora de la llista, alineat a la dreta --%>
+					<c:if test="${param.origen == 'expedientTipus' and not empty definicioProces.expedientTipus}">
+						<a class="menu-tornar-pestanyes" href="<c:url value="/expedientTipus/${definicioProces.expedientTipus.id}?pipellaActiva=definicions-proces"/>"><span class="fa fa-arrow-left"></span>&nbsp;<spring:message code="definicio.proces.menu.tornar.tipus"/></a>
+					</c:if>
+					<div class="scroller scroller-right"><i class="glyphicon glyphicon-chevron-right"></i></div>
+					<div class="wrapper">
+				</c:otherwise>
+			</c:choose>
+			<ul class="nav ${menuLateral ? 'nav-pills nav-stacked' : 'nav-tabs pipelles'}" role="tablist">
 				<li id="pipella-detall"><a href="#contingut-detall" role="tab" data-toggle="tab"><span class="fa fa-fw fa-info-circle menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.detalls"/></span></a></li>
 				<c:if test="${potDissenyarDefinicioProcesAdmin}">
 				<li id="pipella-tasques"><a href="#contingut-tasques" role="tab" data-toggle="tab"><span class="fa fa-fw fa-clipboard menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.tasques"/></span></a></li>
@@ -118,16 +136,19 @@
 				<li id="pipella-recursos"><a href="#contingut-recursos" role="tab" data-toggle="tab"><span class="fa fa-fw fa-paperclip menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.pipelles.pipella.recursos"/></span></a></li>
 				</c:if>
 				<%-- Accés des de la pipella de definicions de procés del tipus d'expedient: opció per tornar-hi --%>
-				<c:if test="${param.origen == 'expedientTipus' and not empty definicioProces.expedientTipus}">
+				<c:if test="${menuLateral and param.origen == 'expedientTipus' and not empty definicioProces.expedientTipus}">
 					<li class="menu-separador"></li>
-					<li><a href="<c:url value="/expedientTipus/${definicioProces.expedientTipus.id}?pipellaActiva=definicions-proces"/>"><span class="fa fa-fw fa-arrow-left menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.menu.tornar.tipus"/></span></a></li>
+					<li class="menu-tornar"><a href="<c:url value="/expedientTipus/${definicioProces.expedientTipus.id}?pipellaActiva=definicions-proces"/>"><span class="fa fa-fw fa-arrow-left menu-icona"></span><span class="menu-text"><spring:message code="definicio.proces.menu.tornar.tipus"/></span></a></li>
 				</c:if>
 			</ul>
+			<c:if test="${not menuLateral}"></div></c:if>
 		</nav>
 		<div class="menu-lateral-contingut">
-			<form id="definicioProces-versio" class="well form-horizontal">
-				<hel:inputSelect required="false" emptyOption="false" name="versions" textKey="definicio.proces.pipelles.definicio.proces.actual" optionItems="${versions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
-			</form>
+			<c:if test="${menuLateral}">
+				<form id="definicioProces-versio" class="well form-horizontal">
+					<hel:inputSelect required="false" emptyOption="false" name="versions" textKey="definicio.proces.pipelles.definicio.proces.actual" optionItems="${versions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
+				</form>
+			</c:if>
 			<div class="tab-content">
 				<div id="contingut-detall" class="tab-pane" data-href="<c:url value="/nodeco/definicioProces/${definicioProces.bpmKey}/${definicioProces.id}/detall"/>">
 					<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>

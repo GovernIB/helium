@@ -40,7 +40,7 @@
 </style>
 <c:choose>
 	<c:when test="${not empty expedientTipus}">
-		<div class="row">
+		<div class="row info-amb-eines">
 		<div class="${potDissenyarExpedientTipusDelegat ? 'col-md-9' : 'col-md-12'}">
 		<form class="well">
 			<div id="expedientTipus-info" class="row">

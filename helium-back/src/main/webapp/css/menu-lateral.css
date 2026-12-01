@@ -4,17 +4,16 @@
  */
 .amb-menu-lateral {
 	display: flex;
-	align-items: flex-start;
+	/* El contingut s'estira fins a l'alçada del menú (com a mínim) */
+	align-items: stretch;
 }
 .menu-lateral {
+	align-self: flex-start;
 	flex: 0 0 230px;
 	width: 230px;
 	margin-right: 15px;
-	position: sticky;
-	top: 10px;
-	max-height: calc(100vh - 20px);
-	overflow-y: auto;
-	overflow-x: hidden;
+	/* Sense scroll propi: el contingut s'allarga com a mínim fins a l'alçada del menú */
+	overflow: hidden;
 	border: 1px solid #ddd;
 	border-radius: 4px;
 	background-color: #f8f8f8;
@@ -97,6 +96,13 @@
 .menu-lateral-contingut {
 	flex: 1 1 auto;
 	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+.menu-lateral-contingut > .tab-content {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
 }
 .menu-lateral-contingut .contingut-carregant {
 	margin-top: 4em;
@@ -118,4 +124,88 @@
 .info-eines .eines-separador {
 	border-top: 1px solid #e5e5e5;
 	margin: 10px 0;
+}
+
+/* Pestanya d'informació: plafó d'informació i plafó d'eines amb la mateixa alçada (la del més alt dels dos) */
+@media (min-width: 992px) {
+	.info-amb-eines {
+		display: flex;
+	}
+	.info-amb-eines > [class*="col-"] {
+		display: flex;
+		flex-direction: column;
+	}
+	.info-amb-eines > [class*="col-"] > .well,
+	.info-amb-eines > [class*="col-"] > .panel {
+		flex: 1 1 auto;
+		margin-bottom: 0;
+	}
+}
+
+/*
+ * Vista amb pestanyes (preferència de l'usuari): com les pestanyes d'abans, en una fila amb botons per desplaçar-les
+ * quan no hi caben. Les entrades són les mateixes del menú, sense icones ni grups.
+ */
+.amb-pestanyes .tab-pane {
+	margin-top: .6em;
+}
+.menu-pestanyes .wrapper {
+	position: relative;
+	margin: 0 auto;
+	overflow: hidden;
+	padding: 5px;
+	height: 50px;
+}
+.menu-pestanyes .pipelles {
+	position: absolute;
+	left: 0px;
+	top: 0px;
+	min-width: 3000px;
+	margin-left: 0px;
+	margin-top: 0px;
+}
+.menu-pestanyes .pipelles li {
+	display: table-cell;
+	position: relative;
+	text-align: center;
+	cursor: grab;
+	cursor: -webkit-grab;
+	color: #efefef;
+	vertical-align: middle;
+}
+.menu-pestanyes .scroller {
+	text-align: center;
+	cursor: pointer;
+	display: none;
+	padding: 7px;
+	padding-top: 11px;
+	white-space: nowrap;
+	vertical-align: middle;
+	background-color: #fff;
+}
+.menu-pestanyes .scroller-right {
+	float: right;
+}
+.menu-pestanyes .scroller-left {
+	float: left;
+}
+.menu-pestanyes .menu-icona,
+.menu-pestanyes .pipelles li.menu-grup,
+.menu-pestanyes .pipelles li.menu-separador {
+	display: none;
+}
+.menu-pestanyes .menu-text {
+	margin-left: 0;
+}
+.menu-pestanyes .menu-tornar-pestanyes {
+	float: right;
+	padding: 12px 5px 0 15px;
+	white-space: nowrap;
+}
+/* Els elements al costat de la fila de pestanyes continuen la línia inferior fins al final */
+.menu-pestanyes .menu-tornar-pestanyes,
+.menu-pestanyes .scroller {
+	box-sizing: border-box;
+	height: 42px;
+	border-bottom: 1px solid #ddd;
 }
