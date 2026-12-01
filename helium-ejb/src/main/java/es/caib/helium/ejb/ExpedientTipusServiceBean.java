@@ -891,6 +891,18 @@ public class ExpedientTipusServiceBean extends AbstractServiceEjb<ExpedientTipus
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public Map<String, String> retrocesParametresFind(Long expedientTipusId) {
+		return delegateService.retrocesParametresFind(expedientTipusId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public Map<String, String> retrocesParametresUpdate(Long expedientTipusId, Map<String, String> valors) {
+		return delegateService.retrocesParametresUpdate(expedientTipusId, valors);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public ExpedientTipusDto updateIntegracioPinbal(
 			Long entornId,
 			Long expedientTipusId,

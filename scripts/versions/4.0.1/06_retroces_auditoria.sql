@@ -82,8 +82,4 @@ GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_OPERACIO TO WWW_HELIUM2;
 GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_PURGA TO WWW_HELIUM2;
 GRANT SELECT ON HEL_RETROCES_OPERACIO_SEQ TO WWW_HELIUM2;
 
--- Propietats (opcionals, valor per defecte entre parèntesis; totes es poden sobreescriure per tipus d'expedient
--- afegint ".tipus.<codi>"): es.caib.helium.retroces.actiu (true), .purga.dies (90), .purga.dies.finalitzat (15),
--- .purga.max.operacions (200), .purga.cron (0 0 2 * * *), .purga.lot (1000), .purga.durada.max.minuts (60),
--- .valor.max.bytes (262144), .document.max.bytes (5242880), .limit.operacions (0), .limit.dies (0) i
--- es.caib.helium.auditoria.valors (false).
+-- Configuració: paràmetres de l'aplicació i del tipus d'expedient (vegeu 08_retroces_parametres.sql).

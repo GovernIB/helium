@@ -267,4 +267,8 @@ public interface ExpedientTipusRepository extends JpaRepository<ExpedientTipus, 
 
 	public List<ExpedientTipus> findBySistraTramitCodi(String sistraTramitCodi);
 
+	/** Paràmetres del retrocés i l'auditoria sobreescrits per tipus: [expedientTipusId, codi, valor]. */
+	@Query("select t.id, key(p), value(p) from ExpedientTipus t join t.parametresRetroces p")
+	public List<Object[]> findParametresRetroces();
+
 }

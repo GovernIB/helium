@@ -7,14 +7,18 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
 import javax.persistence.Basic;
+import javax.persistence.CollectionTable;
 import javax.persistence.CascadeType;
 import javax.persistence.Column;
+import javax.persistence.ElementCollection;
 import javax.persistence.Entity;
 import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
@@ -24,6 +28,7 @@ import javax.persistence.JoinColumn;
 import javax.persistence.Lob;
 import javax.persistence.ManyToOne;
 import javax.persistence.MapKey;
+import javax.persistence.MapKeyColumn;
 import javax.persistence.OneToMany;
 import javax.persistence.OrderBy;
 import javax.persistence.Table;
@@ -150,6 +155,8 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 	private List<Accio> accions = new ArrayList<Accio>();
 	private List<ExecucioMassiva> execucionsMassives  = new ArrayList<ExecucioMassiva>();
 	private List<Repro> repros  = new ArrayList<Repro>();
+	/** Paràmetres del retrocés i l'auditoria que sobreescriuen els globals (codi de {@code RetrocesParametreEnumDto} → valor). */
+	private Map<String, String> parametresRetroces = new HashMap<String, String>();
 
 	//MetadadesNti
 	private boolean ntiActiu;
@@ -870,6 +877,17 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 	public void setProcedimentComu(boolean procedimentComu) {
 		this.procedimentComu = procedimentComu;
 	}
+	@ElementCollection(fetch=FetchType.LAZY)
+	@CollectionTable(name="hel_expedient_tipus_param", joinColumns=@JoinColumn(name="expedient_tipus_id"))
+	@MapKeyColumn(name="codi", length=255)
+	@Column(name="valor", length=255)
+	public Map<String, String> getParametresRetroces() {
+		return parametresRetroces;
+	}
+	public void setParametresRetroces(Map<String, String> parametresRetroces) {
+		this.parametresRetroces = parametresRetroces;
+	}
+
 	@OneToMany(mappedBy="expedientTipus", fetch=FetchType.LAZY, cascade={CascadeType.ALL})
 	public List<Repro> getRepros() {
 		return repros;

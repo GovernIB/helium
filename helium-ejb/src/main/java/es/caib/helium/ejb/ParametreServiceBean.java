@@ -1,6 +1,7 @@
 package es.caib.helium.ejb;
 
 import java.util.List;
+import java.util.Map;
 
 import javax.annotation.security.RolesAllowed;
 import javax.ejb.Stateless;
@@ -82,6 +83,18 @@ public class ParametreServiceBean extends AbstractServiceEjb<ParametreService> i
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public String getMidaMaximaFitxer() {
 		return delegateService.getMidaMaximaFitxer();
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public Map<String, String> retrocesParametresFind() {
+		return delegateService.retrocesParametresFind();
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN"})
+	public Map<String, String> retrocesParametresUpdate(Map<String, String> valors) {
+		return delegateService.retrocesParametresUpdate(valors);
 	}
 
 }

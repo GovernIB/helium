@@ -2,6 +2,7 @@ package es.caib.helium.logic.service;
 
 
 import java.util.List;
+import java.util.Map;
 
 import javax.annotation.Resource;
 
@@ -17,6 +18,7 @@ import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.PaginacioHelper;
 import es.caib.helium.logic.helper.ParametreHelper;
 import es.caib.helium.logic.intf.service.ParametreService;
+import es.caib.helium.logic.retroces.RetrocesConfig;
 import es.caib.helium.persistence.entity.Parametre;
 import es.caib.helium.persistence.repository.ParametreRepository;
 
@@ -37,6 +39,8 @@ public class ParametreServiceImpl implements ParametreService {
 	private ConversioTipusHelper conversioTipusHelper;
 	@Resource
 	private PaginacioHelper paginacioHelper;
+	@Resource
+	private RetrocesConfig retrocesConfig;
 
 
 	@Transactional
@@ -156,6 +160,19 @@ public class ParametreServiceImpl implements ParametreService {
 	@Transactional
 	public String getMidaMaximaFitxer() {
 		return parametreHelper.getMidaMaximaFitxer();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<String, String> retrocesParametresFind() {
+		return retrocesConfig.getValorsGlobals();
+	}
+
+	@Override
+	@Transactional
+	public Map<String, String> retrocesParametresUpdate(Map<String, String> valors) {
+		logger.debug("Modificant els paràmetres globals del retrocés i l'auditoria (valors=" + valors + ")");
+		return retrocesConfig.desarGlobals(valors);
 	}
 
 	private static final Logger logger = LoggerFactory.getLogger(ParametreServiceImpl.class);

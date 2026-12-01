@@ -428,7 +428,7 @@
 									</c:if>
 									<c:if test="${dadesPersona.admin}"><li><a data-toggle="modal" data-maximized="true" href="<c:url value="/modal/configuracio/festius"/>"><spring:message code='decorators.superior.festius' /></a></li></c:if>
 									<c:if test="${dadesPersona.admin}">
-										<li><a data-toggle="modal" href="<c:url value="/modal/configuracio/parametres"/>"><spring:message code='decorators.superior.parametres' /></a></li>
+										<li><a data-toggle="modal" data-maximized="true" href="<c:url value="/modal/configuracio/parametres"/>"><spring:message code='decorators.superior.parametres' /></a></li>
 									</c:if>
 									<c:if test="${dadesPersona.admin || potAdministrarEntorn}">
 										<li><a id="botoMetriques" href="<c:url value="/estadistica"/>"><spring:message code='decorators.superior.estadistica' /></a></li>

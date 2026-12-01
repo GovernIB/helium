@@ -55,11 +55,6 @@ ALTER TABLE HEL_REGISTRE RENAME TO HEL_REGISTRE_ARXIU;
 COMMENT ON TABLE HEL_REGISTRE_ARXIU IS 'Arxiu de l''antiga HEL_REGISTRE (fins a la 4.0.0). L''auditoria és a HEL_EXPEDIENT_LOG.';
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Propietats noves (globals; es poden sobreescriure per tipus d'expedient afegint .tipus.<codi>):
---   es.caib.helium.auditoria.arxivar.mode             NO (per defecte, tot a la base de dades) | DOCUMENT
---   es.caib.helium.auditoria.arxivar.dies.finalitzat  dies des de la finalització abans d'arxivar (30)
---   es.caib.helium.auditoria.arxivar.resum            desar l'índex resum per a les cerques transversals (true)
---   es.caib.helium.auditoria.degradar.anys            esborrar el resum de canvis de les files més antigues (0 = mai)
---   es.caib.helium.auditoria.purga.anys               esborrar definitivament l'auditoria més antiga (0 = mai)
--- L'arxivat, la degradació i la retenció s'executen dins la purga programada (es.caib.helium.retroces.purga.cron).
+-- Configuració de l'arxivat, la degradació i la retenció: paràmetres de l'aplicació i del tipus d'expedient (vegeu
+-- 08_retroces_parametres.sql). S'executen dins la purga programada.
 -- ---------------------------------------------------------------------------------------------------------------------

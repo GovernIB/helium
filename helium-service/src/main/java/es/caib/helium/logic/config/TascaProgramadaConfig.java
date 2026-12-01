@@ -1,5 +1,6 @@
 package es.caib.helium.logic.config;
 
+import es.caib.helium.commons.dto.RetrocesParametreEnumDto;
 import es.caib.helium.logic.retroces.RetrocesConfig;
 import java.util.Date;
 import java.util.HashMap;
@@ -12,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.Trigger;
 import org.springframework.scheduling.TriggerContext;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -49,6 +52,10 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
 
     @Autowired
     private ThreadPoolTaskScheduler threadPoolTaskScheduler;
+
+    @Autowired
+    @Lazy
+    private RetrocesConfig retrocesConfig;
 
     /** Per evitar referències circulars. */
     private TascaProgramadaService tascaProgramadaService = null;
@@ -233,7 +240,7 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
                 }
     	);
 
-		/** Purga de la informació de retrocés (cron "es.caib.helium.retroces.purga.cron", per defecte a les 02:00). */
+		/** Purga del retrocés i manteniment de l'auditoria (paràmetre PURGA_CRON, per defecte a les 02:00). */
 		addTask(
 				purgarRetroces,
 				new Runnable() {
@@ -258,6 +265,26 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
 		monitorTasquesService.error(codiTasca, errMsg);
 	}
 
+	/** Torna a programar una tasca ja enregistrada (p. ex. si n'ha canviat la programació); no n'atura l'execució en curs. */
+	public synchronized void reprogramar(String taskId) {
+		Runnable task = tasks.get(taskId);
+		if (task == null || taskRegistrar == null) {
+			return;
+		}
+		ScheduledFuture<?> anterior = scheduledTasks.get(taskId);
+		if (anterior != null) {
+			anterior.cancel(false);
+		}
+		scheduledTasks.put(taskId, taskRegistrar.getScheduler().schedule(task, getTrigger(taskId)));
+		logger.info("Tasca en segon pla \"" + taskId + "\" reprogramada");
+	}
+
+	/** Canvi del paràmetre de programació de la purga (en aquest node o, en refrescar, en un altre). */
+	@EventListener
+	public void purgaCronCanviat(RetrocesConfig.PurgaCronCanviat event) {
+		reprogramar(purgarRetroces);
+	}
+
 	public void addTask(String taskId, Runnable task) {
         monitorTasquesService.addTasca(taskId);
         tasks.put(taskId, task);
@@ -272,14 +299,11 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
 			return new Trigger() {
 				@Override
 				public Date nextExecutionTime(TriggerContext triggerContext) {
-					String cron = RetrocesConfig.PURGA_CRON_DEFECTE;
+					String cron = RetrocesParametreEnumDto.PURGA_CRON.getDefecte();
 					try {
-						String valor = GlobalProperties.getInstance().getProperty(RetrocesConfig.PURGA_CRON);
-						if (valor != null && !valor.isBlank()) {
-							cron = valor;
-						}
+						cron = retrocesConfig.getPurgaCron();
 					} catch (Exception e) {
-						logger.warn("Error consultant la propietat per la propera execució de la purga del retrocés: " + e.getMessage());
+						logger.warn("Error consultant el paràmetre per la propera execució de la purga del retrocés: " + e.getMessage());
 					}
 					Date nextExecution = new CronTrigger(cron).nextExecutionTime(triggerContext);
 					monitorTasquesService.updateProperaExecucio(purgarRetroces, nextExecution.getTime() - System.currentTimeMillis());

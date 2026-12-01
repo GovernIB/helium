@@ -3,6 +3,7 @@ package es.caib.helium.back.controller;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletRequest;
 
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import es.caib.helium.back.command.ParametresCommand;
 import es.caib.helium.back.helper.MissatgesHelper;
 import es.caib.helium.commons.dto.ParametreDto;
+import es.caib.helium.commons.dto.RetrocesParametreEnumDto;
 import es.caib.helium.commons.utils.GlobalProperties;
 import es.caib.helium.logic.intf.service.ParametreService;
 
@@ -48,8 +50,11 @@ public class ConfiguracioParametresController extends BaseController {
 	@RequestMapping(method = RequestMethod.GET)
 	public String get(
 			HttpServletRequest request,
+			@RequestParam(required = false) String pestanya,
 			Model model) {
 		ParametresCommand parametresCommand = new ParametresCommand();
+		parametresCommand.setValors(parametreService.retrocesParametresFind());
+		parametresCommand.setPestanya(pestanya);
 		List<ParametreDto> parametres = parametreService.findAll();
 		for(ParametreDto parametre: parametres) {
 			if(parametre.getCodi()!=null && parametre.getCodi().equals(ParametreService.APP_CONFIGURACIO_PROPAGAR_ESBORRAR_EXPEDIENTS)) {
@@ -60,12 +65,26 @@ public class ConfiguracioParametresController extends BaseController {
 			}
 		}
 
+		omplirModel(model, parametres, parametresCommand, null);
+		return "parametres";
+	}
+
+	private void omplirModel(
+			Model model,
+			List<ParametreDto> parametres,
+			ParametresCommand parametresCommand,
+			Map<String, String> errorsRetroces) {
 		model.addAttribute("entorn", GlobalProperties.getInstance().getProperty(
 			PropertyConfig.PROP_ENTORN_HELIUM,
 			""));
-		model.addAttribute("parametres", parametres);
+		// Els del retrocés i l'auditoria tenen les seves pestanyes
+		model.addAttribute("parametres", parametres.stream()
+				.filter(p -> !RetrocesParametreEnumDto.esParametreRetroces(p.getCodi()))
+				.collect(Collectors.toList()));
 		model.addAttribute("parametresCommand", parametresCommand);
-		return "parametres";
+		model.addAttribute("parametresRetroces", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.RETROCES, false));
+		model.addAttribute("parametresAuditoria", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.AUDITORIA, false));
+		model.addAttribute("errorsRetroces", errorsRetroces);
 	}
 
 	@RequestMapping(method = RequestMethod.POST)
@@ -77,6 +96,20 @@ public class ConfiguracioParametresController extends BaseController {
 		String messageKey="configuracio.parametres.accio.restaurar.confirmacio";
 		List<ParametreDto> parametres = parametreService.findAll();
 		if (Accions.GUARDAR.equals(accio)) {
+			// Retrocés i auditoria: es validen i desen primer; amb errors no es desa res
+			Map<String, String> errors = parametreService.retrocesParametresUpdate(parametresCommand.getValors());
+			if (!errors.isEmpty()) {
+				Map<String, String> missatges = getMissatgesErrorsParametresRetroces(request, errors);
+				MissatgesHelper.error(
+						request,
+						getMessage(request, "retroces.parametre.error.validacio"));
+				if (parametresCommand.getPestanya() == null || "general".equals(parametresCommand.getPestanya())) {
+					RetrocesParametreEnumDto primer = RetrocesParametreEnumDto.valueOf(errors.keySet().iterator().next());
+					parametresCommand.setPestanya(primer.getGrup() == RetrocesParametreEnumDto.Grup.RETROCES ? "retroces" : "auditoria");
+				}
+				omplirModel(model, parametres, parametresCommand, missatges);
+				return "parametres";
+			}
 			for(ParametreDto parametre: parametres) { //De moment només serà configurable des de l'app Helium el paràmetre Propagar Esborrat expedients(els demés via BBDD només)
 				if(parametre.getCodi()!=null && parametre.getCodi().equals(ParametreService.APP_CONFIGURACIO_PROPAGAR_ESBORRAR_EXPEDIENTS)) {
 					parametre.setValor(parametresCommand.isPropagarEsborratExpedients() ? "1" : "0");
@@ -120,7 +153,9 @@ public class ConfiguracioParametresController extends BaseController {
 						request,
 						messageKey));
 
-		return "redirect:/modal/configuracio/parametres";
+		String pestanya = parametresCommand.getPestanya();
+		return "redirect:/modal/configuracio/parametres"
+				+ (pestanya != null && pestanya.matches("[a-z]+") ? "?pestanya=" + pestanya : "");
 	}
 
 	/** Mètode per guardar el valor per defecte de la propietat de propagació d'esborrat d'expedients.*/

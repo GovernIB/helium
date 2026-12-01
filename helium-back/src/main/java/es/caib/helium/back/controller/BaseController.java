@@ -191,6 +191,30 @@ public class BaseController implements MessageSourceAware {
 		response.getOutputStream().write(fileContent);
 	}
 
+	/**
+	 * Missatges dels errors de validació dels paràmetres del retrocés i l'auditoria.
+	 *
+	 * @param errors
+	 *            nom del paràmetre → tipus del paràmetre (resposta del servei).
+	 * @return nom del paràmetre → missatge.
+	 */
+	protected java.util.Map<String, String> getMissatgesErrorsParametresRetroces(
+			HttpServletRequest request,
+			java.util.Map<String, String> errors) {
+		java.util.Map<String, String> missatges = new java.util.LinkedHashMap<String, String>();
+		for (java.util.Map.Entry<String, String> error : errors.entrySet()) {
+			es.caib.helium.commons.dto.RetrocesParametreEnumDto parametre =
+					es.caib.helium.commons.dto.RetrocesParametreEnumDto.valueOf(error.getKey());
+			missatges.put(
+					error.getKey(),
+					getMessage(
+							request,
+							"retroces.parametre.error." + error.getValue(),
+							new Object[] {parametre.getMinim(), String.join(", ", parametre.getOpcions())}));
+		}
+		return missatges;
+	}
+
 	protected String getMessage(
 			HttpServletRequest request,
 			String key,

@@ -5,7 +5,7 @@
 <%@ taglib uri="http://www.springframework.org/tags" prefix="spring"%>
 <%--
 	Administració del retrocés i de l'auditoria: darrera purga, volum i configuració efectiva per tipus d'expedient
-	(propietats es.caib.helium.retroces.* i es.caib.helium.auditoria.*, sobreescrivibles per tipus) i purga manual.
+	(paràmetres de l'aplicació, sobreescrivibles a la pipella del tipus) i purga manual.
 --%>
 <html>
 <head>
@@ -99,7 +99,10 @@
 				</c:if>
 			</tbody>
 		</table>
-		<p class="text-muted"><small><spring:message code="retroces.admin.peu"/></small></p>
+		<p class="text-muted">
+			<small><spring:message code="retroces.admin.peu"/></small>
+			<a class="btn btn-default btn-xs" data-toggle="modal" data-maximized="true" href="<c:url value="/modal/configuracio/parametres?pestanya=retroces"/>"><span class="fa fa-cog"></span>&nbsp;<spring:message code="decorators.superior.parametres"/></a>
+		</p>
 	</div>
 </body>
 </html>

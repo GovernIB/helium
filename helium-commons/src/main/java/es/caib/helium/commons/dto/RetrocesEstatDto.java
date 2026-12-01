@@ -35,7 +35,7 @@ public class RetrocesEstatDto implements Serializable {
 		private Long id;
 		private String codi;
 		private String nom;
-		/** Retrocés actiu (marca del tipus i propietat). */
+		/** Retrocés actiu (marca del tipus i paràmetre global). */
 		private boolean actiu;
 		private long operacions;
 		private long bytes;

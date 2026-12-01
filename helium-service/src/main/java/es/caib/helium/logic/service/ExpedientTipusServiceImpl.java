@@ -93,6 +93,7 @@ import es.caib.helium.commons.exportacio.TerminiExportacio;
 import es.caib.helium.commons.exportacio.ValidacioExportacio;
 import es.caib.helium.commons.utils.MessageHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
+import es.caib.helium.logic.retroces.RetrocesConfig;
 import es.caib.helium.logic.helper.DefinicioProcesHelper;
 import es.caib.helium.logic.helper.DominiHelper;
 import es.caib.helium.logic.helper.EntornHelper;
@@ -252,6 +253,8 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 	private ExpedientHelper expedientHelper;
 	@Resource
 	private ExpedientTipusHelper expedientTipusHelper;
+	@Resource
+	private RetrocesConfig retrocesConfig;
 	@Resource
 	private ConversioTipusHelper conversioTipusHelper;
 	@Resource(name = "permisosHelperV3")
@@ -5106,6 +5109,22 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		return conversioTipusHelper.convertir(
 				expedientTipusRepository.save(entity),
 				ExpedientTipusDto.class);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<String, String> retrocesParametresFind(Long expedientTipusId) {
+		ExpedientTipus entity = expedientTipusHelper.getExpedientTipusComprovantPermisDisseny(expedientTipusId);
+		return retrocesConfig.getValorsTipus(entity.getId());
+	}
+
+	@Override
+	@Transactional
+	public Map<String, String> retrocesParametresUpdate(Long expedientTipusId, Map<String, String> valors) {
+		logger.debug("Modificant els paràmetres del retrocés i l'auditoria del tipus d'expedient (" +
+				"expedientTipusId=" + expedientTipusId + ", valors=" + valors + ")");
+		ExpedientTipus entity = expedientTipusHelper.getExpedientTipusComprovantPermisDisseny(expedientTipusId);
+		return retrocesConfig.desarTipus(entity, valors);
 	}
 
 	@Override

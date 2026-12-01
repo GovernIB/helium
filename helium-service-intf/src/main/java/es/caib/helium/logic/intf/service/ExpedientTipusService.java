@@ -1757,6 +1757,24 @@ public interface ExpedientTipusService {
 			String pinbalNifCif);
 
 	/**
+	 * Paràmetres del retrocés i l'auditoria que el tipus d'expedient sobreescriu ({@code RetrocesParametreEnumDto}).
+	 *
+	 * @return nom del paràmetre → valor; els que no hi són prenen el valor global.
+	 * @throws PermisDenegatException
+	 *             si l'usuari no té permís de disseny sobre el tipus.
+	 */
+	public Map<String, String> retrocesParametresFind(Long expedientTipusId);
+
+	/**
+	 * Desa els paràmetres del retrocés i l'auditoria que el tipus d'expedient sobreescriu (buit = el valor global).
+	 *
+	 * @return els errors de validació (nom del paràmetre → tipus); si n'hi ha, no es desa res.
+	 * @throws PermisDenegatException
+	 *             si l'usuari no té permís de disseny sobre el tipus.
+	 */
+	public Map<String, String> retrocesParametresUpdate(Long expedientTipusId, Map<String, String> valors);
+
+	/**
 	 * Retorna els permisos per a un tipus d'expedient amb procediment comú (relacionat amb una unitat organitzativa)
 	 *
 	 * @param expedientTipusId

@@ -253,6 +253,7 @@
 						<li id="pipella-integracio-pinbal"><a href="#contingut-integracio-pinbal" role="tab" data-toggle="tab"><spring:message code="expedient.tipus.pipelles.pipella.integracio.pinbal"/></a></li>
 						<li id="pipella-redireccions"><a href="#contingut-redireccions" role="tab" data-toggle="tab"><spring:message code="expedient.tipus.pipelles.pipella.redireccions"/></a></li>
 						<li id="pipella-recursos"><a href="#contingut-recursos" role="tab" data-toggle="tab"><spring:message code="expedient.tipus.pipelles.pipella.recursos"/></a></li>
+						<li id="pipella-retroces"><a href="#contingut-retroces" role="tab" data-toggle="tab"><spring:message code="expedient.tipus.pipelles.pipella.retroces"/></a></li>
 					</c:if>
 				</ul>
 			</div>
@@ -314,6 +315,9 @@
 					<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>
 				</div>
 				<div id="contingut-recursos" class="tab-pane" data-href="<c:url value="/nodeco/expedientTipus/${expedientTipus.id}/recursos"/>">
+					<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>
+				</div>
+				<div id="contingut-retroces" class="tab-pane" data-href="<c:url value="/nodeco/expedientTipus/${expedientTipus.id}/retroces"/>">
 					<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>
 				</div>
 			</div>

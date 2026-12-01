@@ -1,6 +1,7 @@
 package es.caib.helium.logic.intf.service;
 
 import java.util.List;
+import java.util.Map;
 
 import es.caib.helium.commons.dto.PaginaDto;
 import es.caib.helium.commons.dto.PaginacioParamsDto;
@@ -43,5 +44,22 @@ public interface ParametreService {
 	public Long getMidaMaximaFitxerInBytes();
 
 	public String getMidaMaximaFitxer();
+
+	/**
+	 * Valors globals desats dels paràmetres del retrocés i l'auditoria ({@code RetrocesParametreEnumDto}).
+	 *
+	 * @return nom del paràmetre → valor; els que no hi són prenen el valor per defecte.
+	 */
+	public Map<String, String> retrocesParametresFind();
+
+	/**
+	 * Desa els valors globals dels paràmetres del retrocés i l'auditoria (buit = valor per defecte). Els canvis
+	 * s'apliquen sense reiniciar, i la purga programada es reprograma si en canvia la programació.
+	 *
+	 * @param valors
+	 *            nom del paràmetre → valor. Els paràmetres que no hi són no es modifiquen.
+	 * @return els errors de validació (nom del paràmetre → tipus); si n'hi ha, no es desa res.
+	 */
+	public Map<String, String> retrocesParametresUpdate(Map<String, String> valors);
 
 }
