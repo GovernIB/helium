@@ -251,9 +251,10 @@
 					}
 					if (plugin.settings.editable) {
 						$('tbody tr td:last-child a', $taula).click(function(e) {
-							if (confirm('Estau segur que voleu esborrar aquesta fila?')) {
-								editableAccioDelete($(this).attr('href'));
-							}
+							var href = $(this).attr('href');
+							webutilConfirmar('Estau segur que voleu esborrar aquesta fila?', function() {
+								editableAccioDelete(href);
+							});
 							return false;
 						});
 					}

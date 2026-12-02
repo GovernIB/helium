@@ -19,6 +19,17 @@ CREATE TABLE HEL_EXPEDIENT_TIPUS_PARAM (
 GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_EXPEDIENT_TIPUS_PARAM TO WWW_HELIUM2;
 
 -- ---------------------------------------------------------------------------------------------------------------------
+-- HEL_PARAMETRE: les files inicials (helium_07_data.sql) tenen identificadors fixos (1..4), però el generador
+-- (HEL_IDGEN, taula 'hel_parametre') començava per 1, i els paràmetres nous del retrocés i l'auditoria en repetien
+-- l'identificador. S'avança el generador per sobre dels identificadors existents.
+-- ---------------------------------------------------------------------------------------------------------------------
+MERGE INTO HEL_IDGEN G
+USING (SELECT 'hel_parametre' TAULA, (SELECT NVL(MAX(ID), 0) + 1000 FROM HEL_PARAMETRE) VALOR FROM DUAL) S
+ON (G.TAULA = S.TAULA)
+WHEN MATCHED THEN UPDATE SET G.VALOR = GREATEST(G.VALOR, S.VALOR)
+WHEN NOT MATCHED THEN INSERT (TAULA, VALOR) VALUES (S.TAULA, S.VALOR);
+
+-- ---------------------------------------------------------------------------------------------------------------------
 -- Paràmetres (codi a HEL_PARAMETRE i HEL_EXPEDIENT_TIPUS_PARAM; valor per defecte entre parèntesis; * = només global):
 --   Retrocés
 --     es.caib.helium.retroces.actiu *                    retrocés actiu a l'aplicació (true)

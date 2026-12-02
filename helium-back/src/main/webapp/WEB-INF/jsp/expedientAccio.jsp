@@ -23,11 +23,18 @@
 		});
 
 		$(".btn_accio").click(function() {
-			if (confirm("<spring:message code='expedient.info.confirm.accio.executar'/>")) {
+			// Confirmació amb la modal pròpia (el confirm() natiu bloqueja la pàgina); en acceptar es torna a clicar
+			if (this._confirmat) {
+				this._confirmat = false;
 				var boto = $(this);
 				setTimeout(function() {boto.attr('disabled', true)}, 1);
 				return true;
 			}
+			var element = this;
+			webutilConfirmar("<spring:message code='expedient.info.confirm.accio.executar' javaScriptEscape='true'/>", function() {
+				element._confirmat = true;
+				element.click();
+			});
 			return false;
 		});
 	});

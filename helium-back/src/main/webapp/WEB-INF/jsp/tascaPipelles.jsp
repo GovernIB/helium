@@ -87,7 +87,11 @@ $(document).ready(function() {
 		if (e.stopPropagation) e.stopPropagation();
 		var accio = $(this).attr('value');
 		var permetreFinalitzar = true;
-		if (accio.indexOf('completar') == 0) {
+		var boto = this;
+		if (accio.indexOf('completar') == 0 && boto._confirmat) {
+			// Ja confirmat amb la modal: es continua
+			boto._confirmat = false;
+		} else if (accio.indexOf('completar') == 0) {
 			$.ajax({
 		        type: 'POST',
 		        url: "<c:url value='/tasca/${tasca.id}/isPermetreFinalitzar'/>",
@@ -96,11 +100,15 @@ $(document).ready(function() {
 		        processData: false,
 		        async: false,
 		        success: function(data) {
+		        	permetreFinalitzar = false;
 		        	if (data != null && data != "") {
-		        		alert(data);
-		        		permetreFinalitzar = false;
-		        	} else if (!confirm("<spring:message code="tasca.tramitacio.confirm.finalitzar"/>")) {
-		        		permetreFinalitzar = false;
+		        		webutilAvisar(data);
+		        	} else {
+		        		// Confirmació amb la modal pròpia (el confirm() natiu bloqueja la pàgina); en acceptar es torna a clicar
+		        		webutilConfirmar("<spring:message code="tasca.tramitacio.confirm.finalitzar" javaScriptEscape="true"/>", function() {
+		        			boto._confirmat = true;
+		        			boto.click();
+		        		});
 		        	}
 		        }
 			});

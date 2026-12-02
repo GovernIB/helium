@@ -94,6 +94,10 @@ public class ConfiguracioParametresController extends BaseController {
 			ParametresCommand parametresCommand,
 			Model model) {
 		String messageKey="configuracio.parametres.accio.restaurar.confirmacio";
+		// Si la pestanya arriba repetida (camp ocult i paràmetre de la URL), Spring l'ajunta amb comes
+		if (parametresCommand.getPestanya() != null && parametresCommand.getPestanya().contains(",")) {
+			parametresCommand.setPestanya(parametresCommand.getPestanya().split(",")[0]);
+		}
 		List<ParametreDto> parametres = parametreService.findAll();
 		if (Accions.GUARDAR.equals(accio)) {
 			// Retrocés i auditoria: es validen i desen primer; amb errors no es desa res

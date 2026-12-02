@@ -24,6 +24,9 @@ INSERT INTO HEL_IDGEN ( TAULA, VALOR ) VALUES (
 'hel_persona', 1); 
 INSERT INTO HEL_IDGEN ( TAULA, VALOR ) VALUES ( 
 'hel_versio', 1); 
+-- Els paràmetres inicials (més avall) tenen identificadors fixos: el generador comença per sobre
+INSERT INTO HEL_IDGEN ( TAULA, VALOR ) VALUES (
+'hel_parametre', 1000);
 
 INSERT INTO HEL_VERSIO (
     ID,

@@ -30,11 +30,10 @@
 		const total = $('input[class=documentPerFirmarServidor]:not(:disabled)').length;
 		const countSeleccionats = $('input[class=documentPerFirmarServidor]:not(:disabled):checked').length;
 		if(total > countSeleccionats) {
-			const enviar = confirm(`<spring:message code="finalitzar.expedient.documents.firmats.warn"/>`);
-			if(!enviar) {
-				location.reload();
-				return;
-			}
+			webutilConfirmar(`<spring:message code="finalitzar.expedient.documents.firmats.warn"/>`, function() {
+				$('#expedientFinalitzar-button').trigger('click');
+			});
+			return;
 		}
 		$('#expedientFinalitzar-button').trigger('click');
 	}

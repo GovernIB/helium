@@ -436,7 +436,16 @@ function delFila(boto) {
 }
 
 function executeAction(boto) {
-	if (confirm($(boto).data("confirmacio"))) {
+	// Confirmació amb la modal pròpia (webutilConfirmar); en acceptar es repeteix el clic
+	if (!boto._confirmat) {
+		webutilConfirmar($(boto).data("confirmacio"), function() {
+			boto._confirmat = true;
+			boto.click();
+		});
+		return false;
+	}
+	boto._confirmat = false;
+	{
 		modalDivCarregantDades(true);
 		$("#command").attr('action', $("#command").attr('action') + "/accio");
 		$("#command").append('<input type="hidden" id="accioCamp" name="accioCamp" value="'+$(boto).data("action")+'"/>');

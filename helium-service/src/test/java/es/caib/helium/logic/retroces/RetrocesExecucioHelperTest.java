@@ -232,6 +232,15 @@ public class RetrocesExecucioHelperTest {
 	}
 
 	@Test
+	void laTramitacioDUnaTascaNoEsDesfaEnModeSelectiu() {
+		operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "1", "2"));
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
+
+		assertFalse(prev.isPossible());
+	}
+
+	@Test
 	void temporalNomesDesDeLaTramitacioDUnaTasca() {
 		operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
 

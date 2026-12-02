@@ -434,12 +434,10 @@
 
 	function executarAccio(event, botoAccio) {
 		event.preventDefault();
-		if (!confirm("<spring:message code='js.helforms.confirmacio' />")) {
-			return false;
-		} else {
+		webutilConfirmar("<spring:message code='js.helforms.confirmacio' javaScriptEscape='true'/>", function() {
 			window.location.href = $(botoAccio).data("href");
-			return false;
-		}
+		});
+		return false;
 	}
 
 </script>

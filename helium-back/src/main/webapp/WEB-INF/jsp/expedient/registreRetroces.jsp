@@ -136,7 +136,7 @@
 		<div id="modal-botons" class="well">
 			<button type="button" class="btn btn-default modal-tancar"><spring:message code="comu.boto.cancelar"/></button>
 			<c:if test="${prev.possible && (empty prev.bloquejos || prev.potForcar)}">
-				<button type="submit" class="btn btn-primary" onclick="return confirm('<spring:message code="expedient.registre.retroces.confirmar" javaScriptEscape="true"/>');">
+				<button type="submit" class="btn btn-primary" onclick="return webutilConfirmarClic(this, '<spring:message code="expedient.registre.retroces.confirmar" javaScriptEscape="true"/>');">
 					<span class="fa fa-undo"></span>&nbsp;<spring:message code="expedient.registre.retroces.boto.${prev.mode}"/>
 				</button>
 			</c:if>

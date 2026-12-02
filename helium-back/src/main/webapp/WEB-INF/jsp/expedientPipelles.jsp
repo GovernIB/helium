@@ -141,12 +141,12 @@ dd.subproc {
 						return;
 					}
 					if(!data.potDesfinalitzar) {
-						alert(`<spring:message code="info.expedient.desfinalitzat.nopermes"/>`);
+						webutilAvisar(`<spring:message code="info.expedient.desfinalitzat.nopermes"/>`);
 						return;
 					}
-					if(confirm(confirmMsg)) {
+					webutilConfirmar(confirmMsg, function() {
 						document.location = href;
-					}
+					});
 				},
 				error: modalAjaxErrorFunction,
 				complete: $(this).tooltip('hide')
@@ -284,21 +284,21 @@ dd.subproc {
 		var e = e || window.event;
 		e.cancelBubble = true;
 		if (e.stopPropagation) e.stopPropagation();
-		if (confirm("<spring:message code='expedient.info.confirm.relacio.esborrar'/>")) {
+		webutilConfirmar("<spring:message code='expedient.info.confirm.relacio.esborrar' javaScriptEscape='true'/>", function() {
 			$('#' + idExpedient + '_formRelacioDelete').submit();
-		}
+		});
 	}
-	function confirmarBuidarLogExpedient(e) {
+	function confirmarBuidarLogExpedient(e, enllac) {
 		var e = e || window.event;
 		e.cancelBubble = true;
 		if (e.stopPropagation) e.stopPropagation();
-		return confirm("<spring:message code='expedient.accio.buidarlog.confirmacio' />");
+		return webutilConfirmarClic(enllac, "<spring:message code='expedient.accio.buidarlog.confirmacio' javaScriptEscape='true'/>");
 	}
-	function confirmarMigrarArxiu(e) {
+	function confirmarMigrarArxiu(e, enllac) {
 		var e = e || window.event;
 		e.cancelBubble = true;
 		if (e.stopPropagation) e.stopPropagation();
-		return confirm("<spring:message code='expedient.accio.migrararxiu.confirmacio' />");
+		return webutilConfirmarClic(enllac, "<spring:message code='expedient.accio.migrararxiu.confirmacio' javaScriptEscape='true'/>");
 	}
 	/** Refresca l'estat i la data de fi de l'expedient quan hi ha accions sobre les tasques. */
 	function refrescarEstatExpedient() {
@@ -589,10 +589,10 @@ dd.subproc {
 								</c:if>
 							</c:if>
 							<c:if test="${expedient.permisLogManage}">
-								<li><a href="<c:url value="/modal/expedient/${expedientId}/buidalog"/>" onclick="return confirmarBuidarLogExpedient(event)"><span class="fa fa-eraser"></span>&nbsp;<spring:message code="expedient.info.accio.buidarlog"/></a></li>
+								<li><a href="<c:url value="/modal/expedient/${expedientId}/buidalog"/>" onclick="return confirmarBuidarLogExpedient(event, this)"><span class="fa fa-eraser"></span>&nbsp;<spring:message code="expedient.info.accio.buidarlog"/></a></li>
 							</c:if>
 							<c:if test="${expedient.permisAdministration and expedient.tipus.arxiuActiu and empty expedient.arxiuUuid}">
-								<li><a href="<c:url value="/modal/expedient/${expedientId}/migrarArxiu"/>" onclick="return confirmarMigrarArxiu(event)"><span class="fa fa-suitcase"></span>&nbsp;<spring:message code="expedient.info.accio.migrararxiu"/></a></li>
+								<li><a href="<c:url value="/modal/expedient/${expedientId}/migrarArxiu"/>" onclick="return confirmarMigrarArxiu(event, this)"><span class="fa fa-suitcase"></span>&nbsp;<spring:message code="expedient.info.accio.migrararxiu"/></a></li>
 							</c:if>
 
 							<c:if test="${tePermisAdministrar}">

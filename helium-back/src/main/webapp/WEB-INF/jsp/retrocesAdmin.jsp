@@ -48,7 +48,7 @@
 						<dd class="text-danger">${fn:escapeXml(estat.purgaError)}</dd>
 					</c:if>
 				</dl>
-				<form method="post" action="<c:url value="/retroces/purgar"/>" onsubmit="return confirm('<spring:message code="retroces.admin.purga.confirmar" javaScriptEscape="true"/>');">
+				<form method="post" action="<c:url value="/retroces/purgar"/>" onsubmit="return webutilConfirmarEnviament(event, this, '<spring:message code="retroces.admin.purga.confirmar" javaScriptEscape="true"/>');">
 					<button type="submit" class="btn btn-primary"><span class="fa fa-eraser"></span>&nbsp;<spring:message code="retroces.admin.purga.ara"/></button>
 				</form>
 			</div>

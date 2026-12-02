@@ -131,13 +131,20 @@
 					<script id="cellCategoriaTemplate" type="text/x-jsrender">{{if categoria}}{{:~textCategoria(categoria)}}{{/if}}</script>
 				</th>
 				<th data-col-name="origen" data-template="#cellOrigenTemplate" width="8%"><spring:message code="expedient.registre.origen"/>
-					<script id="cellOrigenTemplate" type="text/x-jsrender">{{if origen}}{{:~textOrigen(origen)}}{{/if}}{{if execucioMassivaId}} #{{:execucioMassivaId}}{{/if}}</script>
+					<script id="cellOrigenTemplate" type="text/x-jsrender">{{if origen}}{{:~textOrigen(origen)}}{{/if}}{{if execucioMassivaId}} &#35;{{:execucioMassivaId}}{{/if}}</script>
 				</th>
 				<th data-col-name="resumCanvis" data-orderable="false" data-template="#cellCanvisTemplate"><spring:message code="expedient.registre.canvis"/>
 					<script id="cellCanvisTemplate" type="text/x-jsrender">
 						<span style="font-size: 85%; color: #555;">{{>resumCanvis}}</span>
 					</script>
 				</th>
+				<%-- Propietats que fan servir les plantilles: el datatable només envia les de les columnes declarades --%>
+				<th data-col-name="expedientId" data-visible="false" data-orderable="false"></th>
+				<th data-col-name="accioText" data-visible="false" data-orderable="false"></th>
+				<th data-col-name="descripcio" data-visible="false" data-orderable="false"></th>
+				<th data-col-name="resultat" data-visible="false" data-orderable="false"></th>
+				<th data-col-name="error" data-visible="false" data-orderable="false"></th>
+				<th data-col-name="execucioMassivaId" data-visible="false" data-orderable="false"></th>
 			</tr>
 		</thead>
 	</table>
@@ -166,6 +173,7 @@
 					<th data-col-name="darreraData" data-converter="datetime"><spring:message code="auditoria.resum.darrera"/></th>
 					<th data-col-name="operacions"><spring:message code="auditoria.resum.operacions"/></th>
 					<th data-col-name="categories" data-orderable="false"><spring:message code="expedient.registre.categoria"/></th>
+					<th data-col-name="expedientId" data-visible="false" data-orderable="false"></th>
 				</tr>
 			</thead>
 		</table>

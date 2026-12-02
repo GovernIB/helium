@@ -81,6 +81,14 @@ public class RetrocesPurgaHelper {
 	@Lazy
 	private AuditoriaArxiuHelper auditoriaArxiuHelper;
 
+	/**
+	 * Data de tall "sense límit" (31/12/9999): purga totes les operacions de l'expedient. No pot ser més enllà, perquè
+	 * Oracle no admet dates posteriors a l'any 9999 (amb {@code Long.MAX_VALUE} les consultes fallaven).
+	 */
+	static Date senseLimit() {
+		return new Date(253402214400000L);
+	}
+
 	/** Purga programada: aplica les regles a tots els tipus d'expedient. */
 	public void purgar() {
 		purgar(null, null);
@@ -108,7 +116,7 @@ public class RetrocesPurgaHelper {
 			if (expedientId != null) {
 				Expedient expedient = expedientRepository.findById(expedientId).orElse(null);
 				if (expedient != null) {
-					purgarLot(java.util.Collections.singletonMap(expedientId, new Date(Long.MAX_VALUE / 2)), comptadors);
+					purgarLot(java.util.Collections.singletonMap(expedientId, senseLimit()), comptadors);
 				}
 			} else {
 				List<Long> tipusIds = expedientTipusId != null
@@ -155,7 +163,7 @@ public class RetrocesPurgaHelper {
 	 */
 	public long buidarExpedient(Expedient expedient) {
 		long[] comptadors = new long[3];
-		purgarExpedient(expedient.getId(), new Date(Long.MAX_VALUE / 2), comptadors);
+		purgarExpedient(expedient.getId(), senseLimit(), comptadors);
 		expedientLoggerHelper.afegirLogExpedient(
 				expedient.getId(),
 				ExpedientLogAccioTipus.RETROCES_PURGAR,
@@ -208,7 +216,7 @@ public class RetrocesPurgaHelper {
 
 	/** Purga tota la informació de retrocés de l'expedient (en arxivar-ne l'auditoria), dins la transacció en curs. */
 	void purgarTot(Long expedientId) {
-		purgarExpedient(expedientId, new Date(Long.MAX_VALUE / 2), new long[3]);
+		purgarExpedient(expedientId, senseLimit(), new long[3]);
 	}
 
 	/** Data fins a la qual es purga cada expedient del tipus (la més restrictiva de les regles). */
@@ -265,7 +273,7 @@ public class RetrocesPurgaHelper {
 			return;
 		}
 		// Els que encara referencien operacions que es poden retrocedir es conserven
-		for (RetrocesOperacio operacio : retrocesOperacioRepository.findAmbDocumentsFins(expedientId, new Date(Long.MAX_VALUE / 2))) {
+		for (RetrocesOperacio operacio : retrocesOperacioRepository.findAmbDocumentsFins(expedientId, senseLimit())) {
 			Set<Long> usats = new HashSet<>();
 			afegirDocuments(operacio, usats);
 			documents.removeAll(usats);

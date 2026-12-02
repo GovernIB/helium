@@ -129,9 +129,17 @@
 	            }
 			};
 			var dataTableLinkClick = function() {
+				// Confirmació amb la modal pròpia (webutilConfirmar); en acceptar es repeteix el clic
+				if ($(this).data('rdt-link-confirm') && !this._confirmat) {
+					var enllac = this;
+					webutilConfirmar($(this).data('rdt-link-confirm'), function() {
+						enllac._confirmat = true;
+						enllac.click();
+					});
+					return false;
+				}
+				this._confirmat = false;
 				var confirmat = true;
-				if ($(this).data('rdt-link-confirm'))
-					confirmat = confirm($(this).data('rdt-link-confirm'));
 				var ajax = ($(this).data("rdt-link-ajax") !== undefined) ? $(this).data("rdt-link-ajax") === true : false;
 				var callback = ($(this).data("rdt-link-callback") != undefined) ? $(this).data("rdt-link-callback") : false;
 				var modal = ($(this).data("rdt-link-modal") !== undefined) ? $(this).data("rdt-link-modal") === true : false;

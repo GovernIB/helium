@@ -46,10 +46,19 @@ function confirmar(e, form) {
 	var e = e || window.event;
 	e.cancelBubble = true;
 	if (e.stopPropagation) e.stopPropagation();
-	if (!comprovacio[form.expedientTipusId.value][form.definicioProcesId.selectedIndex])
-		return confirm("<spring:message code='expedient.iniciar.confirm_iniciar' />");
-	else
+	if (form._confirmat || comprovacio[form.expedientTipusId.value][form.definicioProcesId.selectedIndex])
 		return true;
+	// Confirmació amb una modal pròpia (el confirm() natiu bloqueja la pàgina); en acceptar es torna a enviar
+	var submitter = e.submitter;
+	webutilConfirmar("<spring:message code='expedient.iniciar.confirm_iniciar' javaScriptEscape='true'/>", function() {
+		form._confirmat = true;
+		if (submitter) {
+			submitter.click();
+		} else {
+			form.requestSubmit();
+		}
+	});
+	return false;
 }
 
 $(document).ready( function() {

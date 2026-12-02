@@ -139,6 +139,8 @@
 							$('.btn', modalBotons).each(function(index) {
 								var element = $(this);
 								var clon = element.clone();
+								// L'onclick de l'original s'executa en fer element.click(); al clon es duplicaria
+								clon.removeAttr('onclick');
 								if (element.data(settings.elementTancarData)) {
 									clon.on('click', function () {
 										$(iframe).parent().parent().parent().parent().data(settings.elementTancarData, 'true');

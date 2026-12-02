@@ -290,14 +290,95 @@ $(document).ajaxError(function(event, jqxhr, ajaxSettings, thrownError) {
 		$(this).find('select.select2-hidden-accessible').val(null).trigger("change");
 	}
 
+	/*
+	 * Confirmació amb una modal pròpia (Bootstrap) en lloc del confirm() natiu, que bloqueja la pàgina.
+	 * Crida acceptar() si l'usuari confirma. Els textos dels botons es poden passar a opcions.
+	 */
+	window.webutilConfirmar = function(missatge, acceptar, opcions) {
+		opcions = opcions || {};
+		var $modal = $('#webutil-confirmacio');
+		if ($modal.length == 0) {
+			$modal = $(
+				'<div id="webutil-confirmacio" class="modal fade" tabindex="-1" role="dialog">' +
+				'	<div class="modal-dialog" role="document">' +
+				'		<div class="modal-content">' +
+				'			<div class="modal-body"><p class="webutil-confirmacio-text" style="margin: 0; white-space: pre-line;"></p></div>' +
+				'			<div class="modal-footer">' +
+				'				<button type="button" class="btn btn-default webutil-confirmacio-cancelar" data-dismiss="modal"></button>' +
+				'				<button type="button" class="btn btn-primary webutil-confirmacio-acceptar"></button>' +
+				'			</div>' +
+				'		</div>' +
+				'	</div>' +
+				'</div>');
+			$('body').append($modal);
+		}
+		$('.webutil-confirmacio-text', $modal).text(missatge);
+		$('.webutil-confirmacio-cancelar', $modal).toggle(!opcions.nomesAcceptar);
+		$('.webutil-confirmacio-cancelar', $modal).text(opcions.textCancelar || 'Cancel·lar');
+		$('.webutil-confirmacio-acceptar', $modal).text(opcions.textAcceptar || 'Acceptar');
+		$('.webutil-confirmacio-acceptar', $modal).off('click').on('click', function() {
+			$modal.one('hidden.bs.modal', function() {
+				acceptar();
+			});
+			$modal.modal('hide');
+		});
+		$modal.modal('show');
+	};
+
+	/*
+	 * Per a onclick="return webutilConfirmarClic(this, '...')": demana confirmació amb la modal i, si s'accepta, torna
+	 * a fer el clic (enllaç o botó d'enviament).
+	 */
+	window.webutilConfirmarClic = function(element, missatge) {
+		if (element._confirmat) {
+			element._confirmat = false;
+			return true;
+		}
+		webutilConfirmar(missatge, function() {
+			element._confirmat = true;
+			element.click();
+		});
+		return false;
+	};
+
+	/* Per a onsubmit="return webutilConfirmarEnviament(event, this, '...')". */
+	window.webutilConfirmarEnviament = function(event, form, missatge) {
+		if (form._confirmat) {
+			form._confirmat = false;
+			return true;
+		}
+		var submitter = event && event.submitter;
+		webutilConfirmar(missatge, function() {
+			form._confirmat = true;
+			if (submitter) {
+				submitter.click();
+			} else {
+				form.requestSubmit();
+			}
+		});
+		return false;
+	};
+
+	/* Avís amb la modal pròpia en lloc de l'alert() natiu. */
+	window.webutilAvisar = function(missatge, despres) {
+		webutilConfirmar(missatge, despres || function() {}, {nomesAcceptar: true});
+	};
+
 	$.fn.webutilConfirm = function() {
 		$(this).click(function(e) {
-			if (confirm($(this).data('confirm'))) {
-				return true
-			} else {
-				e.stopImmediatePropagation();
-				return false;
+			// Confirmació amb la modal pròpia; en acceptar es repeteix el clic, que ja no la demana
+			if (this._confirmat) {
+				this._confirmat = false;
+				return true;
 			}
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			var element = this;
+			webutilConfirmar($(this).data('confirm'), function() {
+				element._confirmat = true;
+				element.click();
+			});
+			return false;
 		});
 	}
 	$.fn.webutilConfirmEval = function() {

@@ -283,6 +283,11 @@ public class RetrocesExecucioHelper {
 				if (!APLICADES.contains(retroces.getEstat())) {
 					prev.getErrors().add("Aquesta operació ja està retrocedida.");
 				}
+				// Desfer-la només amb les dades deixaria el procés endavant i l'operació marcada com a retrocedida
+				if (retroces.isTemporal() && pla.dadesArrel.getMotor() != null) {
+					prev.getErrors().add("Aquesta operació va tramitar una tasca: feu servir «Retrocedir fins aquí» "
+							+ "per tornar el procés enrere.");
+				}
 				pla.operacions.add(retroces);
 				break;
 			case TEMPORAL:

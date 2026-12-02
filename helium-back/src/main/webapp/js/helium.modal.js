@@ -114,9 +114,17 @@
 				dataTable: null
 			}, options);
 			$(this).on('click', function() {
+				// Confirmació amb la modal pròpia (webutilConfirmar); en acceptar es repeteix el clic
+				if ($(this).data('rdt-link-confirm') && !this._confirmat) {
+					var enllac = this;
+					webutilConfirmar($(this).data('rdt-link-confirm'), function() {
+						enllac._confirmat = true;
+						enllac.click();
+					});
+					return false;
+				}
+				this._confirmat = false;
 				var confirmat = true;
-				if ($(this).data('rdt-link-confirm'))
-					confirmat = confirm($(this).data('rdt-link-confirm'));
 				var ajax = ($(this).data("rdt-link-ajax") != undefined) ? $(this).data("rdt-link-ajax") === true : false;
 				var modal = ($(this).data("rdt-link-modal") != undefined) ? $(this).data("rdt-link-modal") === true : false;
 				var callback = ($(this).data("rdt-link-callback") != undefined) ? $(this).data("rdt-link-callback") : false;
@@ -233,6 +241,8 @@ function modalRefrescarElements(
 	$('#' + settings.buttonContainerId + ' .btn', $(iframe).contents()).each(function(index) {
 		var element = $(this);
 		var clon = element.clone();
+		// L'onclick de l'original s'executa en fer element.click(); al clon es duplicaria (p. ex. dues confirmacions)
+		clon.removeAttr('onclick');
 		if (clon.hasClass(settings.buttonCloseClass)) {
 			clon.on('click', function () {
 				$(iframe).parent().parent().parent().parent().data('modal-cancel', 'true');
@@ -274,6 +284,10 @@ function modalRefrescarElements(
 	}
 	// En fer submit dels formularis mostrar una roda carregant
 	$("form", $(iframe).contents()).submit(function( event ) {
+		if (event.isDefaultPrevented()) {
+			// Enviament aturat (p. ex. pendent d'una confirmació)
+			return;
+		}
 		$('.modal-body .div-dades-carregant').show();
 		$('.btn', $('.modal-footer')).prop('disabled', 'disabled');
 	});

@@ -61,11 +61,12 @@
 					<c:when test="${log.categoria == 'RETROCES'}">
 						<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/${log.id}/retroces"><c:param name="mode" value="REFER"/></c:url>" title="<spring:message code='expedient.registre.accio.refer'/>"><span class="fa fa-repeat"></span></a>
 					</c:when>
+					<c:when test="${log.retrocesTemporal}">
+						<%-- La tramitació d'una tasca només es retrocedeix en mode temporal (torna el procés enrere) --%>
+						<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/${log.id}/retroces"><c:param name="mode" value="TEMPORAL"/></c:url>" title="<spring:message code='expedient.registre.accio.temporal'/>"><span class="fa fa-reply-all"></span></a>
+					</c:when>
 					<c:otherwise>
 						<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/${log.id}/retroces"><c:param name="mode" value="SELECTIU"/></c:url>" title="<spring:message code='expedient.registre.accio.desfer'/>"><span class="fa fa-undo"></span></a>
-						<c:if test="${log.retrocesTemporal}">
-							<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/${log.id}/retroces"><c:param name="mode" value="TEMPORAL"/></c:url>" title="<spring:message code='expedient.registre.accio.temporal'/>"><span class="fa fa-reply-all"></span></a>
-						</c:if>
 					</c:otherwise>
 				</c:choose>
 			</c:if>

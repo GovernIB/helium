@@ -284,7 +284,17 @@
 					});
 					<c:choose>
 						<c:when test="${not ((expedientTipus.teNumero and expedientTipus.demanaNumero) or (expedientTipus.teTitol and expedientTipus.demanaTitol))}">
-							return confirm("<spring:message code='expedient.iniciar.confirm_iniciar' />");
+							// Confirmació amb una modal pròpia (el confirm() natiu bloqueja la pàgina); en acceptar es torna a clicar
+							if (this._confirmat) {
+								this._confirmat = false;
+								return true;
+							}
+							var boto = this;
+							webutilConfirmar("<spring:message code='expedient.iniciar.confirm_iniciar' javaScriptEscape='true'/>", function() {
+								boto._confirmat = true;
+								$(boto).click();
+							});
+							return false;
 						</c:when>
 						<c:otherwise>
 							return true;

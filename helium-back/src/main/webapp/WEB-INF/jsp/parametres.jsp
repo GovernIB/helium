@@ -36,7 +36,8 @@
 	</script>
 </head>
 <body>
-	<form:form cssClass="form-horizontal" enctype="multipart/form-data" method="post" modelAttribute="parametresCommand">
+	<c:url var="parametresAction" value="/modal/configuracio/parametres"/>
+	<form:form action="${parametresAction}" cssClass="form-horizontal" enctype="multipart/form-data" method="post" modelAttribute="parametresCommand">
 		<form:hidden path="pestanya" id="pestanya"/>
 		<ul id="parametres-pestanyes" class="nav nav-tabs" role="tablist">
 			<li class="${pestanya == 'general' ? 'active' : ''}"><a href="#parametres-general" data-pestanya="general" role="tab" data-toggle="tab"><spring:message code="configuracio.parametres.pestanya.general"/></a></li>
