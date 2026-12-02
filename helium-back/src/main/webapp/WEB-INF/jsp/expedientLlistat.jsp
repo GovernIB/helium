@@ -181,9 +181,9 @@ $(document).ready(function() {
 
 	// A vegades es creen dos inputs type hidden i s'envia accio=netejar,consultar #1258
 	$('#netejar').click(function() {
-		if ($(':input[name=accio]').length >= 1 ) {
+		if ($(':input[name=accio][type=hidden]').length >= 1 ) {
 				var i = 0;
-				$(':input[name=accio]').each(function(){
+				$(':input[name=accio][type=hidden]').each(function(){
 					if (i == 0) {
 						$(this).val('netejar');
 					} else {
@@ -420,6 +420,7 @@ function refrescaEstatSegonPla() {
 </head>
 <body>
 	<c:url value="/expedient" var="expedientUrl"/>
+	<c:url value="/modal/expedient" var="expedientModalUrl"/>
 	<form:form action="" method="post" cssClass="well" modelAttribute="expedientConsultaCommand">
 		<div class="row">
 			<div class="col-md-2">
@@ -662,9 +663,9 @@ function refrescaEstatSegonPla() {
 							<button class="btn btn-primary" data-toggle="dropdown"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.accions"/>&nbsp;<span class="caret"></span></button>
 							<ul class="dropdown-menu">
 								<li><a href="${expedientUrl}/{{:id}}" class="consultar-expedient"><span class="fa fa-folder-open"></span>&nbsp;<spring:message code="expedient.llistat.accio.consultar"/></a></li>
-								{{if !aturat && (permisStop)}}<li><a href="${expedientUrl}/{{:id}}/aturar" data-rdt-link-modal="true"><span class="fa fa-pause"></span>&nbsp;<spring:message code="expedient.llistat.accio.aturar"/></a></li>{{/if}}
+								{{if !aturat && (permisStop)}}<li><a href="${expedientModalUrl}/{{:id}}/aturar" data-rdt-link-modal="true"><span class="fa fa-pause"></span>&nbsp;<spring:message code="expedient.llistat.accio.aturar"/></a></li>{{/if}}
 								{{if aturat && (permisStop)}}<li><a href="${expedientUrl}/{{:id}}/reprendre" data-rdt-link-callback="recarregarTaula(taulaDades);" data-rdt-link-ajax="true" data-rdt-link-confirm="<spring:message code="expedient.eines.confirm_reprendre_tramitacio"/>"><span class="fa fa-play"></span>&nbsp;<spring:message code="expedient.llistat.accio.reprendre"/></a></li>{{/if}}
-								{{if !anulat && (permisCancel)}}<li><a href="${expedientUrl}/{{:id}}/anular" data-rdt-link-modal="true"><span class="fa fa-times"></span>&nbsp;<spring:message code="expedient.llistat.accio.anular"/></a></li>{{/if}}
+								{{if !anulat && (permisCancel)}}<li><a href="${expedientModalUrl}/{{:id}}/anular" data-rdt-link-modal="true"><span class="fa fa-times"></span>&nbsp;<spring:message code="expedient.llistat.accio.anular"/></a></li>{{/if}}
 								{{if anulat && (permisCancel)}}<li><a href="${expedientUrl}/{{:id}}/activar" data-rdt-link-callback="recarregarTaula(taulaDades);" data-rdt-link-ajax="true" data-rdt-link-confirm="<spring:message code="expedient.consulta.confirm.desanular"/>"><span class="fa fa-check"></span>&nbsp;<spring:message code="expedient.llistat.accio.activar"/></a></li>{{/if}}
 								{{if permisDelete}}<li><a href="${expedientUrl}/{{:id}}/delete" data-rdt-link-ajax="false" data-rdt-link-confirm="<spring:message code="expedient.llistat.confirmacio.esborrar"/>"><span class="fa fa-trash-o"></span>&nbsp;<spring:message code="expedient.llistat.accio.esborrar"/></a></li>{{/if}}
 							</ul>

@@ -234,7 +234,7 @@ public class AccioServiceImpl implements AccioService {
 		Page<Accio> page = accioRepository.findByFiltrePaginat(
 				expedientTipusId,
 				definicioProcesId,
-				filtre == null || "".equals(filtre),
+				filtre == null || filtre.isEmpty(),
 				filtre,
 				ambHerencia,
 				paginacioHelper.toSpringDataPageable(

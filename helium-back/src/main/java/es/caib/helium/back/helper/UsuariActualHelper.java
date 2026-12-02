@@ -21,6 +21,9 @@ public class UsuariActualHelper {
 	}
 
 	public static boolean isAdministrador(Authentication auth) {
+		if (auth == null) {
+			return false;
+		}
 		boolean isAdministrador = false;
 		List<GrantedAuthority> authorities = new ArrayList<GrantedAuthority>(auth.getAuthorities());
 		for (GrantedAuthority grantedAuthority : authorities) {
