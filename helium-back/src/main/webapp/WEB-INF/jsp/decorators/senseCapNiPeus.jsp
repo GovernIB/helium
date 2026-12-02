@@ -4,7 +4,8 @@
 <%@ taglib uri="http://www.opensymphony.com/sitemesh/decorator" prefix="decorator"%>
 
 <!DOCTYPE html>
-<html lang="en">
+<%-- Modals: la mateixa densitat compacta que la pàgina si l'usuari té la capçalera reduïda --%>
+<html lang="en"<c:if test="${preferenciesUsuari.cabeceraReducida}"> class="capcalera-compacta"</c:if>>
 <head>
 	<meta charset="utf-8">
 	<title><decorator:title default="Benvinguts" /></title>

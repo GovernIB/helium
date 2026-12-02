@@ -87,8 +87,14 @@
 	<div id="expedientTipus-pipelles" class="${menuLateral ? 'amb-menu-lateral' : 'amb-pestanyes'}">
 		<nav id="expedientTipus-menu" class="${menuLateral ? 'menu-lateral' : 'menu-pestanyes'}">
 			<c:choose>
-				<c:when test="${menuLateral}"><button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button></c:when>
+				<c:when test="${menuLateral}">
+					<div class="menu-lateral-capcalera">
+						<hel:vistaDisseny pestanyes="false"/>
+						<button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button>
+					</div>
+				</c:when>
 				<c:otherwise>
+					<hel:vistaDisseny pestanyes="true"/>
 					<div class="scroller scroller-left"><i class="glyphicon glyphicon-chevron-left"></i></div>
 					<div class="scroller scroller-right"><i class="glyphicon glyphicon-chevron-right"></i></div>
 					<div class="wrapper">

@@ -319,6 +319,40 @@ public class PerfilesController extends BaseController {
 		return get(request, model);
 	}
 
+	/** Capçalera reduïda (compacta) des del botó sota els logos: desa la preferència de l'usuari. */
+	@RequestMapping(value = "/preferencia/capcaleraReduida", method = RequestMethod.POST)
+	@ResponseBody
+	public boolean preferenciaCapcaleraReduida(
+			HttpServletRequest request,
+			@RequestParam boolean valor) {
+		actualitzarPreferencies(request, preferencies -> preferencies.setCabeceraReducida(valor));
+		return valor;
+	}
+
+	/** Disseny amb pestanyes o amb menú lateral des del tipus d'expedient o la definició de procés. */
+	@RequestMapping(value = "/preferencia/dissenyPestanyes", method = RequestMethod.POST)
+	@ResponseBody
+	public boolean preferenciaDissenyPestanyes(
+			HttpServletRequest request,
+			@RequestParam boolean valor) {
+		actualitzarPreferencies(request, preferencies -> preferencies.setDissenyPestanyes(valor));
+		return valor;
+	}
+
+	/** Modifica una preferència de l'usuari actual, la desa i actualitza la còpia de la sessió. */
+	private void actualitzarPreferencies(
+			HttpServletRequest request,
+			java.util.function.Consumer<UsuariPreferenciesDto> canvi) {
+		UsuariPreferenciesDto preferencies = aplicacioService.getUsuariPreferencies();
+		if (preferencies == null) {
+			preferencies = new UsuariPreferenciesDto();
+		}
+		preferencies.setCodi(request.getUserPrincipal().getName());
+		canvi.accept(preferencies);
+		adminService.updatePerfil(preferencies);
+		SessionHelper.getSessionManager(request).setPreferenciesUsuari(preferencies);
+	}
+
 	private PersonaDto getPersonaActual(
 			HttpServletRequest request) {
 		String usuariCodi = request.getUserPrincipal().getName();

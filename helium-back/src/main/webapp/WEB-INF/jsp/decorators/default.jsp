@@ -6,7 +6,8 @@
 <%@ taglib uri="http://www.opensymphony.com/sitemesh/decorator" prefix="decorator"%>
 <% pageContext.setAttribute("avisos",es.caib.helium.back.helper.AvisHelper.getAvisos(request));%>
 <!DOCTYPE html>
-<html lang="es">
+<%-- Capçalera reduïda (compacta) segons la preferència de l'usuari (El meu perfil o botó sota els logos) --%>
+<html lang="es"<c:if test="${preferenciesUsuari.cabeceraReducida}"> class="capcalera-compacta"</c:if>>
 <head>
 	<meta charset="utf-8">
 	<spring:message code="decorator.titol.default" var="titolDefault"/>
@@ -37,16 +38,6 @@
 			color:#666666;
 			padding-top: 148px;
 		}
-		.cabecera_reducida {height: 100px;}
-		.cabecera_reducida #govern-logo {margin-top: -15px;}
-		.cabecera_reducida #govern-logo img {height: 60px;}
-		.cabecera_reducida #app-logo {margin-top: -5px;}
-		.cabecera_reducida #app-logo > img {width :80%;}
-		.cabecera_reducida .navbar-app .navbar-nav {padding-top: 4px;}
-		.cabecera_reducida .nav.navbar-nav.navbar-right {padding-top: 8px;}
-		.cabecera_reducida .navbar-btn {margin-top: 0px;}
-		.cabecera_reducida .navbar-btn .btn {padding: 3px 12px;}
-		.cabecera_reducida-main {margin-top: -30px;}
 		.navbar-right {margin-right: 0px;}
 		.nav-consulta-tipus {
 			color: black;
@@ -205,6 +196,57 @@
 				$("#btnConsultes").remove();
 			}
 
+			// La pestanya té el mateix fons que la capçalera: la franja inferior del degradat a la seva posició
+			function fonsPestanyaCapcalera() {
+				var $capcalera = $('.navbar-app');
+				var $pestanya = $('#capcalera-commutar');
+				if ($pestanya.length == 0 || !$pestanya.is(':visible')) {
+					return;
+				}
+				var estil = window.getComputedStyle($capcalera[0]);
+				var x = $pestanya.offset().left - $capcalera.offset().left;
+				$pestanya.css({
+					'background-color': estil.backgroundColor != 'rgba(0, 0, 0, 0)' ? estil.backgroundColor : '',
+					'background-image': estil.backgroundImage,
+					'background-size': $capcalera.outerWidth() + 'px ' + $capcalera.outerHeight() + 'px',
+					'background-position': (-x) + 'px bottom'
+				});
+			}
+			fonsPestanyaCapcalera();
+			$(window).on('resize', fonsPestanyaCapcalera);
+
+			// Botó per reduir/ampliar la capçalera: es mostra en passar per sobre dels logos (o del botó) i desa la
+			// preferència "Capçalera" de l'usuari (la mateixa d'El meu perfil)
+			var amagarCommutar;
+			$('.navbar-app .navbar-header, #capcalera-commutar').on('mouseenter', function() {
+				clearTimeout(amagarCommutar);
+				$('#capcalera-commutar').addClass('visible');
+			}).on('mouseleave', function() {
+				amagarCommutar = setTimeout(function() {
+					$('#capcalera-commutar').removeClass('visible');
+				}, 600);
+			});
+			$('#capcalera-commutar').click(function() {
+				var compacta = !$('html').hasClass('capcalera-compacta');
+				aplicarCapcalera(compacta);
+				$(this).blur().tooltip('hide');
+				$.ajax({
+					type: 'POST',
+					url: '<c:url value="/perfil/preferencia/capcaleraReduida"/>',
+					data: {valor: compacta},
+					error: function() {
+						// No s'ha pogut desar: es torna a l'estat anterior
+						aplicarCapcalera(!compacta);
+					}
+				});
+			});
+			function aplicarCapcalera(compacta) {
+				$('html').toggleClass('capcalera-compacta', compacta);
+				heliumPlaceholdersCompactes();
+				$(document).trigger('heliumCapcalera', [compacta]);
+				$(window).trigger('resize');
+			}
+
 			$('[title]').tooltip({container: 'body', trigger : 'hover'});
 
 			$('#topBtn').click(function(){
@@ -219,6 +261,21 @@
 			 $('.arrow-top').fadeOut();
 			}
 		});
+
+		/*
+		 * Camps amb data-placeholder-compacte: amb la capçalera compacta (on els filtres no mostren els títols dels
+		 * camps) el placeholder passa a ser el nom del camp. Les pàgines el criden després de posar l'atribut.
+		 */
+		function heliumPlaceholdersCompactes() {
+			var compacta = $('html').hasClass('capcalera-compacta');
+			$('[data-placeholder-compacte]').each(function() {
+				var $camp = $(this);
+				if ($camp.attr('data-placeholder-normal') === undefined) {
+					$camp.attr('data-placeholder-normal', $camp.attr('placeholder') || '');
+				}
+				$camp.attr('placeholder', compacta ? $camp.attr('data-placeholder-compacte') : $camp.attr('data-placeholder-normal'));
+			});
+		}
 
 		function searchEntorns(text) {
 			fadeoutMs = 300;
@@ -239,9 +296,9 @@
 	</script>
 	<decorator:head />
 </head>
-<body>
+<body class="amb-capcalera">
 	<!-- default v3 -->
-	<div class="navbar navbar-default navbar-fixed-top navbar-app <c:if test="${not preferenciesUsuari.cabeceraReducida}">nav-container</c:if><c:if test="${preferenciesUsuari.cabeceraReducida}">cabecera_reducida</c:if>" role="navigation">
+	<div class="navbar navbar-default navbar-fixed-top navbar-app nav-container" role="navigation">
 		<div class="container container-v3">
 			<div class="navbar-header top-sep">
 				<div class="navbar-brand">
@@ -265,6 +322,7 @@
 			</div>
 			<div class="navbar-collapse collapse">
 				<div class="nav navbar-nav navbar-right">
+					<div class="capcalera-selectors">
 					<ul class="list-inline pull-right ul-menu">
 						<li class="dropdown big-size">
 							<c:if test="${fn:length(entorns) gt 1}"><a id="menuEntorns" href="#" data-toggle="dropdown"></c:if>
@@ -324,6 +382,7 @@
 							</script>
 						</li>
 					</ul>
+					</div>
 					<div class="clearfix"></div>
 					<div class="btn-group navbar-btn navbar-right">
 						<c:choose>
@@ -480,8 +539,14 @@
 				</div>
 			</div>
 		</div>
+		<%-- Pestanya per comprimir/expandir la capçalera, alineada a l'esquerra amb el contingut --%>
+		<div class="capcalera-commutar-fila">
+			<div class="container container-v3">
+				<button type="button" id="capcalera-commutar" class="capcalera-commutar" title="<spring:message code="decorator.capcalera.commutar"/>"><span class="fa"></span></button>
+			</div>
+		</div>
 	</div>
-	<div class="container container-v3 container-main <c:if test="${preferenciesUsuari.cabeceraReducida}">cabecera_reducida-main</c:if>">
+	<div class="container container-v3 container-main">
 		<div class="panel panel-default">
 			<c:set var="decoratorMetaTitle"><decorator:getProperty property="meta.title"/></c:set>
 			<c:set var="screen"><decorator:getProperty property="meta.screen"/></c:set>

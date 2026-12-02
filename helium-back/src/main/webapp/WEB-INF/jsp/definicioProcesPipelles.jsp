@@ -111,8 +111,14 @@
 	<div id="definicioProces-pipelles" class="${menuLateral ? 'amb-menu-lateral' : 'amb-pestanyes'}">
 		<nav id="definicioProces-menu" class="${menuLateral ? 'menu-lateral' : 'menu-pestanyes'}">
 			<c:choose>
-				<c:when test="${menuLateral}"><button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button></c:when>
+				<c:when test="${menuLateral}">
+					<div class="menu-lateral-capcalera">
+						<hel:vistaDisseny pestanyes="false"/>
+						<button type="button" class="menu-lateral-commutar"><span class="fa fa-angle-double-left"></span></button>
+					</div>
+				</c:when>
 				<c:otherwise>
+					<hel:vistaDisseny pestanyes="true"/>
 					<div class="scroller scroller-left"><i class="glyphicon glyphicon-chevron-left"></i></div>
 					<%-- Amb pestanyes, l'enllaç per tornar al tipus d'expedient va fora de la llista, alineat a la dreta --%>
 					<c:if test="${param.origen == 'expedientTipus' and not empty definicioProces.expedientTipus}">

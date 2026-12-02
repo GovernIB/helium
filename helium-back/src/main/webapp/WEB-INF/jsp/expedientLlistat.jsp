@@ -69,6 +69,27 @@
 	</style>
 <script>
 $(document).ready(function() {
+	// Capçalera compacta: el filtre no mostra els títols dels camps; els noms van als placeholders
+	$('#dataIniciInicial').attr('data-placeholder-compacte', "<spring:message code='expedient.llistat.filtre.compacte.data.inici.1' javaScriptEscape='true'/>");
+	$('#dataIniciFinal').attr('data-placeholder-compacte', "<spring:message code='expedient.llistat.filtre.compacte.data.inici.2' javaScriptEscape='true'/>");
+	$('#dataFiInicial').attr('data-placeholder-compacte', "<spring:message code='expedient.llistat.filtre.compacte.data.fi.1' javaScriptEscape='true'/>");
+	$('#dataFiFinal').attr('data-placeholder-compacte', "<spring:message code='expedient.llistat.filtre.compacte.data.fi.2' javaScriptEscape='true'/>");
+	heliumPlaceholdersCompactes();
+	// "Mostra anul·lats" no té placeholder (sempre té valor): amb la capçalera compacta la selecció porta el nom del camp
+	setTimeout(function() {
+		var $anulats = $('#mostrarAnulats');
+		var textAnulats = "<spring:message code='expedient.llistat.filtre.camp.anulats' javaScriptEscape='true'/>";
+		$anulats.select2('destroy').select2({
+			width: 'resolve',
+			minimumResultsForSearch: 10,
+			formatSelection: function(opcio) {
+				return ($('html').hasClass('capcalera-compacta') ? textAnulats + ': ' : '') + opcio.text;
+			}
+		});
+		$(document).on('heliumCapcalera', function() {
+			$anulats.select2('val', $anulats.val());
+		});
+	}, 0);
 	var taulaDadesExpedient = $("#taulaDades").heliumDataTable({
 		ajaxSourceUrl: "<c:url value="/expedient/datatable"/>",
 		localeUrl: "<c:url value="/js/dataTables-locales/dataTables_locale_ca.txt"/>",
@@ -443,7 +464,7 @@ function refrescaEstatSegonPla() {
 		</div>
 		<div class="row">
 			<div class="col-md-3">
-				<label><spring:message code="expedient.llistat.filtre.camp.data.inici"/></label>
+				<label class="filtre-titol"><spring:message code="expedient.llistat.filtre.camp.data.inici"/></label>
 				<div class="row">
 					<div class="col-md-6">
 						<hel:inputDate name="dataIniciInicial" textKey="expedient.llistat.filtre.camp.data.inici.1" placeholder="dd/mm/aaaa" inline="true"/>
@@ -454,7 +475,7 @@ function refrescaEstatSegonPla() {
 				</div>
 			</div>
 			<div class="col-md-3">
-				<label><spring:message code="expedient.llistat.filtre.camp.data.fi"/></label>
+				<label class="filtre-titol"><spring:message code="expedient.llistat.filtre.camp.data.fi"/></label>
 				<div class="row">
 					<div class="col-md-6">
 						<hel:inputDate name="dataFiInicial" textKey="expedient.llistat.filtre.camp.data.fi.1" placeholder="dd/mm/aaaa" inline="true"/>
@@ -465,7 +486,7 @@ function refrescaEstatSegonPla() {
 				</div>
 			</div>
 			<div class="col-md-2">
-				<label><spring:message code="expedient.llistat.filtre.camp.registreNumero"/></label>
+				<label class="filtre-titol"><spring:message code="expedient.llistat.filtre.camp.registreNumero"/></label>
 				<div class="row">
 					<div class="col-md-12">
 						<hel:inputText name="registreNumero"
@@ -475,7 +496,7 @@ function refrescaEstatSegonPla() {
 				</div>
 			</div>
 			<div class="col-md-2">
-				<label><spring:message code="expedient.llistat.filtre.camp.estat"/></label>
+				<label class="filtre-titol"><spring:message code="expedient.llistat.filtre.camp.estat"/></label>
 				<div class="row">
 					<div class="col-md-12">
 						<hel:inputSelect emptyOption="true" name="estatText" textKey="expedient.llistat.filtre.camp.estat" placeholderKey="expedient.llistat.filtre.camp.estat" optionItems="${estats}" optionValueAttribute="id" optionTextAttribute="nom" inline="true"/>
@@ -502,7 +523,7 @@ function refrescaEstatSegonPla() {
 					</c:choose>
 				</c:if> -->
 			<div class="col-md-2">
-				<label><spring:message code="expedient.llistat.filtre.camp.anulats"/></label>
+				<label class="filtre-titol"><spring:message code="expedient.llistat.filtre.camp.anulats"/></label>
 				<div class="row">
 					<div class="col-md-12">
 						<hel:inputSelect inline="true" name="mostrarAnulats" optionItems="${interessatTipus}" optionValueAttribute="valor" optionTextAttribute="codi"/>

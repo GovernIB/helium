@@ -44,7 +44,7 @@
 			<div class="input-group">
 				<div class="input-group date">
 					<form:input path="${campPath}" cssClass="form-control datetimepicker date" data-format="dd/MM/yyyy" id="${campPath}" placeholder="${campPlaceholder}" disabled="${disabled}"/>
-					<span class="input-group-addon btn_date" style="width:auto"><span class="fa fa-calendar"></span></span>
+					<span class="input-group-addon btn_date"><span class="fa fa-calendar"></span></span>
 				</div>
 			</div>
 			<c:if test="${not empty comment}">
@@ -62,7 +62,7 @@ $(document).ready(function() {
 	});
 	
 	//#1760 El selector de data no es veu correctament a les modals
-	//La solució no es augmentar 200px si o sí, es donar suficient espai a la modal
+	//La soluciï¿½ no es augmentar 200px si o sï¿½, es donar suficient espai a la modal
 	
 //  }).on('dp.show', function() {
 // 	debugger;

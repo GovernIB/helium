@@ -455,3 +455,268 @@ span.herencia {
 	font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
 	white-space: pre-line;
 }
+
+.input-group { width: 100%; }
+.form-control { width: 100%; }
+
+/* CAPÇALERA COMPACTA */
+/*********************************************/
+/* Pestanya per comprimir/expandir la capçalera: enganxada a sota, alineada a l'esquerra amb el contingut, amb el mateix
+   fons (la franja inferior del degradat) */
+.capcalera-commutar-fila {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
+	height: 0;
+}
+.capcalera-commutar {
+	position: relative;
+	display: block;
+	width: 34px;
+	height: 14px;
+	margin-left: 0; /* el contenidor té el mateix marge que el del contingut */
+	padding: 0;
+	border: 0;
+	border-radius: 0 0 6px 6px;
+	/* El fons es copia de la capçalera (default.jsp), ajustat a la posició de la pestanya */
+	background-color: #ff9523;
+	background-repeat: no-repeat;
+	color: white;
+	font-size: 9px;
+	line-height: 15px;
+	text-align: center;
+	cursor: pointer;
+	outline: none;
+	z-index: 1;
+}
+/* Amagat: es mostra en passar per sobre dels logos o del mateix botó (default.jsp) */
+.capcalera-commutar {
+	opacity: 0;
+	transition: opacity .2s;
+}
+.capcalera-commutar.visible,
+.capcalera-commutar:focus {
+	opacity: 1;
+}
+.capcalera-commutar:hover {
+	filter: brightness(1.1);
+}
+.capcalera-commutar .fa:before {
+	content: "\f077"; /* fa-chevron-up */
+}
+.capcalera-compacta .capcalera-commutar .fa:before {
+	content: "\f078"; /* fa-chevron-down */
+}
+@media (max-width: 767px) {
+	.capcalera-commutar-fila {
+		display: none;
+	}
+}
+/* Lletra per defecte un punt més petita (14px de Bootstrap → 13px). Select2 i els selectors de data l'hereten del body. */
+html.capcalera-compacta body,
+html.capcalera-compacta .btn:not(.btn-lg):not(.btn-sm):not(.btn-xs),
+html.capcalera-compacta .form-control:not(.input-lg):not(.input-sm),
+html.capcalera-compacta .input-group-addon,
+html.capcalera-compacta .dropdown-menu,
+html.capcalera-compacta .popover {
+	font-size: 13px;
+}
+/*
+ * Densitat compacta (amb la capçalera compacta, també a les modals): paddings i separacions entre un 20% i un 35% més
+ * petits que els de Bootstrap, per tenir més contingut en pantalla sense que quedi atapeït.
+ */
+/* Filtres: sense els títols dels camps (els noms van als placeholders, data-placeholder-compacte) */
+html.capcalera-compacta .filtre-titol {
+	display: none;
+}
+/* Botons i camps: 30px d'alçada (34px per defecte) */
+html.capcalera-compacta .btn:not(.btn-lg):not(.btn-sm):not(.btn-xs) {
+	padding: 5px 10px;
+}
+html.capcalera-compacta .form-control:not(textarea):not([multiple]):not(.input-lg):not(.input-sm):not(.select2-container) {
+	height: 30px;
+}
+html.capcalera-compacta .form-control:not(.input-lg):not(.input-sm):not(.select2-container) {
+	padding: 4px 10px;
+}
+html.capcalera-compacta .input-group-addon {
+	padding: 4px 10px;
+}
+html.capcalera-compacta .form-horizontal .control-label {
+	padding-top: 5px;
+}
+html.capcalera-compacta .form-group {
+	margin-bottom: 10px;
+}
+html.capcalera-compacta .help-block {
+	margin-top: 3px;
+	margin-bottom: 6px;
+}
+html.capcalera-compacta .checkbox,
+html.capcalera-compacta .radio {
+	margin-top: 6px;
+	margin-bottom: 6px;
+}
+/* Select2 (amb select2-bootstrap) */
+html.capcalera-compacta .select2-container .select2-choice {
+	height: 30px;
+}
+html.capcalera-compacta .select2-chosen,
+html.capcalera-compacta .select2-choice > span:first-child,
+html.capcalera-compacta .select2-container .select2-choices .select2-search-field input {
+	padding: 5px 10px;
+}
+html.capcalera-compacta .select2-container-multi .select2-choices .select2-search-field input {
+	height: 28px;
+}
+html.capcalera-compacta .select2-container-multi .select2-choices .select2-search-choice {
+	margin-top: 3px;
+	margin-bottom: 2px;
+}
+/* Taules */
+html.capcalera-compacta .table > thead > tr > th,
+html.capcalera-compacta .table > tbody > tr > th,
+html.capcalera-compacta .table > tfoot > tr > th,
+html.capcalera-compacta .table > thead > tr > td,
+html.capcalera-compacta .table > tbody > tr > td,
+html.capcalera-compacta .table > tfoot > tr > td {
+	padding: 5px 7px;
+}
+html.capcalera-compacta .table {
+	margin-bottom: 14px;
+}
+html.capcalera-compacta .pagination > li > a,
+html.capcalera-compacta .pagination > li > span {
+	padding: 4px 10px;
+}
+html.capcalera-compacta .pagination {
+	margin: 12px 0;
+}
+/* Contenidors */
+html.capcalera-compacta .well {
+	padding: 12px;
+	margin-bottom: 14px;
+}
+html.capcalera-compacta .panel {
+	margin-bottom: 14px;
+}
+html.capcalera-compacta .panel-body {
+	padding: 10px 12px;
+}
+html.capcalera-compacta .panel-heading {
+	padding: 6px 12px;
+}
+html.capcalera-compacta .alert {
+	padding: 10px 12px;
+	margin-bottom: 14px;
+}
+html.capcalera-compacta hr {
+	margin-top: 12px;
+	margin-bottom: 12px;
+}
+html.capcalera-compacta .nav-tabs > li > a,
+html.capcalera-compacta .nav-pills > li > a {
+	padding: 7px 12px;
+}
+html.capcalera-compacta .dropdown-menu > li > a {
+	padding: 2px 16px;
+}
+html.capcalera-compacta .modal-header,
+html.capcalera-compacta .modal-footer {
+	padding: 10px 12px;
+}
+html.capcalera-compacta .modal-body {
+	padding: 12px;
+}
+/* Menú lateral del disseny */
+html.capcalera-compacta .menu-lateral .nav > li > a {
+	padding: 4px 9px;
+}
+html.capcalera-compacta .menu-lateral.comprimit .nav > li > a {
+	padding: 4px 0;
+}
+
+@media (min-width: 768px) {
+	/* Només les pàgines amb capçalera (no les modals, que també tenen la classe per la densitat compacta) */
+	html.capcalera-compacta body.amb-capcalera {
+		padding-top: 98px;
+	}
+	html.capcalera-compacta .container-main {
+		margin-top: 0;
+	}
+	html.capcalera-compacta .navbar-app {
+		height: 80px;
+	}
+	html.capcalera-compacta .navbar-app .top-sep {
+		margin-top: 0;
+	}
+	html.capcalera-compacta #govern-logo {
+		margin-top: -3px;
+		padding: 0 18px 0 0;
+	}
+	html.capcalera-compacta #govern-logo img {
+		height: 56px;
+		width: auto;
+	}
+	html.capcalera-compacta #app-logo {
+		margin-top: 4px;
+		padding-left: 12px;
+	}
+	html.capcalera-compacta #app-logo > a > img {
+		height: 44px;
+		width: auto;
+	}
+	html.capcalera-compacta #app-logo > a > span {
+		font-size: 1.3em !important;
+		top: -8px !important;
+	}
+	html.capcalera-compacta .navbar-app .navbar-nav {
+		padding-top: 10px;
+	}
+	/* Entorn, tipus i usuari en una sola fila */
+	html.capcalera-compacta .capcalera-selectors {
+		display: flex;
+		justify-content: flex-end;
+		align-items: baseline;
+	}
+	html.capcalera-compacta .capcalera-selectors > .clearfix {
+		display: none;
+	}
+	html.capcalera-compacta .capcalera-selectors > .ul-menu {
+		float: none !important;
+		margin-bottom: 0;
+	}
+	html.capcalera-compacta .capcalera-selectors > .ul-menu:first-child {
+		margin-right: 5px;
+		padding-right: 10px;
+		border-right: 1px solid white;
+	}
+	html.capcalera-compacta .capcalera-selectors .big-size {
+		font-size: inherit;
+	}
+	html.capcalera-compacta .navbar-app .navbar-btn {
+		margin-top: 8px;
+		margin-bottom: 0;
+	}
+	html.capcalera-compacta .navbar-app .navbar-btn .btn {
+		padding-top: 4px;
+		padding-bottom: 4px;
+	}
+	/* Títol del contingut més baix: font i marges interns reduïts */
+	html.capcalera-compacta .container-main > .panel > .panel-heading {
+		padding-top: 5px;
+		padding-bottom: 5px;
+	}
+	html.capcalera-compacta .container-main .panel-heading h2 {
+		margin-top: 2px;
+		font-size: 22px;
+	}
+	html.capcalera-compacta .container-main .panel-heading h2 .text-limit {
+		margin-bottom: -5px;
+	}
+	html.capcalera-compacta #capcalera-botons .btn {
+		padding-top: 4px;
+		padding-bottom: 4px;
+	}
+}

@@ -128,3 +128,17 @@ function heliumPestanyesDesplacament($menu) {
 	});
 	reAdjust();
 }
+
+/* Canvi de vista (menú lateral o pestanyes) des del desplegable de vistaDisseny.tag: desa la preferència i recarrega. */
+$(document).on('click', '.vista-disseny [data-vista-pestanyes]', function(e) {
+	e.preventDefault();
+	var pestanyes = $(this).data('vista-pestanyes') === true || $(this).data('vista-pestanyes') === 'true';
+	$.ajax({
+		type: 'POST',
+		url: $(this).closest('ul').data('url'),
+		data: {valor: pestanyes},
+		success: function() {
+			location.reload();
+		}
+	});
+});

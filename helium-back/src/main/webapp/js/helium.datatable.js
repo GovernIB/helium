@@ -287,6 +287,26 @@
 				},
 				"fnDrawCallback": function(oSettings) {
 					$('.datatable-dades-carregant', this).hide();
+					// Selector d'elements per pàgina com a grup de botons, com als llistats de webutil.datatable.js
+					$('div.dataTables_length', this.closest('.dataTables_wrapper')).each(function() {
+						var $label = $('label', this);
+						var $select = $('select', this);
+						if ($select.length == 0 || $label.data('processed')) {
+							return;
+						}
+						var $botons = $('<div class="btn-group"></div>');
+						$('option', $select).each(function() {
+							var actiu = $(this).val() == $select.val();
+							$botons.append('<button type="button" value="' + $(this).val() + '" class="btn btn-default' + (actiu ? ' active' : '') + '">' + $(this).text() + '</button>');
+						});
+						$label.css('display', 'none').data('processed', true);
+						$(this).prepend($botons);
+						$('button', $botons).on('click', function() {
+							$('button', $botons).removeClass('active');
+							$(this).addClass('active');
+							$select.val($(this).val()).trigger('change');
+						});
+					});
 					$('.dataTables_info', this.parent()).removeClass('hidden');
 					if (oSettings.aoData.length === 0)
 						$('.dataTables_info', this.parent()).addClass('hidden');

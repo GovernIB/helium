@@ -23,7 +23,7 @@
 					<hel:inputSelect required="false" emptyOption="true" name="definicions" textKey="expedient.tipus.tasca.llistat.definicio.seleccionada" labelSize="4" optionItems="${definicions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
 				</div>
 				<div class="col-sm-6">
-					<hel:inputSelect required="false" emptyOption="true" name="versions" textKey="expedient.tipus.tasca.llistat.versio.seleccionada" optionItems="${versions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
+					<hel:inputSelect required="false" emptyOption="true" name="versions" textKey="expedient.tipus.tasca.llistat.versio.seleccionada" labelSize="4" optionItems="${versions}" optionValueAttribute="codi" optionTextAttribute="valor"/>
 				</div>
 			</div>
 		</form>
