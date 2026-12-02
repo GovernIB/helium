@@ -720,3 +720,42 @@ html.capcalera-compacta .menu-lateral.comprimit .nav > li > a {
 		padding-bottom: 4px;
 	}
 }
+
+/* EDITOR D'SCRIPTS (Monaco, js/helium.scriptEditor.js) */
+/*********************************************/
+.script-editor {
+	width: 100%;
+	border: 1px solid #ccc;
+	border-radius: 4px;
+	overflow: hidden;
+}
+.script-editor-marc {
+	position: relative;
+}
+.script-editor-maximitzar {
+	position: absolute;
+	top: 4px;
+	right: 18px;
+	z-index: 5;
+	opacity: .7;
+}
+.script-editor-maximitzar:hover {
+	opacity: 1;
+}
+/* Editor maximitzat: ocupa tota la finestra (en una modal, tot l'iframe) */
+.script-editor-marc.maximitzat {
+	position: fixed;
+	top: 8px;
+	right: 8px;
+	bottom: 8px;
+	left: 8px;
+	z-index: 3000;
+	background: #fff;
+	box-shadow: 0 0 0 9999px rgba(0, 0, 0, .3);
+}
+.script-editor-marc.maximitzat .script-editor {
+	height: 100% !important;
+}
+body.script-editor-obert {
+	overflow: hidden;
+}

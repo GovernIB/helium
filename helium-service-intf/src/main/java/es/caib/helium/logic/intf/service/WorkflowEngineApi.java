@@ -705,6 +705,14 @@ public interface WorkflowEngineApi {
 			HeliumApi api,
 			String script,
 			Map<String, Object> variables);
+	/**
+	 * Comprova un script Groovy sense executar-lo: sintaxi, variables no definides i crides a mètodes inexistents de
+	 * les variables de l'script. No s'executen les transformacions de compilació que podrien executar codi.
+	 *
+	 * @param variables variables que rep l'script (nom → nom complet de la classe), p. ex. heliumApi.
+	 * @return els errors; buida si és correcte.
+	 */
+	public List<es.caib.helium.commons.dto.ScriptErrorDto> validarScript(String script, Map<String, String> variables);
 	public Object evaluateExpression(
 			String taskInstanceInstanceId,
 			String processInstanceId,

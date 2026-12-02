@@ -442,4 +442,10 @@ public class DissenyServiceBean extends AbstractServiceEjb<DissenyService> imple
 		return delegateService.findExpedientTipusBySistraTramitCodi(sistraTramitCodi);
 	}
 
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public List<es.caib.helium.commons.dto.ScriptErrorDto> validarScript(String script, java.util.Map<String, String> variables) {
+		return delegateService.validarScript(script, variables);
+	}
+
 }

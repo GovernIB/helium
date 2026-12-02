@@ -206,6 +206,12 @@
 		#div_timer label {float:left;}
 		.btn {float: right;}
 	</style>
+	<script src="<c:url value="/js/helium.scriptEditor.js"/>"></script>
+	<script type="text/javascript">
+		$(document).ready(function() {
+			heliumScriptEditor('#scriptMas #script', {context: 'script', alcada: 220, maximitzable: true});
+		});
+	</script>
 </head>
 <body>
 	<div class="missatgesBlau">

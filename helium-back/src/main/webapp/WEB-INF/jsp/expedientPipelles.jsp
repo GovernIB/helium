@@ -574,7 +574,7 @@ dd.subproc {
 								<li><a data-rdt-link-modal-min-height="190" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedientId}/relacionats"/>"><span class="fa fa-link"></span>&nbsp;<spring:message code="expedient.info.accio.relacionar"/></a></li>
 							</c:if>
 							<c:if test="${expedient.permisScriptExe}">
-								<li><a data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedientId}/execucions"/>"><span class="fa fa-cog"></span>&nbsp;<spring:message code="expedient.info.accio.script"/></a></li>
+								<li><a data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedientId}/execucions"/>"><span class="fa fa-cog"></span>&nbsp;<spring:message code="expedient.info.accio.script"/></a></li>
 							</c:if>
 							<c:if test="${expedient.permisUndoEnd}">
 								<c:if test="${not empty expedient.dataFi}">

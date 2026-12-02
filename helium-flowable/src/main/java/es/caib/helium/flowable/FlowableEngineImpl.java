@@ -1077,6 +1077,11 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	}
 
 	@Override
+	public List<es.caib.helium.commons.dto.ScriptErrorDto> validarScript(String script, Map<String, String> variables) {
+		return new ValidadorScripts(variables).validar(script);
+	}
+
+	@Override
 	public Object evaluateExpression(String taskInstanceInstanceId, String processInstanceId, String expression,
 			Map<String, Object> valors) {
 		// TODO Auto-generated method stub

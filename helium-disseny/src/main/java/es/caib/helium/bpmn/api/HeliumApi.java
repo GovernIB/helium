@@ -8,21 +8,74 @@ import es.caib.helium.bpmn.engine.WProcessInstance;
 import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.bpmn.model.*;
 
+/**
+ * Serveis de Helium per als handlers i els scripts (variable {@code heliumApi}). Actua sobre l'expedient i la instància
+ * de procés on s'executa el handler o l'script.
+ */
 public interface HeliumApi {
 
+	/**
+	 * Valor d'una dada de l'expedient a la instància de procés actual (amb una tasca, primer la dada del formulari).
+	 *
+	 * @param codi codi de la dada.
+	 * @return el valor, o null si la dada no té valor.
+	 */
 	public <T> T getVariable(String codi);
+
+	/**
+	 * Modifica una dada de l'expedient a la instància de procés actual (amb una tasca, la dada del formulari).
+	 *
+	 * @param codi codi de la dada.
+	 * @param valor valor nou (null l'esborra).
+	 */
 	public void setVariable(String codi, Object valor);
+
+	/** Valor d'una dada, o {@code defaultValue} si no en té. */
 	public <T> T getVariableDefaultValue(String codi, T defaultValue);
+
+	/** Valor d'una dada com a data (accepta un text {@code dd/MM/yyyy}), o {@code defaultValue} si no en té. */
 	public Date getVariableDefaultValueAsDate(String codi, Object defaultValue);
+
+	/** Valor d'una dada com a enter, o {@code defaultValue} si no en té. */
 	public Integer getVariableDefaultValueAsInteger(String codi, Object defaultValue);
+
+	/** Valor d'una dada com a booleà, o {@code defaultValue} si no en té. */
 	public Boolean getVariableDefaultValueAsBoolean(String codi, Object defaultValue);
 
+	/** Informació de l'expedient: número, títol, dates, estat, interessat, georeferència... */
 	public ExpedientInfo getExpedientInfo();
+
+	/** Informació del tipus d'expedient. */
 	public ExpedientTipusInfo getExpedientTipusInfo();
 
+	/**
+	 * Informació d'un document de l'expedient, sense el contingut.
+	 *
+	 * @param documentCodi codi del document.
+	 * @return el document, o null si encara no s'ha adjuntat ni generat.
+	 */
 	public DocumentInfo getDocumentInfo(String documentCodi);
+
+	/**
+	 * Informació d'un document de l'expedient.
+	 *
+	 * @param documentCodi codi del document.
+	 * @param ambCongingut si cal carregar-ne també el contingut ({@code getArxiuContingut()}).
+	 * @return el document, o null si encara no s'ha adjuntat ni generat.
+	 */
 	public DocumentInfo getDocumentInfo(String documentCodi, boolean ambCongingut);
 
+	/**
+	 * Crea o substitueix un document de l'expedient amb el contingut indicat.
+	 *
+	 * @param documentCodi codi del document.
+	 * @param arxiuNom nom del fitxer.
+	 * @param arxiuContingut contingut del fitxer.
+	 * @param dataDocument data del document.
+	 * @param ambFirma si el document està signat.
+	 * @param firmaSeparada si la signatura és en un fitxer a part ({@code firmaContingut}).
+	 * @param firmaContingut contingut de la signatura separada.
+	 */
 	public DocumentInfo setDocument(
 		String documentCodi,
 		String arxiuNom,
@@ -32,15 +85,33 @@ public interface HeliumApi {
 		boolean firmaSeparada,
 		byte[] firmaContingut);
 
+	/** Esborra un document de l'expedient. */
 	public void deleteDocument(String documentCodi);
 
+	/** Crea una alerta per a un usuari, vinculada a l'expedient. */
 	public void alertaCrear(String usuariCodi, String text);
 
+	/**
+	 * Desa el CSV i l'URL de verificació d'un document en dues dades de l'expedient.
+	 *
+	 * @param documentCodi codi del document.
+	 * @param varCsv codi de la dada on es desa el CSV (si és buit, no es desa).
+	 * @param varUrl codi de la dada on es desa l'URL de verificació (si és buit, no es desa).
+	 */
 	public void documentConsultar(
 		String documentCodi,
 		String varCsv,
 		String varUrl);
 
+	/**
+	 * Adjunta a l'expedient una còpia d'un document com a annex.
+	 *
+	 * @param documentOrigen codi del document que es copia.
+	 * @param titol títol de l'annex.
+	 * @param data data de l'annex.
+	 * @param concatenarTitol si el títol de l'annex és el del document seguit de {@code titol}.
+	 * @param esborrarDocument si després s'esborra el document original.
+	 */
 	public void documentAdjuntar(
 		String documentOrigen,
 		String titol,
@@ -48,28 +119,41 @@ public interface HeliumApi {
 		boolean concatenarTitol,
 		boolean esborrarDocument);
 
+	/** Atura la tramitació de l'expedient amb el motiu indicat (es reprèn amb {@link #expedientReprendre()}). */
 	public void expedientAturar(String motiu);
 
+	/** Canvia l'estat de l'expedient (codi d'un estat del tipus d'expedient). */
 	public void expedientEstatModificar(String codi);
 
+	/** Modifica el comentari de l'expedient. */
 	public void expedientComentariModificar(String comentari);
 
+	/**
+	 * Desa dades de l'expedient en dades del procés. Cada paràmetre és el codi de la dada on es desa el valor (si és
+	 * buit, no es desa): número de registre, títol, número i data d'inici.
+	 */
 	public void expedientConsultar(
 		String varRegistreNumero,
 		String varTitol,
 		String varNumero,
 		String verDataInici);
 
+	/** Finalitza l'expedient. */
 	public void expedientFinalitzar();
 
+	/** Desfà la finalització de l'expedient; si {@code reprendre} és true, també en reprèn la tramitació. */
 	public void expedientDesfinalitzar(boolean reprendre);
 
+	/** Modifica el grup de l'expedient. */
 	public void expedientGrupModificar(String grup);
 
+	/** Modifica el número de l'expedient. */
 	public void expedientNumeroModificar(String numero);
 
+	/** Modifica el responsable de l'expedient (codi d'usuari). */
 	public void expedientResponsableModificar(String responsableCodi);
 
+	/** Modifica el títol de l'expedient. */
 	public void expedientTitolModificar(String titol);
 
 	/** Igual que la versió amb {@code codiPostal}, sense codi postal. */
@@ -97,6 +181,14 @@ public interface HeliumApi {
 		String canalNotif) {
 		interessatCrear(codi, nom, tipusDocIdent, documentIdent, dir3Codi, llinatge1, llinatge2, tipus, email, telefon, entregaPostal, entregaTipus, linia1, linia2, entregaDeh, entregaDehObligat, direccio, pais, provincia, municipi, canalNotif, null);
 	}
+
+	/**
+	 * Crea un interessat de l'expedient.
+	 *
+	 * @param codi codi de l'interessat dins l'expedient.
+	 * @param tipus tipus d'interessat (persona física, jurídica o administració).
+	 * @param canalNotif canal de notificació.
+	 */
 	public void interessatCrear(
 		String codi,
 		String nom,
@@ -146,6 +238,8 @@ public interface HeliumApi {
 		String canalNotif) {
 		interessatModificar(codi, nom, tipusDocIdent, documentIdent, dir3Codi, llinatge1, llinatge2, tipus, email, telefon, entregaPostal, entregaTipus, linia1, linia2, entregaDeh, entregaDehObligat, direccio, pais, provincia, municipi, canalNotif, null);
 	}
+
+	/** Modifica l'interessat de l'expedient amb aquest codi. Vegeu {@link #interessatCrear}. */
 	public void interessatModificar(
 		String codi,
 		String nom,
@@ -170,6 +264,7 @@ public interface HeliumApi {
 		String canalNotif,
 		String codiPostal);
 
+	/** Elimina l'interessat de l'expedient amb aquest codi. Llança HeliumHandlerException si no existeix. */
 	public void interessatEliminar(String codi);
 
 	/**
@@ -198,8 +293,19 @@ public interface HeliumApi {
 	 */
 	public void portasignaturesCancelar(Integer documentId);
 
+	/** Envia una notificació (Notib) d'un document de l'expedient. */
 	public void notificacioCrear(long expedientId, DadesNotificacio notificacio);
 
+	/**
+	 * Envia un correu electrònic.
+	 *
+	 * @param recipients destinataris.
+	 * @param ccRecipients destinataris en còpia (pot ser null).
+	 * @param bccRecipients destinataris en còpia oculta (pot ser null).
+	 * @param subject assumpte.
+	 * @param text cos del missatge.
+	 * @param attachments codis dels documents de l'expedient que s'adjunten (pot ser null).
+	 */
 	public void enviarEmail(
 		List<String> recipients,
 		List<String> ccRecipients,
@@ -208,7 +314,10 @@ public interface HeliumApi {
 		String text,
 		List<String> attachments);
 
+	/** Instància de procés on s'executa el handler o l'script. */
 	public WProcessInstance getProcessInstance();
+
+	/** Tasca des de la qual s'executa (p. ex. una acció d'un formulari), o null. */
 	public WTaskInstance getTaskInstance();
 
 	/**
@@ -232,6 +341,7 @@ public interface HeliumApi {
 	 */
 	public TerminiIniciatInfo getTerminiIniciat(String terminiCodi);
 
+	/** Definició del termini amb aquest codi (durada, laborable...). */
 	public TerminiInfo getTermini(String terminiCodi);
 
 	/**

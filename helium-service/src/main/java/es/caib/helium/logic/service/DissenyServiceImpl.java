@@ -1605,4 +1605,9 @@ public class DissenyServiceImpl implements DissenyService {
 		return handlerParams;
 	}
 
+	@Override
+	public List<es.caib.helium.commons.dto.ScriptErrorDto> validarScript(String script, Map<String, String> variables) {
+		return workflowEngineApi.validarScript(script, variables);
+	}
+
 }

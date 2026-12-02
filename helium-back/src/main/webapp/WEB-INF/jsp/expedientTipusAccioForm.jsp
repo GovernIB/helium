@@ -36,6 +36,13 @@
 	<script src="<c:url value="/webjars/select2/3.4.8/select2.min.js"/>"></script>
 	<script src="<c:url value="/js/select2-locales/select2_locale_${idioma}.js"/>"></script>
 	<script src="<c:url value="/js/helium.modal.js"/>"></script>
+	<script src="<c:url value="/js/helium.scriptEditor.js"/>"></script>
+	<script type="text/javascript">
+		$(document).ready(function() {
+			heliumScriptEditor('#script', {context: 'script', alcada: 220, maximitzable: true});
+			heliumScriptEditor('#scriptRetroces', {context: 'retroces', alcada: 160, maximitzable: true});
+		});
+	</script>
 </head>
 <body>
 	<form:form cssClass="form-horizontal" action="${formAction}" enctype="multipart/form-data" method="post" modelAttribute="expedientTipusAccioCommand">

@@ -429,4 +429,13 @@ public interface DissenyService {
 
 	public List<ExpedientTipusDto> findExpedientTipusBySistraTramitCodi(String sistraTramitCodi);
 
+	/**
+	 * Comprova un script Groovy sense executar-lo (editor d'scripts): sintaxi, variables no definides i mètodes
+	 * inexistents.
+	 *
+	 * @param variables variables que rep l'script (nom → nom complet de la classe).
+	 * @return els errors; buida si és correcte.
+	 */
+	public List<es.caib.helium.commons.dto.ScriptErrorDto> validarScript(String script, java.util.Map<String, String> variables);
+
 }

@@ -15,9 +15,13 @@
 		var e = e || window.event;
 		e.cancelBubble = true;
 		if (e.stopPropagation) e.stopPropagation();
-		return confirm('<spring:message code="expedient.accio.script.confirmacio"/>');
+		return webutilConfirmarEnviament(e, document.getElementById('scriptCommand'), '<spring:message code="expedient.accio.script.confirmacio" javaScriptEscape="true"/>');
 	}
+	$(document).ready(function() {
+		heliumScriptEditor('#script', {context: 'script', alcada: 'omplir'});
+	});
 </script>
+	<script src="<c:url value="/js/helium.scriptEditor.js"/>"></script>
 </head>
 <body>
 	<form:form id="scriptCommand" name="scriptCommand" action="scriptCommand" method="post" modelAttribute="expedientEinesScriptCommand" onsubmit="return confirmar(event)">

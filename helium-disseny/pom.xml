@@ -99,6 +99,10 @@
                 <configuration>
                     <source>11</source>
                     <target>11</target>
+                    <!-- Noms dels paràmetres per reflexió: els mostra l'autocompletat dels editors d'scripts -->
+                    <compilerArgs>
+                        <arg>-parameters</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
 			<!-- Source -->
