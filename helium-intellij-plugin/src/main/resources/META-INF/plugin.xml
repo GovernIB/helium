@@ -6,7 +6,8 @@
 		Edita les definicions de procés BPMN 2.0 de Helium (<code>.bpmn</code>, <code>.bpmn20.xml</code>) amb el
 		mateix editor visual que Helium: pestanya <b>Disseny</b> al costat de l'XML, handlers predefinits de
 		<code>helium-disseny</code> i handlers propis del projecte (classes que implementen
-		<code>HeliumBpmnHandler</code>).
+		<code>HeliumBpmnHandler</code>). Exporta definicions de procés i handlers en un paquet <code>.hpar</code> per
+		importar-lo a Helium i crea projectes de tipus d'expedient (New → Project).
 	]]></description>
 
 	<depends>com.intellij.modules.platform</depends>
@@ -14,9 +15,13 @@
 	<depends>com.intellij.java</depends>
 	<!-- Navegador incrustat on s'executa l'editor visual -->
 	<depends>com.intellij.modules.jcef</depends>
+	<!-- New → Project → Tipus d'expedient de Helium (projecte Maven) -->
+	<depends optional="true" config-file="helium-maven.xml">org.jetbrains.idea.maven</depends>
 
 	<extensions defaultExtensionNs="com.intellij">
 		<fileType name="XML" extensions="bpmn"/>
+		<!-- Paquet de desplegament de Helium (zip): es pot obrir a la vista de projecte -->
+		<fileType name="ARCHIVE" extensions="hpar"/>
 		<fileEditorProvider implementation="es.caib.helium.intellij.HeliumBpmnEditorProvider"/>
 		<notificationGroup id="Helium BPMN" displayType="BALLOON"/>
 		<!-- Plantilla de New → Diagrama BPMN de Helium (fileTemplates/internal/Helium BPMN.bpmn.ft) -->
@@ -26,6 +31,10 @@
 	<actions>
 		<action id="HeliumBpmn.NouFitxer" class="es.caib.helium.intellij.NouFitxerBpmnAction">
 			<add-to-group group-id="NewGroup" anchor="before" relative-to-action="NewFromTemplate"/>
+		</action>
+		<action id="HeliumBpmn.ExportarHpar" class="es.caib.helium.intellij.ExportarHparAction">
+			<add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+			<add-to-group group-id="ToolsMenu" anchor="last"/>
 		</action>
 	</actions>
 </idea-plugin>

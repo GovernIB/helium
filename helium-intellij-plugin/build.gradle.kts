@@ -43,6 +43,8 @@ dependencies {
         bundledPlugin("com.intellij.java")
         // Navegador incrustat (JCEF): des de 2026.x és un plugin a part
         bundledPlugin("com.intellij.modules.jcef")
+        // Projectes nous de tipus d'expedient (pom.xml importat amb Maven)
+        bundledPlugin("org.jetbrains.idea.maven")
         testFramework(TestFrameworkType.Platform)
         // Fixtures amb PSI de Java per provar la cerca de handlers propis
         testFramework(TestFrameworkType.Plugin.Java)
@@ -86,6 +88,8 @@ tasks.processResources {
     // L'editor es serveix des del classpath amb la mateixa ruta base que a Helium (/helium2back/designer/)
     from(designerDir.dir("dist")) {
         into("designer")
+        // L'editor d'scripts de Helium (Monaco i la seva documentació) no es fa servir a l'IDE
+        exclude("monaco/**", "script-docs.json")
     }
     from(catalegHandlers) {
         into("helium")
