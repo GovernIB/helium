@@ -596,7 +596,7 @@ public class ExpedientTipusController extends BaseExpedientTipusController {
 				ex);
 			throw ex;
 		}
-		return "v3/expedientTipusImportarOpcions";
+		return "expedientTipusImportarOpcions";
 	}
 
 	/** Acció d'enviament del fitxer i les opcions sobre les dades de l'expedient d'exportació.

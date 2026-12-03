@@ -9,16 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -1001,16 +992,22 @@ public class DissenyServiceImpl implements DissenyService {
 	@Override
 	@Transactional(readOnly = true)
 	public byte[] getRecursContingut(Long definicioProcesId, String nom) throws IOException {
-		return recursRepository
-					.findContingutByExpedientTipusIdAndDefinicioProcesIdAndName(
-						null,
-						definicioProcesId,
-						nom).orElse(null);
+		byte[] recurs = recursRepository
+									.findContingutByExpedientTipusIdAndDefinicioProcesIdAndName(
+										null,
+										definicioProcesId,
+										nom)
+									.orElse(null);
+		// Si no es troba el recurs a la taula de recursos el cerca al motor de workflow
+		if(recurs == null) {
+			DefinicioProces definicioProces = definicioProcesRepository.getReferenceById(definicioProcesId);
+			recurs = getRecursContingut(definicioProces.getBpmId(), nom);
+		}
+		return recurs;
 	}
 
 	private byte[] getRecursContingut(String processDefinitionId, String nom) throws IOException {
 		WProcessDefinition pd = workflowEngineApi.getProcessDefinition(processDefinitionId);
-		definicioProcesRepository.findByBpmId(processDefinitionId);
 		return workflowEngineApi.getResourceBytes(pd.getDeploymentId(), nom);
 	}
 
@@ -1422,7 +1419,7 @@ public class DissenyServiceImpl implements DissenyService {
 			byte[] contingut) {
 		DefinicioProcesExportacio exportacio = new DefinicioProcesExportacio();
 		boolean isBpmn = fitxer.endsWith(".bpmn") || fitxer.endsWith(".bpmn20.xml");
-		boolean isJar = fitxer.endsWith(".bar") || fitxer.endsWith(".jar") || fitxer.endsWith(".zip");
+		boolean isJar = fitxer.endsWith(".par") || fitxer.endsWith(".bar") || fitxer.endsWith(".jar") || fitxer.endsWith(".zip");
 		if (!(isBpmn || isJar)) {
 			throw new RuntimeException(
 					messageHelper.getMessage("definicio.proces.actualitzar.error.arxiuNom", new Object[] {fitxer}));

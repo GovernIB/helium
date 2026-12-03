@@ -1,0 +1,6 @@
+<!-- Extensions que necessiten el plugin de Maven (dependència opcional de plugin.xml) -->
+<idea-plugin>
+	<extensions defaultExtensionNs="com.intellij">
+		<moduleBuilder builderClass="es.caib.helium.intellij.TipusExpedientModuleBuilder" id="helium-tipus-expedient"/>
+	</extensions>
+</idea-plugin>

@@ -129,7 +129,7 @@ public class ExpedientConsultaInformeController extends BaseExpedientController 
 		model.addAttribute("expedientInformeParametrosCommand", parametrosCommand);
 		model.addAttribute("campsInformeParams", expedientService.findConsultaInformeParams(consultaId));
 		model.addAttribute("consultaId", consultaId);
-		return "v3/expedientConsultaInformeParams";
+		return "expedientConsultaInformeParams";
 	}
 
 	/** Mètode post amb un formulari de paràmetres. */

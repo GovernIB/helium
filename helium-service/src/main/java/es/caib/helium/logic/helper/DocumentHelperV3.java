@@ -189,7 +189,7 @@ public class DocumentHelperV3 {
 		ExpedientDocumentDto expedientDocumentDto = null;
 		ExpedientDocument expedientDocument = expedientDocumentHelper.findExpedientDocument(null, processInstanceId, null, documentCodi);
 		if (expedientDocument != null) {
-			expedientDocumentDto = findOnePerInstanciaProces(processInstanceId, expedientDocument.getDocumentStore(), arxiuActiu);			
+			expedientDocumentDto = findOnePerInstanciaProces(processInstanceId, expedientDocument.getDocumentStore(), arxiuActiu);
 		}
 		return expedientDocumentDto;
 	}
@@ -1352,12 +1352,12 @@ public class DocumentHelperV3 {
 				esborrarDocument = false;
 			}
 
-			if ( expedient.isArxiuActiu() 
-					&& documentStore.getArxiuUuid() != null 
+			if ( expedient.isArxiuActiu()
+					&& documentStore.getArxiuUuid() != null
 					&& !"".equals(documentStore.getArxiuUuid())) {
-				
+
 				// Si està integrat amb l'Arxiu no ha d'esborrar els documents lligats a les notificacions
-				if (documentStore.getAnnexId() != null 
+				if (documentStore.getAnnexId() != null
 						|| anotacioAnnexRepository.findByDocumentStoreId(documentStoreId).size() > 0) {
 					// No esborra el document si apunta a un annexo o si hi ha cap annex d'anotació amb aquest document store
 					esborrarDocument = false;
@@ -1383,12 +1383,12 @@ public class DocumentHelperV3 {
 			} else if (processInstanceId != null) {
 				expedientDocumentRepository.deleteByProcessInstanceIdAndDocumentStoreId(processInstanceId, documentStoreId);
 			}
+
 			if (esborrarDocument && retrocesHelper.isActiu(expedient)) {
 				// Amb retrocés, l'esborrat és lògic: el document queda sense enllaç (es pot tornar a enllaçar en
 				// retrocedir) i l'esborra la purga quan ja no es pot retrocedir l'operació.
 				esborrarDocument = false;
 			}
-			
 			if (esborrarDocument) {
 				// Mira si hi ha cap altre expedientDocument que faci referència al documentStore abans d'esborrar la informació del document
 				List<Long> variableInstanceIds = expedientDocumentRepository.findExpedientDocumentIdsByDocumentStoreId(
@@ -2361,9 +2361,6 @@ public class DocumentHelperV3 {
 				task.getId(),
 				document.getCodi());
 
-		if (documentStore == null)
-			documentStore = expedientDocumentHelper.findByProcessAndCodi(task.getProcessInstanceId(), document.getCodi());
-
 		if (documentStore != null) {
 			dto.setDocumentStoreId(documentStore.getId());
 			dto.setArxiuNom(documentStore.getArxiuNom());
@@ -2742,9 +2739,9 @@ public class DocumentHelperV3 {
 		if (expedient != null) {
 			// Dona d'alta la relació de l'expedient amb el document
 			expedientDocumentHelper.setDocument(
-					expedient.getId(), 
-					processInstanceId, 
-					taskInstanceId, 
+					expedient.getId(),
+					processInstanceId,
+					taskInstanceId,
 					documentStore);
 		}
 	}
@@ -3285,13 +3282,13 @@ public class DocumentHelperV3 {
 	}
 
 	/** Consulta els diferents id d'expedients que tenen instàncies de variables que apunten a un documentStore.
-	 * 
+	 *
 	 * @param documentStoreId Identificador del documentStore
 	 * @return Retorna una llista de tots els expedients que contenen instàncies de variables de tipus document o adjunt
 	 * que apunten al document store per id.
 	 */
 	public List<Long> findExpedientsIdsByDocumentStoreId(Long documentStoreId) {
-		
+
 		return expedientDocumentRepository.findExpedientsIdsByDocumentStoreId(documentStoreId);
 	}
 
@@ -3314,7 +3311,7 @@ public class DocumentHelperV3 {
 		}
 		return null;
 	}
-	
+
 	/** Troba la definició del document per expedient i instància de procés */
 	public Document findDocumentDisseny(
 		Long expedientId,
@@ -3335,7 +3332,7 @@ public class DocumentHelperV3 {
 			// Troba la definició pel procés
 			WProcessInstance processInstance = workflowEngineApi.getRootProcessInstance(processInstanceId);
 			return documentRepository.findByDefinicioProces(
-					processInstance.getProcessDefinitionId(), 
+					processInstance.getProcessDefinitionId(),
 					codi);
 		}
 	}

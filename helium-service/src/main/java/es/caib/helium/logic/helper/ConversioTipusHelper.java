@@ -577,7 +577,7 @@ public class ConversioTipusHelper {
 					ExpedientTascaDto target = new ExpedientTascaDto();
 
 					target.setId(source.getTaskId());
-					target.setTitol(source.getName());
+					target.setTitol(source.getName() != null? source.getName() : source.getDescription());
 					target.setBpmName(source.getTaskCode());
 					target.setExpedientId(source.getExpedient().getId());
 					target.setExpedientIdentificador(source.getExpedient().getNumeroDefault());

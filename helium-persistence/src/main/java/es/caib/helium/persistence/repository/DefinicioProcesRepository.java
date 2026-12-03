@@ -175,7 +175,7 @@ public interface DefinicioProcesRepository extends JpaRepository<DefinicioProces
 			"    and dp.entorn.id = :entornId " +
 			"	 and dp.bpmKey = :bpmKey " +
 			"order by dp.versio desc")
-	List<DefinicioProces> findByEntornIBpmKey(
+	List<DefinicioProces> findGlobalByEntornIBpmKey(
 			@Param("entornId") Long entornId,
 			@Param("bpmKey") String bpmKey);
 

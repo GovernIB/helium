@@ -535,7 +535,7 @@ public class DefinicioProcesHelper {
 			ExpedientTipus expedientTipus,
 			boolean hasStartTask) {
 		DefinicioProces definicio = null;
-		boolean isJar = nomDeploy.endsWith(".bar") || nomDeploy.endsWith(".jar") || nomDeploy.endsWith(".zip");
+		boolean isJar = nomDeploy.endsWith(".par") || nomDeploy.endsWith(".bar") || nomDeploy.endsWith(".jar") || nomDeploy.endsWith(".zip");
 		WProcessDefinition dpd = workflowEngineApi.desplegar(
 				nomDeploy,
 				contingutDeploy,
@@ -1367,7 +1367,7 @@ public class DefinicioProcesHelper {
 		}
 		// De l'entorn
 		if ((versions == null || versions.isEmpty()))
-			versions = definicioProcesRepository.findByEntornIBpmKey(entornId,
+			versions = definicioProcesRepository.findGlobalByEntornIBpmKey(entornId,
 																	bpmKey);
 		return versions;
 	}

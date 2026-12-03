@@ -234,6 +234,13 @@ public interface WorkflowEngineApi {
             String processName);
 
 	/**
+	 * Obté totes les instàncies de procés d'una definició de procés, donat el seu ID
+	 *
+	 */
+	public List<WProcessInstance> findProcessInstancesWithProcessDefinitionId(
+		String processDefinictionId);
+
+	/**
 	 * Obté les instàncies de procés del procés principal, i dels subprocessos donat l'identificador del procés principal
 	 *
 	 * @param rootProcessInstanceId

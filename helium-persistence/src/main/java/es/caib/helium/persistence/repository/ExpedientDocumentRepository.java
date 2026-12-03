@@ -63,10 +63,10 @@ public interface ExpedientDocumentRepository extends JpaRepository<ExpedientDocu
 	public void deleteByDocumentStoreId(Long documentStoreId);
 //
 //	/** Obté els documents d'un expedient per una tasca concreta. */
-//	@Query("SELECT ed.documentStore from ExpedientDocument ed" +
-//		" WHERE " +
-//		" 	ed.expedient.id = :expedientId AND " +
-//		" 	ed.taskId = :taskId")
+	@Query("SELECT ed.documentStore from ExpedientDocument ed" +
+		" WHERE " +
+		" 	ed.expedient.id = :expedientId AND " +
+		" 	ed.taskId = :taskId")
 	public List<DocumentStore> findDocumentStoreByExpedientIdAndTaskId(
 		@Param("expedientId") Long expedientId,
 		@Param("taskId") String  taskId);
@@ -112,7 +112,7 @@ public interface ExpedientDocumentRepository extends JpaRepository<ExpedientDocu
 //		@Param("processIdIsNull") Boolean processIdIsNull,
 //		@Param("taskId") String taskId,
 //		@Param("taskIdIsNull") Boolean taskIdIsNull);
-	
+
 	/** Obté l'expedientDocument a partir del codi, procés i tasca. */
 	@Query("from ExpedientDocument ed " +
 		" where " +
@@ -129,7 +129,7 @@ public interface ExpedientDocumentRepository extends JpaRepository<ExpedientDocu
 		@Param("taskId") String taskId,
 		@Param("taskIdIsNull") Boolean taskIdIsNull);
 //
-//	
+//
 //
 //	@Query("SELECT ed.documentStore from ExpedientDocument ed " +
 //			" WHERE " +
@@ -145,37 +145,37 @@ public interface ExpedientDocumentRepository extends JpaRepository<ExpedientDocu
 
 	public void deleteByProcessInstanceIdAndDocumentStoreId(String processInstanceId, Long documentStoreId);
 //
-//	
+//
 	/** Consulta els diferents id d'expedients que tenen instàncies de variables que apunten a un documentStore.
-	 * 
+	 *
 	 * @param documentStoreId Identificador del documentStore
 	 * @return Retorna una llista de tots els expedients que contenen instàncies de variables de tipus document o adjunt
 	 * que apunten al document store per id.
 	 */
-	@Query("select distinct(ed.expedient.id) " + 
-			"from ExpedientDocument ed " + 
+	@Query("select distinct(ed.expedient.id) " +
+			"from ExpedientDocument ed " +
 			"where ed.documentStore.id = :documentStoreId ")
 	public List<Long> findExpedientsIdsByDocumentStoreId(@Param("documentStoreId") Long documentStoreId);
-//	
+//
 //	/** Troba la llista d'identificadors d'entrades de docuemnts d'expedients pel document store
-//	 * que a més siguin diferents al process instance passat per paràmetre o al task id passat per peràmetre. 
+//	 * que a més siguin diferents al process instance passat per paràmetre o al task id passat per peràmetre.
 //	 * També hauria de filtrar les tasques finalitzades.
 //	 */
-//	@Query("select ed.id " + 
+//	@Query("select ed.id " +
 //			"from ExpedientDocument ed " +
-//			"where ed.documentStore.id = :documentStoreId " + 
+//			"where ed.documentStore.id = :documentStoreId " +
 //			"	and (:processInstanceId <> ed.processInstanceId) " +
 //			"	and (ed.taskId is null or :taskId <> ed.taskId) ")
 //	public List<Long> findVariableInstanceIdsByDocumentStoreId(
 //			@Param("documentStoreId") Long documentStoreId,
 //			@Param("processInstanceId") String processInstanceId,
 //			@Param("taskId") String taskId);
-	
-	
-	
+
+
+
 	/** Troba la llista d'identificadors de expedientDocument  per documents i adjunts per un document store
-	 * que a més siguin diferents al processInstanceId passat per paràmetre o al taskInstanceId passat per peràmetre. 
-	 * 
+	 * que a més siguin diferents al processInstanceId passat per paràmetre o al taskInstanceId passat per peràmetre.
+	 *
 	 * @param documentStoreId
 	 * @param esNullProcessInstanceId
 	 * @param processInstanceId
@@ -183,9 +183,9 @@ public interface ExpedientDocumentRepository extends JpaRepository<ExpedientDocu
 	 * @param taskInstanceId
 	 * @return
 	 */
-	@Query("select distinct(ed.id) " + 
+	@Query("select distinct(ed.id) " +
 		"from ExpedientDocument ed " +
-		"where ed.documentStore.id = :documentStoreId " + 
+		"where ed.documentStore.id = :documentStoreId " +
 		"	and (:processInstanceId <> ed.processInstanceId) " +
 		"	and (ed.taskId is null or :taskId <> ed.taskId) ")
 	public List<Long> findExpedientDocumentIdsByDocumentStoreId(

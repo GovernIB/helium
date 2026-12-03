@@ -15,6 +15,7 @@ import es.caib.helium.logic.intf.service.AlertaService;
 import es.caib.helium.persistence.entity.Alerta;
 import es.caib.helium.persistence.repository.AlertaRepository;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Servei per gestionar els tokens dels expedients
@@ -31,6 +32,7 @@ public class AlertaServiceImpl implements AlertaService{
 	private ConversioTipusHelper conversioTipusHelper;
 
 	@Override
+	@Transactional
 	public AlertaDto marcarLlegida(Long alertaId) {
 		Alerta alerta = alertaRepository.findById(alertaId).orElse(null);
 
@@ -44,6 +46,7 @@ public class AlertaServiceImpl implements AlertaService{
 	}
 
 	@Override
+	@Transactional
 	public AlertaDto marcarNoLlegida(Long alertaId) {
 		Alerta alerta = alertaRepository.findById(alertaId).orElse(null);
 
@@ -57,6 +60,7 @@ public class AlertaServiceImpl implements AlertaService{
 	}
 
 	@Override
+	@Transactional
 	public AlertaDto marcarEsborrada(Long alertaId) {
 		Alerta alerta = alertaRepository.findById(alertaId).orElse(null);
 

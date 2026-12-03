@@ -169,7 +169,7 @@ public class TascaTramitacioController extends BaseTascaController {
 		if (ModalHelper.isModal(request))
 			return modalUrlTancar(false);
 
-		return "v3/entitatNoDisponible";
+		return "entitatNoDisponible";
 	}
 
 	@RequestMapping(value = "/{tascaId}/{pipellaActiva}", method = RequestMethod.GET)

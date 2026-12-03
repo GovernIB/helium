@@ -117,6 +117,11 @@ final class CatalegHandlers {
 	}
 
 	static List<JsonObject> propis(Project project) {
+		return classesPropies(project).stream().map(CatalegHandlers::handlerPropi).toList();
+	}
+
+	/** Classes del projecte que implementen {@code HeliumBpmnHandler} i es poden instanciar, ordenades pel nom. */
+	static List<PsiClass> classesPropies(Project project) {
 		PsiClass interficie = JavaPsiFacade.getInstance(project)
 				.findClass(INTERFICIE_HANDLER, GlobalSearchScope.allScope(project));
 		if (interficie == null) {
@@ -127,7 +132,6 @@ final class CatalegHandlers {
 				.stream()
 				.filter(CatalegHandlers::esInstanciable)
 				.sorted(Comparator.comparing(PsiClass::getQualifiedName))
-				.map(CatalegHandlers::handlerPropi)
 				.toList();
 	}
 

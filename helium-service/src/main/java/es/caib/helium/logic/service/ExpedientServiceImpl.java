@@ -992,6 +992,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				null,
 				null,
 				MostrarAnulatsDto.SI.equals(mostrarAnulats),
+				MostrarAnulatsDto.NOMES_ANULATS.equals(mostrarAnulats),
 				nomesTasquesPersonals,
 				nomesTasquesGrup,
 				nomesErrors,
@@ -3269,17 +3270,18 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		List<String> processInstancesIds = new ArrayList<String>();
 
 		// Consulta totes les instàncies de procés per
-		for (WProcessInstance pi :
-			workflowEngineApi.findProcessInstancesWithProcessDefinitionName(
-				bpmKey)) {
-			if (pi.getEndTime() == null) {
-				// Recupera l'expedient i si és del tipus que toca afegegeix l'id a la llista
-				Expedient expedient = expedientRepository.findByProcessInstanceId(pi.getRootProcessInstanceId());
-				if (expedient != null
-						&& ((expedientTipusId != null && expedient.getTipus().getId() == expedientTipusId)
-								|| (entornId != null && expedient.getEntorn().getId() == entornId ))) {
+		List<DefinicioProces> definicionsProces;
+
+		if(expedientTipusId != null)
+			definicionsProces = definicioProcesRepository.findByExpedientTipusIBpmKey(expedientTipusId, bpmKey);
+		else
+			definicionsProces = definicioProcesRepository.findGlobalByEntornIBpmKey(entornId, bpmKey);
+
+		for(DefinicioProces definicioProces : definicionsProces) {
+			for (WProcessInstance pi :
+				workflowEngineApi.findProcessInstancesWithProcessDefinitionId(definicioProces.getBpmId())) {
+				if (pi.getEndTime() == null)
 					processInstancesIds.add(pi.getId());
-				}
 			}
 		}
 		return processInstancesIds;

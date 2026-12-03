@@ -154,7 +154,7 @@ public interface ExpedientRepository extends JpaRepository<Expedient, Long> {
 			"        or e.processInstanceId in (:rootProcessInstanceIdsAmbTasquesActives4) " +
 			"        or e.processInstanceId in (:rootProcessInstanceIdsAmbTasquesActives5)) " +
 			"and (:idsSeleccionatsEmpty = true or e.id in (:idsSeleccionats)) " +
-			"and (:mostrarAnulats = true or e.anulat = false) " +
+			"and (((:mostrarAnulats = true or e.anulat = false) and :mostrarNomesAnulats = false) or (:mostrarNomesAnulats = true and e.anulat = true))" +
 			"and (:nomesAlertes = false or e.errorDesc is not null) " +
 			"and (:mostrarTasquesPersonals = false or 0 < (select count(et.id) from ExpedientTasca et where et.expedient = e and et.open = true and et.assignee is not null)) " +
 			"and (:mostrarTasquesGrup = false or 0 < (select count(et.id) from ExpedientTasca et where et.expedient = e and et.open = true and et.assignee is null and et.groupId is not null)) " +
@@ -190,6 +190,7 @@ public interface ExpedientRepository extends JpaRepository<Expedient, Long> {
 			@Param("rootProcessInstanceIdsAmbTasquesActives4") Collection<String> rootProcessInstanceIdsAmbTasquesActives4,
 			@Param("rootProcessInstanceIdsAmbTasquesActives5") Collection<String> rootProcessInstanceIdsAmbTasquesActives5,
 			@Param("mostrarAnulats") boolean mostrarAnulats,
+			@Param("mostrarNomesAnulats") boolean mostrarNomesAnulats,
 			@Param("mostrarTasquesPersonals") boolean mostrarTasquesPersonals,
 			@Param("mostrarTasquesGrup") boolean mostrarTasquesGrup,
 			@Param("nomesErrors") boolean nomesErrors,

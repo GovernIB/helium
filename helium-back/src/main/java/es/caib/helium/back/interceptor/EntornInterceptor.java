@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+import javax.servlet.DispatcherType;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -54,6 +55,9 @@ public class EntornInterceptor implements HandlerInterceptor {
 			HttpServletResponse response,
 			Object handler) throws Exception {
 
+		if (request.getDispatcherType() != DispatcherType.REQUEST)
+			return true;
+
 		if(request.getServletPath().startsWith("/entorn"))
 				return true;
 
@@ -63,10 +67,15 @@ public class EntornInterceptor implements HandlerInterceptor {
 					SessionHelper.VARIABLE_ENTORN_ACTUAL_V3);
 			EntornDto entornActual = null;
 			String canviEntorn = request.getParameter(VARIABLE_REQUEST_CANVI_ENTORN);
-			List<EntornDto> entorns = entornService.findActiusAmbPermisAcces();
-			request.setAttribute("entorns", entorns);
+			List<EntornDto> entorns;
+			try {
+				entorns = entornService.findActiusAmbPermisAcces();
+				request.setAttribute("entorns", entorns);
+			} catch (Exception e) {
+				entorns = List.of();
+			}
 			// Nova implementació
-			if (entorns.size() == 0
+			if (entorns.isEmpty()
 					&& !UsuariActualHelper.isAdministrador()) {
 				if (request.getServletPath().startsWith("")) {
 		            ModelAndView mav = new ModelAndView("entornNoDisponible");
@@ -224,6 +233,8 @@ public class EntornInterceptor implements HandlerInterceptor {
 			HttpServletResponse response,
 			Object handler,
 			Exception ex) {
+		if (request.getDispatcherType() != DispatcherType.REQUEST)
+			return;
 		EntornActual.setEntornId(null);
 		aplicacioService.clearExpedient();
 	}
