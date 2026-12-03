@@ -266,7 +266,7 @@ public interface DissenyService {
 			Long definicioProcesId,
 			String nom) throws IOException;
 
-	/** Retorna el contingut del .par de la definició de procés. */
+	/** Retorna el contingut del .zip de la definició de procés. */
 	public byte[] getParContingut(Long definicioProcesId);
 
 	/**
@@ -315,8 +315,8 @@ public interface DissenyService {
 			Long entornId,
 			String codiDomini);
 
-	/** Mètode per rebre un arxiu .par i actualitzar els handlers de la darrera versió d'una definició
-	 * de procés existent a l'entorn amb la informació dels handlers continguda a l'arxiu .par.
+	/** Mètode per rebre un arxiu .zip i actualitzar els handlers de la darrera versió d'una definició
+	 * de procés existent a l'entorn amb la informació dels handlers continguda a l'arxiu .zip.
 	 * @param entornId
 	 * @param nomArxiu Nom per comprovar que acabi amb ar.
 	 * @param contingut Contingut del fitxe d'exportació bpm que conté entre altra informació els handlers

@@ -3,16 +3,16 @@
  */
 package es.caib.helium.logic.service;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import javax.annotation.Resource;
 
+import es.caib.helium.commons.constants.ExportacioTipusEnum;
+import es.caib.helium.commons.exportacio.*;
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,24 +73,6 @@ import es.caib.helium.commons.exception.NoTrobatException;
 import es.caib.helium.commons.exception.PermisDenegatException;
 import es.caib.helium.commons.exception.SistemaExternException;
 import es.caib.helium.commons.exception.ValidacioException;
-import es.caib.helium.commons.exportacio.AccioExportacio;
-import es.caib.helium.commons.exportacio.AgrupacioExportacio;
-import es.caib.helium.commons.exportacio.CampExportacio;
-import es.caib.helium.commons.exportacio.ConsultaCampExportacio;
-import es.caib.helium.commons.exportacio.ConsultaExportacio;
-import es.caib.helium.commons.exportacio.DefinicioProcesExportacio;
-import es.caib.helium.commons.exportacio.DocumentExportacio;
-import es.caib.helium.commons.exportacio.DominiExportacio;
-import es.caib.helium.commons.exportacio.EnumeracioExportacio;
-import es.caib.helium.commons.exportacio.EnumeracioValorExportacio;
-import es.caib.helium.commons.exportacio.EstatExportacio;
-import es.caib.helium.commons.exportacio.ExpedientTipusExportacio;
-import es.caib.helium.commons.exportacio.ExpedientTipusExportacioCommandDto;
-import es.caib.helium.commons.exportacio.MapeigSistraExportacio;
-import es.caib.helium.commons.exportacio.RegistreMembreExportacio;
-import es.caib.helium.commons.exportacio.TascaExportacio;
-import es.caib.helium.commons.exportacio.TerminiExportacio;
-import es.caib.helium.commons.exportacio.ValidacioExportacio;
 import es.caib.helium.commons.utils.MessageHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.DefinicioProcesHelper;
@@ -407,7 +389,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		entity.setNotificacioAvisTextSms(expedientTipus.getNotificacioAvisTextSms());
 		entity.setNotificacioOficiTitol(expedientTipus.getNotificacioOficiTitol());
 		entity.setNotificacioOficiText(expedientTipus.getNotificacioOficiText());
-		while (entity.getSequenciaAny().size() > 0) {
+		while (!entity.getSequenciaAny().isEmpty()) {
 			SequenciaAny s = entity.getSequenciaAny().get(entity.getSequenciaAny().firstKey());
 			entity.getSequenciaAny().remove(s.getAny());
 			sequenciaRepository.delete(s);
@@ -610,7 +592,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 					command.getId());
 
 		// Construeix l'objecte
-		ExpedientTipusExportacio exportacio = new ExpedientTipusExportacio();
+		ExpedientTipusExportacio exportacio = new ExpedientTipusExportacio(ExportacioTipusEnum.EXPEDIENT_TIPUS, "1.0");
 		// Dades del tipus d'expedient
 		exportacio.setAnyActual(tipus.getAnyActual());
 		exportacio.setCodi(tipus.getCodi());
@@ -957,6 +939,17 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 				}
 		}
 
+		// Recursos
+		List<Recurs> recursos = recursRepository.findByExpedientTipusId(command.getId());
+		for(Recurs recurs : recursos) {
+			RecursExportacio recursExp = new RecursExportacio();
+			recursExp.setNom(recurs.getNom());
+			recursExp.setClasse(recurs.isClasse());
+			recursExp.setHandler(recurs.isHandler());
+			recursExp.setContingut(recurs.getContingut());
+			exportacio.getRecursos().add(recursExp);
+		}
+
 		// Herència
 		if (command.isTasquesHerencia())
 			// Exporta la informació de les dades d'herència
@@ -1133,7 +1126,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		// Accions
 		Accio accio;
 		Map<String, Accio> accions = new HashMap<String, Accio>();
-		if (command.getAccions().size() > 0) {
+		if (!command.getAccions().isEmpty()) {
 			for(AccioExportacio accioExportat : importacio.getAccions() ) {
 				if (command.getAccions().contains(accioExportat.getCodi())){
 					accio = null;
@@ -1171,7 +1164,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 
 		// Estats
 		Estat estat;
-		if (command.getEstats().size() > 0)
+		if (!command.getEstats().isEmpty())
 		{
 			Map<String, Estat> estatsImportatsMap = new HashMap<String, Estat>();
 			for(EstatExportacio estatExportat : importacio.getEstats() )
@@ -1315,13 +1308,13 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 			estat.setCodi("inici");
 			estat.setNom("Estat inicial");
 			estat.setOrdre(1);
-			estat = estatRepository.save(estat);
+			estatRepository.save(estat);
 		}
 
 		// Agrupacions
 		Map<String, CampAgrupacio> agrupacions = new HashMap<String, CampAgrupacio>();
 		CampAgrupacio agrupacio;
-		if (command.getAgrupacions().size() > 0)
+		if (!command.getAgrupacions().isEmpty())
 			for(AgrupacioExportacio agrupacioExportat : importacio.getAgrupacions() )
 				if (command.getAgrupacions().contains(agrupacioExportat.getCodi())){
 					agrupacio = null;
@@ -1357,7 +1350,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		for (Enumeracio e : enumeracioRepository.findGlobals(entorn.getId()))
 			enumeracionsEntorn.put(e.getCodi(), e);
 		Enumeracio enumeracio;
-		if (command.getEnumeracions().size() > 0)
+		if (!command.getEnumeracions().isEmpty())
 			for(EnumeracioExportacio enumeracioExportat : importacio.getEnumeracions() )
 				if (command.getEnumeracions().contains(enumeracioExportat.getCodi())){
 					enumeracio = enumeracions.get(enumeracioExportat.getCodi());
@@ -1400,7 +1393,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		for (Domini d : dominiRepository.findGlobals(entorn.getId()))
 			dominisEntorn.put(d.getCodi(), d);
 		Domini domini;
-		if (command.getDominis().size() > 0)
+		if (!command.getDominis().isEmpty())
 			for(DominiExportacio dominiExportat : importacio.getDominis() )
 				if (command.getDominis().contains(dominiExportat.getCodi())){
 					domini = dominis.get(dominiExportat.getCodi());
@@ -1443,7 +1436,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		Map<Camp, CampExportacio> registres = new HashMap<Camp, CampExportacio>();
 		Map<Camp, CampExportacio> campsTipusConsulta = new HashMap<Camp, CampExportacio>();
 		Camp camp;
-		if (command.getVariables().size() > 0) {
+		if (!command.getVariables().isEmpty()) {
 			for(CampExportacio campExportat : importacio.getCamps() )
 				if (command.getVariables().contains(campExportat.getCodi())){
 					camp = null;
@@ -1582,7 +1575,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		// Documents
 		Map<String, Document> documents = new HashMap<String, Document>();
 		Document document;
-		if (command.getDocuments().size() > 0)
+		if (!command.getDocuments().isEmpty())
 			for(DocumentExportacio documentExportat : importacio.getDocuments() )
 				if (command.getDocuments().contains(documentExportat.getCodi())){
 					document = null;
@@ -1654,7 +1647,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 
 		// Terminis
 		Termini termini;
-		if (command.getTerminis().size() > 0)
+		if (!command.getTerminis().isEmpty())
 			for(TerminiExportacio terminiExportat : importacio.getTerminis() )
 				if (command.getTerminis().contains(terminiExportat.getCodi())){
 					termini = null;
@@ -1719,7 +1712,9 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 								null,
 								command.isSobreEscriure());
 						expedientTipus.addDefinicioProces(definicioProces);
-					} else {
+					}
+					/*
+					else {
 						// En el cas dels expedients per estats s'actualitzen els handlers sobre la definició existent.ç
 						DefinicioProces definicioProcesEstat =
 								definicioProcesRepository.findDarreraVersioAmbTipusExpedientIBpmKey(
@@ -1729,6 +1724,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 								definicioProcesEstat,
 								definicioExportat.getContingutDeploy());
 					}
+					*/
 				}
 		}
 
@@ -1833,36 +1829,40 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 			}
 		}
 
+		// Recursos
+		for(RecursExportacio recursExp : importacio.getRecursos()) {
+			Optional<Recurs> recursOptional = recursRepository
+				.findByExpedientTipusAndDefinicioProcesAndNom(
+					expedientTipus,
+					null,
+					recursExp.getNom());
+
+			if(recursOptional.isPresent() && !sobreEscriure)
+				continue;
+
+			Recurs recurs;
+			if(recursOptional.isPresent()) {
+				recurs = recursOptional.get();
+				recurs.setNom(recursExp.getNom());
+				recurs.setClasse(recursExp.isClasse());
+				recurs.setHandler(recursExp.isHandler());
+				recurs.setContingut(recursExp.getContingut());
+			} else {
+				recurs = new Recurs(
+					recursExp.getNom(),
+					recursExp.isClasse(),
+					recursExp.isHandler(),
+					new Date(),
+					recursExp.getContingut(),
+					expedientTipus,
+					null);
+			}
+			recursRepository.save(recurs);
+		}
+
 		return conversioTipusHelper.convertir(
 				expedientTipusRepository.save(expedientTipus),
 				ExpedientTipusDto.class);
-	}
-
-	/** Publica els recursos del .par en la definició de procés per estats. */
-	private void updateHandlers(
-			DefinicioProces definicioProcesEstat,
-			byte[] contingut)
-	{
-		ZipInputStream zipInputStream = new ZipInputStream(new ByteArrayInputStream(contingut));
-		try {
-			//processDefinition = ProcessDefinition.parseParZipInputStream(zipInputStream);
-		} catch (Exception e) {
-			throw new DeploymentException(
-					messageHelper.getMessage("definicio.proces.actualitzar.error.parse"));
-		}
-		//TODO HELIUM2 : resoldre l'actualització de handlers
-//		// Construeix la llista de handlers a partir del contingut del fitxer .par que acabin amb .class
-//		@SuppressWarnings("unchecked")
-//		Map<String, byte[]> bytesMap = jbpmProcessDefinition.getProcessDefinition().getFileDefinition().getBytesMap();
-//		Map<String, byte[]> handlers = new HashMap<String, byte[]>();
-//		for (String nom : bytesMap.keySet())
-//			if (nom.endsWith(".class")) {
-//				handlers.put(nom, bytesMap.get(nom));
-//			}
-//		// Actualitza els handlers de la darrera versió de la definició de procés
-//		jbpmHelper.updateHandlers(
-//				Long.parseLong(definicioProcesEstat.getJbpmId()),
-//				handlers);
 	}
 
 	@Override
@@ -3021,7 +3021,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 			}
 			out.close();
 		} catch (Exception e) {
-			String errMsg = "Error construint el .par del tipus d'expedient " + expedientTipusId + ": " + e.getMessage();
+			String errMsg = "Error construint el .zip del tipus d'expedient " + expedientTipusId + ": " + e.getMessage();
 			logger.error(errMsg, e);
 			throw new RuntimeException(errMsg, e);
 		}

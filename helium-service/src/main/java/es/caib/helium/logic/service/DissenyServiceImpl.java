@@ -17,6 +17,7 @@ import java.util.zip.ZipOutputStream;
 
 import javax.annotation.Resource;
 
+import es.caib.helium.commons.constants.ExportacioTipusEnum;
 import es.caib.helium.commons.dto.handlers.HandlerParametreDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -1011,7 +1012,7 @@ public class DissenyServiceImpl implements DissenyService {
 		return workflowEngineApi.getResourceBytes(pd.getDeploymentId(), nom);
 	}
 
-	/** Retorna el contingut del .par de la definició de procés. */
+	/** Retorna el contingut del .zip de la definició de procés. */
 	@Override
 	@Transactional(readOnly = true)
 	public byte[] getParContingut(Long definicioProcesId) {
@@ -1034,7 +1035,7 @@ public class DissenyServiceImpl implements DissenyService {
 			}
 			out.close();
 		} catch (Exception e) {
-			String errMsg = "Error construint el .par de la definició de procés " + definicioProcesId + ": " + e.getMessage();
+			String errMsg = "Error construint el .zip de la definició de procés " + definicioProcesId + ": " + e.getMessage();
 			logger.error(errMsg, e);
 			throw new RuntimeException(errMsg, e);
 		}
@@ -1334,7 +1335,7 @@ public class DissenyServiceImpl implements DissenyService {
 
 		//TODO HELIUM2: resoldre l'actualització i propagació de handlers entre versions
 
-//		// Construeix la llista de handlers a partir del contingut del fitxer .par que acabin amb .class
+//		// Construeix la llista de handlers a partir del contingut del fitxer .zip que acabin amb .class
 //		WProcessDefinition jbpmProcessDefinition = workflowEngineApi.getProcessDefinition(definicioProcesOrigen.getJbpmId());
 //		@SuppressWarnings("unchecked")
 //		Map<String, byte[]> bytesMap = jbpmProcessDefinition.getProcessDefinition().getFileDefinition().getBytesMap();
@@ -1417,9 +1418,8 @@ public class DissenyServiceImpl implements DissenyService {
 	public DefinicioProcesExportacio getDefinicioProcesExportacioFromContingut(
 			String fitxer,
 			byte[] contingut) {
-		DefinicioProcesExportacio exportacio = new DefinicioProcesExportacio();
 		boolean isBpmn = fitxer.endsWith(".bpmn") || fitxer.endsWith(".bpmn20.xml");
-		boolean isJar = fitxer.endsWith(".par") || fitxer.endsWith(".bar") || fitxer.endsWith(".jar") || fitxer.endsWith(".zip");
+		boolean isJar = fitxer.endsWith(".jar") || fitxer.endsWith(".zip");
 		if (!(isBpmn || isJar)) {
 			throw new RuntimeException(
 					messageHelper.getMessage("definicio.proces.actualitzar.error.arxiuNom", new Object[] {fitxer}));
@@ -1457,6 +1457,8 @@ public class DissenyServiceImpl implements DissenyService {
 			throw new DeploymentException(
 					messageHelper.getMessage("definicio.proces.actualitzar.error.definicio.null"));
 		}
+
+		DefinicioProcesExportacio exportacio = new DefinicioProcesExportacio(ExportacioTipusEnum.DEFINICIO, String.valueOf(processDefinition.getVersion()));
 		exportacio.setNomDeploy(fitxer);
 		exportacio.setContingutDeploy(contingut);
 		DefinicioProcesDto dto = new DefinicioProcesDto();

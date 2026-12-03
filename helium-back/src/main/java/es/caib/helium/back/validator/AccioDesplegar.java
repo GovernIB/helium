@@ -9,7 +9,7 @@ import javax.validation.Constraint;
 import javax.validation.Payload;
 
 /**
- * Validador per a la comanda de desplegament d'un .par de la definició de correu.
+ * Validador per a la comanda de desplegament d'un .zip de la definició de correu.
  */
 @Constraint(validatedBy = AccioDesplegarValidator.class)
 @Target({ ElementType.TYPE, ElementType.ANNOTATION_TYPE })

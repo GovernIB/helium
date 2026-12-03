@@ -9,12 +9,12 @@ import es.caib.helium.back.command.ExpedientTipusAccioDesplegarCommand;
 import es.caib.helium.back.helper.MessageHelper;
 
 /**
- * Validador per a la comanda de desplegament d'un .par de la definició de correu.
+ * Validador per a la comanda de desplegament d'un .zip de la definició de correu.
  */
 public class AccioDesplegarValidator implements ConstraintValidator<AccioDesplegar, ExpedientTipusAccioDesplegarCommand>{
 
 	private String codiMissatge;
-	
+
 	@Override
 	public void initialize(AccioDesplegar anotacio) {
 		codiMissatge = anotacio.message();
@@ -23,7 +23,7 @@ public class AccioDesplegarValidator implements ConstraintValidator<AccioDespleg
 	@Override
 	public boolean isValid(ExpedientTipusAccioDesplegarCommand command, ConstraintValidatorContext context) {
 		boolean valid = true;
-		
+
 		try {
 			if (command.getFile().getBytes() == null || command.getFile().getBytes().length == 0) {
 				context.buildConstraintViolationWithTemplate(
@@ -31,7 +31,7 @@ public class AccioDesplegarValidator implements ConstraintValidator<AccioDespleg
 				.addNode("file")
 				.addConstraintViolation();
 				valid = false;
-			} 
+			}
 		} catch (IOException e) {
 			context.buildConstraintViolationWithTemplate(
 					MessageHelper.getInstance().getMessage( this.codiMissatge + ".error.lectura"))
@@ -41,7 +41,7 @@ public class AccioDesplegarValidator implements ConstraintValidator<AccioDespleg
 		}
 		if (!valid)
 			context.disableDefaultConstraintViolation();
-		
+
 		return valid;
 	}
 

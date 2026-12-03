@@ -12,6 +12,8 @@ import java.util.zip.ZipOutputStream;
 
 import javax.annotation.Resource;
 
+import es.caib.helium.commons.constants.ExportacioTipusEnum;
+import es.caib.helium.commons.exportacio.*;
 import es.caib.helium.persistence.entity.*;
 import es.caib.helium.persistence.repository.*;
 import org.slf4j.Logger;
@@ -27,19 +29,6 @@ import es.caib.helium.commons.dto.PortafirmesFluxInfoDto;
 import es.caib.helium.commons.dto.TascaDto;
 import es.caib.helium.commons.exception.DeploymentException;
 import es.caib.helium.commons.exception.ExportException;
-import es.caib.helium.commons.exportacio.AccioExportacio;
-import es.caib.helium.commons.exportacio.AgrupacioExportacio;
-import es.caib.helium.commons.exportacio.CampExportacio;
-import es.caib.helium.commons.exportacio.CampTascaExportacio;
-import es.caib.helium.commons.exportacio.DefinicioProcesExportacio;
-import es.caib.helium.commons.exportacio.DefinicioProcesExportacioCommandDto;
-import es.caib.helium.commons.exportacio.DocumentExportacio;
-import es.caib.helium.commons.exportacio.DocumentTascaExportacio;
-import es.caib.helium.commons.exportacio.FirmaTascaExportacio;
-import es.caib.helium.commons.exportacio.RegistreMembreExportacio;
-import es.caib.helium.commons.exportacio.TascaExportacio;
-import es.caib.helium.commons.exportacio.TerminiExportacio;
-import es.caib.helium.commons.exportacio.ValidacioExportacio;
 import es.caib.helium.commons.utils.MessageHelper;
 import es.caib.helium.bpmn.engine.WProcessDefinition;
 import es.caib.helium.bpmn.engine.WUserTask;
@@ -153,7 +142,7 @@ public class DefinicioProcesHelper {
 		// Agrupacions
 		Map<String, CampAgrupacio> agrupacions = new HashMap<String, CampAgrupacio>();
 		CampAgrupacio agrupacio;
-		if (importAll || command.getAgrupacions().size() > 0)
+		if (importAll || !command.getAgrupacions().isEmpty())
 			for(AgrupacioExportacio agrupacioExportat : importacio.getAgrupacions() )
 				if (importAll || command.getAgrupacions().contains(agrupacioExportat.getCodi())){
 					agrupacio = null;
@@ -182,7 +171,7 @@ public class DefinicioProcesHelper {
 		Map<Camp, CampExportacio> registres = new HashMap<Camp, CampExportacio>();
 		Map<Camp, CampExportacio> campsTipusConsulta = new HashMap<Camp, CampExportacio>();
 		Camp camp;
-		if (importAll || command.getVariables().size() > 0) {
+		if (importAll || !command.getVariables().isEmpty()) {
 			for(CampExportacio campExportat : importacio.getCamps() )
 				if (importAll || command.getVariables().contains(campExportat.getCodi())){
 					camp = null;
@@ -286,7 +275,7 @@ public class DefinicioProcesHelper {
 		// Documents
 		Map<String, Document> documents = new HashMap<String, Document>();
 		Document document;
-		if (importAll || command.getDocuments().size() > 0)
+		if (importAll || !command.getDocuments().isEmpty())
 			for(DocumentExportacio documentExportat : importacio.getDocuments() )
 				if (importAll || command.getDocuments().contains(documentExportat.getCodi())){
 					document = null;
@@ -353,9 +342,40 @@ public class DefinicioProcesHelper {
 					documents.put(documentExportat.getCodi(), document);
 				}
 
+		// Recursos
+		for(RecursExportacio recursExp : importacio.getRecursos()) {
+			Optional<Recurs> recursOptional = recursRepository
+				.findByExpedientTipusAndDefinicioProcesAndNom(
+					expedientTipus,
+					null,
+					recursExp.getNom());
+
+			if(recursOptional.isPresent() && !sobreEscriure)
+				continue;
+
+			Recurs recurs;
+			if(recursOptional.isPresent()) {
+				recurs = recursOptional.get();
+				recurs.setNom(recursExp.getNom());
+				recurs.setClasse(recursExp.isClasse());
+				recurs.setHandler(recursExp.isHandler());
+				recurs.setContingut(recursExp.getContingut());
+			} else {
+				recurs = new Recurs(
+					recursExp.getNom(),
+					recursExp.isClasse(),
+					recursExp.isHandler(),
+					new Date(),
+					recursExp.getContingut(),
+					expedientTipus,
+					definicio);
+			}
+			recursRepository.save(recurs);
+		}
+
 		// Terminis
 		Termini termini;
-		if (importAll || command.getTerminis().size() > 0)
+		if (importAll || !command.getTerminis().isEmpty())
 			for(TerminiExportacio terminiExportat : importacio.getTerminis() )
 				if (importAll || command.getTerminis().contains(terminiExportat.getCodi())){
 					termini = null;
@@ -394,7 +414,7 @@ public class DefinicioProcesHelper {
 
 		// Accions
 		Accio accio;
-		if (importAll || command.getAccions().size() > 0)
+		if (importAll || !command.getAccions().isEmpty())
 			for(AccioExportacio accioExportat : importacio.getAccions() )
 				if (importAll || command.getAccions().contains(accioExportat.getCodi())){
 					accio = null;
@@ -427,7 +447,7 @@ public class DefinicioProcesHelper {
 
 		// Tasques
 		Tasca tasca;
-		if (importAll || command.getTasques().size() > 0)
+		if (importAll || !command.getTasques().isEmpty())
 			for(TascaExportacio tascaExportat : importacio.getTasques() )
 				if (importAll || command.getTasques().contains(tascaExportat.getBpmName())){
 					tasca = tascaRepository.findByBpmNameAndDefinicioProces(tascaExportat.getBpmName(), definicio);
@@ -534,7 +554,7 @@ public class DefinicioProcesHelper {
 			ExpedientTipus expedientTipus,
 			boolean hasStartTask) {
 		DefinicioProces definicio = null;
-		boolean isJar = nomDeploy.endsWith(".par") || nomDeploy.endsWith(".bar") || nomDeploy.endsWith(".jar") || nomDeploy.endsWith(".zip");
+		boolean isJar = nomDeploy.endsWith(".jar") || nomDeploy.endsWith(".zip");
 		WProcessDefinition dpd = workflowEngineApi.desplegar(
 				nomDeploy,
 				contingutDeploy,
@@ -815,9 +835,11 @@ public class DefinicioProcesHelper {
 		// si el command és null s'exporta tot
 		boolean exportAll = command == null;
 
-		DefinicioProcesExportacio exportacio = new DefinicioProcesExportacio();
 		DefinicioProces definicio =
-				definicioProcesRepository.findById(definicioProcesId).orElse(null);
+				definicioProcesRepository.findById(definicioProcesId).orElseThrow();
+
+		DefinicioProcesExportacio exportacio = new DefinicioProcesExportacio(ExportacioTipusEnum.DEFINICIO, String.valueOf(definicio.getVersio()));
+
 		exportacio.setDefinicioProcesDto(
 				conversioTipusHelper.convertir(
 						definicio,
@@ -854,6 +876,18 @@ public class DefinicioProcesHelper {
 				throw new ExportException(errMsg, ex);
 			}
 		}
+
+		// Recursos
+		List<Recurs> recursos = recursRepository.findByDefinicioProcesId(definicioProcesId);
+		for(Recurs recurs : recursos) {
+			RecursExportacio recursExp = new RecursExportacio();
+			recursExp.setNom(recurs.getNom());
+			recursExp.setClasse(recurs.isClasse());
+			recursExp.setHandler(recurs.isHandler());
+			recursExp.setContingut(recurs.getContingut());
+			exportacio.getRecursos().add(recursExp);
+		}
+
 		// Tasques
 		if (exportAll || !command.getTasques().isEmpty())
 			for (Tasca tasca : definicio.getTasques())
