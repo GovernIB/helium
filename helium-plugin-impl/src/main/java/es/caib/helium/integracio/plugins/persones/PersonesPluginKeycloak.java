@@ -102,13 +102,13 @@ public class PersonesPluginKeycloak extends KeyCloakUserInformationPlugin implem
 		Set<UserRepresentation> usernamesClientPersons = null;
 		Set<UserRepresentation> usersRealm = null;
 		try {
-			String appClient = this.getPropertyRequired("keycloak.client_id");
+			String appClient = this.getPropertyRequired("pluginsib.userinformation.keycloak.client_id");
 			usernamesClientApp = this.getUsernamesByRolOfClient(rol, appClient);
 		} catch (Exception ex) {
 			log.warn("No s'han obtingut usuaris per client d'aplicació: " + ex.toString(), (this.isDebug() ? ex : null));
 		}
 		try {
-			String personsClient = this.getPropertyRequired("keycloak.client_id_for_user_autentication");
+			String personsClient = this.getPropertyRequired("pluginsib.userinformation.keycloak.client_id_for_user_autentication");
 			usernamesClientPersons = this.getUsernamesByRolOfClient(rol, personsClient);
 		} catch (Exception ex) {
 			log.warn("No s'han obtingut usuaris per client de persones: " + ex.toString(), (this.isDebug() ? ex : null));

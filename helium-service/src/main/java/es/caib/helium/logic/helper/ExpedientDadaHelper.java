@@ -227,7 +227,7 @@ public class ExpedientDadaHelper {
 			expedientDades = expedientDadesRepository.findByTaskId(taskId);
 		} else if (processId != null) {
 			expedientDades = expedientDadesRepository.findByProcessIdAndTaskIdIsNull(processId);
-		} else {
+		} else if (expedient != null) {
 			expedientDades = expedientDadesRepository.findByExpedientAndPrincipal(expedient, true);
 		}
 		return expedientDades;

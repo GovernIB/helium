@@ -1071,8 +1071,11 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	@Override
 	public Object evaluateExpression(String taskInstanceInstanceId, String processInstanceId, String expression,
 			Map<String, Object> valors) {
-		// TODO Auto-generated method stub
-		return null;
+		GroovyShell shell = new GroovyShell(Thread.currentThread().getContextClassLoader());
+		if(valors != null)
+			for(Map.Entry<String, Object> val : valors.entrySet())
+				shell.setVariable(val.getKey(), val.getValue());
+		return shell.evaluate(expression);
 	}
 
 	@Override
