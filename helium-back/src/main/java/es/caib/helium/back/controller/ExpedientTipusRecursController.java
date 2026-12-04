@@ -199,7 +199,7 @@ public class ExpedientTipusRecursController extends BaseExpedientTipusController
 		} else {
 			expedientTipus = expedientTipusService.findAmbId(expedientTipusId);
 		}
-		
+
 		model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_FILENAME, expedientTipus.getCodi() + ".zip");
 		model.addAttribute(
 			ArxiuView.MODEL_ATTRIBUTE_DATA,

@@ -8,6 +8,7 @@ import java.io.ObjectInputStream;
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+import es.caib.helium.back.helper.HparHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import es.caib.helium.back.command.DefinicioProcesExportarCommand;
@@ -42,18 +43,29 @@ public class DefinicioProcesUploadValidator implements ConstraintValidator<Defin
 				.addConstraintViolation();
 				valid = false;
 			}
-			InputStream is = new ByteArrayInputStream(command.getFile().getBytes());
-	    	ObjectInputStream input = new ObjectInputStream(is);
-	    	Object deserialitzat = input.readObject();
-	    	if (deserialitzat instanceof DefinicioProcesExportacio) {
-	    		exportacio = (DefinicioProcesExportacio) deserialitzat;
-	    	} else {
-				context.buildConstraintViolationWithTemplate(
-						MessageHelper.getInstance().getMessage( "definicio.proces.importar.form.error.arxiu.erroni"))
-				.addNode("file")
-				.addConstraintViolation();
-				valid = false;
-	    	}
+			if (command.getFile().getOriginalFilename().endsWith(".hpar")) {
+				exportacio = HparHelper.getExportacioDefinicioFromHpar(command.getFile().getBytes());
+				if(exportacio == null) {
+					context.buildConstraintViolationWithTemplate(
+							MessageHelper.getInstance().getMessage("definicio.proces.importar.form.error.arxiu.erroni"))
+						.addNode("file")
+						.addConstraintViolation();
+					valid = false;
+				}
+			} else {
+				InputStream is = new ByteArrayInputStream(command.getFile().getBytes());
+				ObjectInputStream input = new ObjectInputStream(is);
+				Object deserialitzat = input.readObject();
+				if (deserialitzat instanceof DefinicioProcesExportacio) {
+					exportacio = (DefinicioProcesExportacio) deserialitzat;
+				} else {
+					context.buildConstraintViolationWithTemplate(
+							MessageHelper.getInstance().getMessage("definicio.proces.importar.form.error.arxiu.erroni"))
+						.addNode("file")
+						.addConstraintViolation();
+					valid = false;
+				}
+			}
 		} catch (IOException ex) {
 			context.buildConstraintViolationWithTemplate(
 					MessageHelper.getInstance().getMessage( "definicio.proces.importar.form.error.lectura"))

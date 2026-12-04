@@ -55,9 +55,8 @@ public class EntornInterceptor implements HandlerInterceptor {
 			HttpServletResponse response,
 			Object handler) throws Exception {
 
-		if (request.getDispatcherType() != DispatcherType.REQUEST)
-			return true;
-
+//		if (request.getDispatcherType() != DispatcherType.REQUEST)
+//			return true;
 		if(request.getServletPath().startsWith("/entorn"))
 				return true;
 
