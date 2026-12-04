@@ -41,6 +41,7 @@ import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
+import es.caib.helium.persistence.repository.AuditoriaCadenaRepository;
 import es.caib.helium.persistence.repository.AuditoriaResumRepository;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
 import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
@@ -91,6 +92,14 @@ public class AuditoriaArxiuHelper {
 	private RetrocesPurgaHelper retrocesPurgaHelper;
 	@Resource
 	private PlatformTransactionManager transactionManager;
+	@Resource
+	@Lazy
+	private AuditoriaSegellHelper auditoriaSegellHelper;
+	@Resource
+	private AuditoriaCadenaRepository auditoriaCadenaRepository;
+	@Resource
+	@Lazy
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
 
 	/**
 	 * Execució programada (dins la purga, amb el seu bloqueig entre nodes): arxiva els expedients finalitzats que
@@ -108,12 +117,14 @@ public class AuditoriaArxiuHelper {
 					arxivarTipus(tipus, limit);
 				}
 				degradarIPurgar(tipus);
+				auditoriaConsultaHelper.purgar(tipus);
 			} catch (Exception ex) {
 				log.error("Error arxivant o purgant l'auditoria del tipus d'expedient {}", tipus.getCodi(), ex);
 			}
 		}
 		// Files sense tipus (p. ex. les purgues del retrocés): valors globals
 		degradarIPurgar(null);
+		auditoriaConsultaHelper.purgar(null);
 	}
 
 	private void arxivarTipus(ExpedientTipus tipus, long limit) {
@@ -148,6 +159,11 @@ public class AuditoriaArxiuHelper {
 		}
 		List<ExpedientLog> files = expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(expedientId);
 		if (files.isEmpty()) {
+			return 0;
+		}
+		if (auditoriaSegellHelper.tePendents(expedientId)) {
+			// Un cop arxivades, les files ja no es podrien segellar: s'arxivarà a la propera execució
+			log.info("L'auditoria de l'expedient {} té files sense segellar: no s'arxiva encara", expedientId);
 			return 0;
 		}
 		List<Fila> totes = new ArrayList<>(llegirDocument(expedient));
@@ -260,17 +276,21 @@ public class AuditoriaArxiuHelper {
 			}
 			if (purgar > 0) {
 				Date data = menysAnys(purgar);
+				// La verificació de la integritat ha d'acceptar que falten aquestes files
+				auditoriaCadenaRepository.marcarPurgat(data, tipusId == null, tipusId);
 				int files = expedientLoggerRepository.purgarFins(data, tipusId == null, tipusId);
 				if (tipusId != null) {
 					// Documents d'auditoria arxivada dels expedients finalitzats abans de la data
 					for (Long expedientId : expedientRepository.findAmbAuditoriaArxivadaFins(tipusId, data)) {
 						expedientRepository.findById(expedientId).ifPresent(expedient -> {
 							Long documentId = expedient.getAuditoriaDocumentId();
+							long ordreArxivat = ordreMaximArxivat(expedient);
 							expedient.setAuditoriaDocumentId(null);
 							expedient.setAuditoriaHash(null);
 							expedient.setAuditoriaOperacions(null);
 							documentStoreRepository.deleteById(documentId);
 							auditoriaResumRepository.deleteByExpedientId(expedientId);
+							auditoriaSegellHelper.marcarCadenaPurgada(expedientId, ordreArxivat);
 						});
 					}
 				}
@@ -279,6 +299,22 @@ public class AuditoriaArxiuHelper {
 				}
 			}
 		});
+	}
+
+	/** Ordre de segell més alt de les files arxivades de l'expedient (0 si no se'n pot llegir cap). */
+	private long ordreMaximArxivat(Expedient expedient) {
+		try {
+			long maxim = 0;
+			for (Fila fila : llegirDocument(expedient)) {
+				if (fila.getSegellOrdre() != null && fila.getSegellOrdre() > maxim) {
+					maxim = fila.getSegellOrdre();
+				}
+			}
+			return maxim;
+		} catch (IllegalStateException ex) {
+			log.warn("No s'ha pogut llegir l'auditoria arxivada de l'expedient {} abans d'esborrar-la: {}", expedient.getId(), ex.getMessage());
+			return 0;
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
@@ -423,6 +459,14 @@ public class AuditoriaArxiuHelper {
 		private Long expedientTipusId;
 		private Long entornId;
 		private String expedientNumero;
+		// Segell (vegeu AuditoriaSegellHelper): es conserva per poder verificar la cadena també a l'arxiu
+		private String cadena;
+		private Long segellOrdre;
+		private Long segellPare;
+		private String segellAnterior;
+		private String segellHash;
+		private String segellAlgorisme;
+		private String resumHash;
 
 		static Fila de(ExpedientLog log) {
 			Fila fila = new Fila();
@@ -445,6 +489,13 @@ public class AuditoriaArxiuHelper {
 			fila.expedientTipusId = log.getExpedientTipusId();
 			fila.entornId = log.getEntornId();
 			fila.expedientNumero = log.getExpedientNumero();
+			fila.cadena = log.getCadena();
+			fila.segellOrdre = log.getSegellOrdre();
+			fila.segellPare = log.getSegellPare();
+			fila.segellAnterior = log.getSegellAnterior();
+			fila.segellHash = log.getSegellHash();
+			fila.segellAlgorisme = log.getSegellAlgorisme();
+			fila.resumHash = log.getResumHash();
 			return fila;
 		}
 
@@ -472,6 +523,13 @@ public class AuditoriaArxiuHelper {
 			log.setExpedientTipusId(expedientTipusId);
 			log.setEntornId(entornId);
 			log.setExpedientNumero(expedientNumero);
+			log.setCadena(cadena);
+			log.setSegellOrdre(segellOrdre);
+			log.setSegellPare(segellPare);
+			log.setSegellAnterior(segellAnterior);
+			log.setSegellHash(segellHash);
+			log.setSegellAlgorisme(segellAlgorisme);
+			log.setResumHash(resumHash);
 			return log;
 		}
 	}

@@ -51,4 +51,13 @@ public interface TascaProgramadaService {
 
 	/** Darrera purga, volum de la informació de retrocés i configuració per tipus d'expedient. */
 	public RetrocesEstatDto retrocesEstat();
+
+	/**
+	 * Segella les files noves de l'auditoria i verifica les cadenes que ho necessiten (tasca en segon pla, cada
+	 * minut).
+	 */
+	public void segellarAuditoria();
+
+	/** Verifica ara la integritat de l'auditoria d'una cadena (pantalla d'administració). */
+	public es.caib.helium.commons.dto.AuditoriaVerificacioDto verificarCadenaAuditoria(String cadena);
 }

@@ -14,5 +14,10 @@ public enum ExpedientLogCategoriaEnumDto {
 	EXECUCIO,
 	TERMINIS,
 	RETROCES,
-	ADMINISTRACIO
+	ADMINISTRACIO,
+	INTERESSATS,
+	/** Canvis al disseny dels tipus d'expedient i definicions de procés (sense expedient). */
+	DISSENY,
+	/** Canvis de permisos (sense expedient). */
+	PERMISOS
 }

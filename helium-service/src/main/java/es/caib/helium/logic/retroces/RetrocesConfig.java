@@ -134,6 +134,21 @@ public class RetrocesConfig {
 		return getInt(RetrocesParametreEnumDto.AUDITORIA_PURGA_ANYS, tipus);
 	}
 
+	/** Dies després dels quals es torna a verificar una cadena de segells sense canvis (0 = no es reverifica). */
+	public int getAuditoriaReverificarDies() {
+		return getInt(RetrocesParametreEnumDto.AUDITORIA_REVERIFICAR_DIES, null);
+	}
+
+	/** Registrar les consultes dels expedients del tipus. */
+	public boolean isAuditoriaConsultes(ExpedientTipus tipus) {
+		return getBoolean(RetrocesParametreEnumDto.AUDITORIA_CONSULTES, tipus);
+	}
+
+	/** Dies després dels quals s'esborra el registre de consultes (0 = mai). */
+	public int getAuditoriaConsultesPurgaDies(ExpedientTipus tipus) {
+		return getInt(RetrocesParametreEnumDto.AUDITORIA_CONSULTES_PURGA_DIES, tipus);
+	}
+
 	public int getPurgaLot() {
 		return getInt(RetrocesParametreEnumDto.PURGA_LOT, null);
 	}

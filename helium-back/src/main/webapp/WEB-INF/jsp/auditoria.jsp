@@ -118,12 +118,13 @@
 				<th data-col-name="expedientTipusNom" width="12%"><spring:message code="auditoria.filtre.tipus"/></th>
 				<th data-col-name="expedientNumero" data-template="#cellExpedientTemplate" width="12%"><spring:message code="auditoria.filtre.expedient"/>
 					<script id="cellExpedientTemplate" type="text/x-jsrender">
-						{{if expedientId}}<a href="<c:url value="/expedient/{{:expedientId}}"/>?pipellaActiva=registre" target="_blank">{{>expedientNumero}}</a>{{else}}{{>expedientNumero}} <span class="label label-default"><spring:message code="auditoria.expedient.esborrat"/></span>{{/if}}
+						{{if expedientId}}<a href="<c:url value="/expedient/{{:expedientId}}"/>?pipellaActiva=registre" target="_blank">{{>expedientNumero}}</a>{{else expedientNumero}}{{>expedientNumero}} <span class="label label-default"><spring:message code="auditoria.expedient.esborrat"/></span>{{else}}<span class="label label-info"><spring:message code="auditoria.expedient.administracio"/></span>{{/if}}
 					</script>
 				</th>
 				<th data-col-name="accioTipus" data-template="#cellAccioTemplate"><spring:message code="expedient.log.accio"/>
 					<script id="cellAccioTemplate" type="text/x-jsrender">
 						{{>accioText}}{{if descripcio}}<br/><small>{{>descripcio}}</small>{{/if}}
+						{{if !expedientId && !expedientNumero && accioParams}}<br/><small>{{>accioParams}}</small>{{/if}}
 						{{if resultat == 'ERROR'}}<br/><span class="label label-danger"><spring:message code="expedient.log.resultat.ERROR"/></span> <small>{{>error}}</small>{{/if}}
 					</script>
 				</th>
@@ -145,9 +146,44 @@
 				<th data-col-name="resultat" data-visible="false" data-orderable="false"></th>
 				<th data-col-name="error" data-visible="false" data-orderable="false"></th>
 				<th data-col-name="execucioMassivaId" data-visible="false" data-orderable="false"></th>
+				<th data-col-name="accioParams" data-visible="false" data-orderable="false"></th>
 			</tr>
 		</thead>
 	</table>
+
+	<div class="auditoria-seccio">
+		<h4><spring:message code="auditoria.consultes.titol"/></h4>
+		<p class="text-muted"><spring:message code="auditoria.consultes.info"/></p>
+		<table	id="auditoriaConsultesDatatable"
+				data-toggle="datatable"
+				data-url="<c:url value="/auditoria/consultes/datatable"/>"
+				data-paging-enabled="true"
+				data-ordering="true"
+				data-default-order="0"
+				data-default-dir="desc"
+				class="table table-striped table-bordered table-hover">
+			<thead>
+				<tr>
+					<th data-col-name="data" data-converter="datetime" width="12%"><spring:message code="expedient.document.data"/></th>
+					<th data-col-name="usuari" width="10%"><spring:message code="expedient.registre.usuari"/></th>
+					<th data-col-name="expedientTipusNom" width="12%"><spring:message code="auditoria.filtre.tipus"/></th>
+					<th data-col-name="expedientNumero" data-template="#cellConsultaExpedientTemplate" width="12%"><spring:message code="auditoria.filtre.expedient"/>
+						<script id="cellConsultaExpedientTemplate" type="text/x-jsrender">
+							{{if expedientId}}<a href="<c:url value="/expedient/{{:expedientId}}"/>?pipellaActiva=registre" target="_blank">{{>expedientNumero}}</a>{{else}}{{>expedientNumero}} <span class="label label-default"><spring:message code="auditoria.expedient.esborrat"/></span>{{/if}}
+						</script>
+					</th>
+					<th data-col-name="element" data-template="#cellConsultaElementTemplate"><spring:message code="expedient.registre.consultes.element"/>
+						<script id="cellConsultaElementTemplate" type="text/x-jsrender">{{:~textElement(element)}}{{if descripcio}}<br/><small>{{>descripcio}}</small>{{/if}}</script>
+					</th>
+					<th data-col-name="origen" data-template="#cellConsultaOrigenTemplate" width="8%"><spring:message code="expedient.registre.origen"/>
+						<script id="cellConsultaOrigenTemplate" type="text/x-jsrender">{{if origen}}{{:~textOrigen(origen)}}{{/if}}</script>
+					</th>
+					<th data-col-name="expedientId" data-visible="false" data-orderable="false"></th>
+					<th data-col-name="descripcio" data-visible="false" data-orderable="false"></th>
+				</tr>
+			</thead>
+		</table>
+	</div>
 
 	<div class="auditoria-seccio">
 		<h4><spring:message code="auditoria.resum.titol"/></h4>
@@ -183,7 +219,9 @@
 	// <![CDATA[
 	var textsCategoria = {<c:forEach var="categoria" items="${categories}" varStatus="st">"${categoria}": "<spring:message code='expedient.log.categoria.${categoria}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
 	var textsOrigen = {<c:forEach var="origen" items="${origens}" varStatus="st">"${origen}": "<spring:message code='expedient.log.origen.${origen}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
+	var textsElement = {<c:forEach var="element" items="${elementsConsulta}" varStatus="st">"${element}": "<spring:message code='auditoria.consulta.element.${element}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
 	$.views.helpers({
+		textElement: function(codi) { return textsElement[codi] || codi; },
 		textCategoria: function(codi) { return textsCategoria[codi] || codi; },
 		textOrigen: function(codi) { return textsOrigen[codi] || codi; }
 	});

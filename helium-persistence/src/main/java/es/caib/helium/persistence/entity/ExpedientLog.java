@@ -16,6 +16,7 @@ import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
+import javax.persistence.PrePersist;
 import javax.persistence.Table;
 import javax.persistence.TableGenerator;
 import javax.persistence.Temporal;
@@ -95,7 +96,16 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		TERMINI_MODIFICAR,
 		PROCES_DOCUMENT_SIGNATURA_ESBORRAR,
 		/** Purga programada de la informació de retrocés (sense expedient). */
-		RETROCES_PURGAR					// 50
+		RETROCES_PURGAR,				// 50
+		INTERESSAT_CREAR,
+		INTERESSAT_MODIFICAR,
+		INTERESSAT_ESBORRAR,
+		/** Canvi al disseny d'un tipus d'expedient, d'una definició de procés o d'un element global de l'entorn. */
+		ADMIN_DISSENY,
+		/** Canvi de permisos (tipus d'expedient, estats, entorn). */
+		ADMIN_PERMIS,					// 55
+		/** Canvi de configuració de l'entorn o de l'aplicació (paràmetres, àrees, càrrecs...). */
+		ADMIN_CONFIGURACIO
 		}
 
 	/** Resultat d'una operació. */
@@ -136,6 +146,22 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	private Long expedientTipusId;
 	private Long entornId;
 	private String expedientNumero;
+
+	// Integritat (segellat encadenat, vegeu AuditoriaSegellHelper)
+	/** Cadena a la qual pertany la fila: {@code X<expedientId>}, {@code T<tipusId>}, {@code N<entornId>} o {@code G}. */
+	private String cadena;
+	/** Posició dins la cadena (1, 2, ...). Null mentre no s'ha segellat. */
+	private Long segellOrdre;
+	/** Ordre de l'operació pare en segellar (l'id canvia si l'auditoria es desarxiva). */
+	private Long segellPare;
+	/** Segell de la fila anterior de la cadena (buit per a la primera). */
+	private String segellAnterior;
+	/** HMAC-SHA256 (o SHA-256 sense clau) del segell anterior i del contingut de la fila. */
+	private String segellHash;
+	/** Algorisme del segell ({@code HMAC-SHA256} o {@code SHA-256}). */
+	private String segellAlgorisme;
+	/** SHA-256 del resum de canvis en segellar: la degradació l'esborra però el segell continua verificable. */
+	private String resumHash;
 
 	public ExpedientLog() {}
 	public ExpedientLog(
@@ -346,6 +372,90 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		this.expedientNumero = expedientNumero;
 	}
 
+	@Column(name="cadena", length=64)
+	public String getCadena() {
+		return cadena;
+	}
+	public void setCadena(String cadena) {
+		this.cadena = cadena;
+	}
+
+	@Column(name="segell_ordre")
+	public Long getSegellOrdre() {
+		return segellOrdre;
+	}
+	public void setSegellOrdre(Long segellOrdre) {
+		this.segellOrdre = segellOrdre;
+	}
+
+	@Column(name="segell_pare")
+	public Long getSegellPare() {
+		return segellPare;
+	}
+	public void setSegellPare(Long segellPare) {
+		this.segellPare = segellPare;
+	}
+
+	@Column(name="segell_anterior", length=64)
+	public String getSegellAnterior() {
+		return segellAnterior;
+	}
+	public void setSegellAnterior(String segellAnterior) {
+		this.segellAnterior = segellAnterior;
+	}
+
+	@Column(name="segell_hash", length=64)
+	public String getSegellHash() {
+		return segellHash;
+	}
+	public void setSegellHash(String segellHash) {
+		this.segellHash = segellHash;
+	}
+
+	@Column(name="segell_algorisme", length=16)
+	public String getSegellAlgorisme() {
+		return segellAlgorisme;
+	}
+	public void setSegellAlgorisme(String segellAlgorisme) {
+		this.segellAlgorisme = segellAlgorisme;
+	}
+
+	@Column(name="resum_hash", length=64)
+	public String getResumHash() {
+		return resumHash;
+	}
+	public void setResumHash(String resumHash) {
+		this.resumHash = resumHash;
+	}
+
+	/**
+	 * La cadena es fixa en inserir la fila, perquè l'expedient es pot esborrar (i la fila desvincular) abans que es
+	 * segelli.
+	 */
+	@PrePersist
+	public void calcularCadena() {
+		if (cadena == null) {
+			cadena = cadenaPer(
+					expedient != null ? expedient.getId() : null,
+					expedientTipusId,
+					entornId);
+		}
+	}
+
+	/** Clau de la cadena de segells d'una fila. */
+	public static String cadenaPer(Long expedientId, Long expedientTipusId, Long entornId) {
+		if (expedientId != null) {
+			return "X" + expedientId;
+		}
+		if (expedientTipusId != null) {
+			return "T" + expedientTipusId;
+		}
+		if (entornId != null) {
+			return "N" + entornId;
+		}
+		return "G";
+	}
+
 	private static String retallar(String text, int max) {
 		return text != null && text.length() > max ? text.substring(0, max) : text;
 	}
@@ -404,7 +514,16 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 			case PROCES_ACTUALITZAR:
 			case EXPEDIENT_MIGRAR_ARXIU:
 			case ANOTACIO_RELACIONAR:
+			case ADMIN_CONFIGURACIO:
 				return ExpedientLogCategoriaEnumDto.ADMINISTRACIO;
+			case INTERESSAT_CREAR:
+			case INTERESSAT_MODIFICAR:
+			case INTERESSAT_ESBORRAR:
+				return ExpedientLogCategoriaEnumDto.INTERESSATS;
+			case ADMIN_DISSENY:
+				return ExpedientLogCategoriaEnumDto.DISSENY;
+			case ADMIN_PERMIS:
+				return ExpedientLogCategoriaEnumDto.PERMISOS;
 			default:
 				return ExpedientLogCategoriaEnumDto.EXPEDIENT;
 		}

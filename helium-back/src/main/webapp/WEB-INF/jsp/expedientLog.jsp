@@ -111,7 +111,7 @@
 		</div>
 	</div>
 	<div class="row">
-		<div class="col-md-8 registre-opcions">
+		<div class="col-md-10 registre-opcions">
 			<div class="btn-group">
 				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'DETALL'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'DETALL');" title="<spring:message code='expedient.registre.agrupacio.DETALL.info'/>"><span class="fa fa-list"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.DETALL"/></button>
 				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'TASQUES'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'TASQUES');" title="<spring:message code='expedient.registre.agrupacio.TASQUES.info'/>"><span class="fa fa-tasks"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.TASQUES"/></button>
@@ -122,8 +122,12 @@
 				<button type="button" class="btn btn-default<c:if test="${vista == 'UNICA'}"> active</c:if>" onclick="registreOpcio('vista', 'UNICA');" title="<spring:message code='expedient.registre.vista.UNICA.info'/>"><span class="fa fa-bars"></span>&nbsp;<spring:message code="expedient.registre.vista.UNICA"/></button>
 			</div>
 			<a class="btn btn-default" id="registre-csv" href="#"><span class="fa fa-download"></span>&nbsp;<spring:message code="expedient.registre.exportar.csv"/></a>
+			<a id="registre-consultes" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/consultes"/>" title="<spring:message code='expedient.registre.consultes.info'/>"><span class="fa fa-eye"></span>&nbsp;<spring:message code="expedient.registre.consultes"/></a>
+			<c:if test="${expedient.permisAdministration}">
+				<a id="registre-integritat" class="btn btn-default registre-modal" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/integritat"/>" title="<spring:message code='expedient.registre.integritat.info'/>"><span class="fa fa-shield"></span>&nbsp;<spring:message code="expedient.registre.integritat"/></a>
+			</c:if>
 		</div>
-		<div class="col-md-4">
+		<div class="col-md-2">
 			<div class="pull-right">
 				<button type="button" class="btn btn-default" onclick="registreNetejar();"><spring:message code="comu.filtre.netejar"/></button>
 				<button type="submit" class="btn btn-primary"><span class="fa fa-filter"></span>&nbsp;<spring:message code="comu.filtre.filtrar"/></button>
@@ -284,6 +288,10 @@ $(document).ready(function() {
 		.on('shown.bs.collapse hidden.bs.collapse', function() {
 			$(this).prev('.panel-heading').find('.icona-collapse').toggleClass('fa-chevron-down fa-chevron-up');
 		});
+	$('#contingut-registre a.registre-modal').heliumEvalLink({
+		refrescarAlertes: false,
+		refrescarPagina: false
+	});
 	$('#contingut-registre a.registre-veure-canvis').heliumEvalLink({
 		refrescarAlertes: false,
 		refrescarPagina: false

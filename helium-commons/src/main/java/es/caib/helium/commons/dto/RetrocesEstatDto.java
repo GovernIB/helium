@@ -29,6 +29,27 @@ public class RetrocesEstatDto implements Serializable {
 	private String purgaError;
 	private List<Tipus> tipus = new ArrayList<>();
 
+	// Integritat de l'auditoria (segellat encadenat)
+	/** Hi ha una clau HMAC configurada a les propietats (si no, els segells són SHA-256 sense clau). */
+	private boolean segellClau;
+	private long segellFilesPendents;
+	private long segellCadenes;
+	private long segellCadenesPendentsVerificar;
+	private long segellCadenesAmbErrors;
+	private String segellNode;
+	private Date segellDataInici;
+	private Date segellDataFi;
+	/** Files segellades a la darrera execució. */
+	private Long segellFiles;
+	/** Cadenes verificades a la darrera execució. */
+	private Long segellVerificades;
+	/** Cadenes amb errors trobades a la darrera execució. */
+	private Long segellIncidencies;
+	private String segellError;
+	private int reverificarDies;
+	/** Cadenes amb errors de verificació (les més recents). */
+	private List<AuditoriaVerificacioDto> segellErrors = new ArrayList<>();
+
 	@Getter
 	@Setter
 	public static class Tipus implements Serializable {
@@ -46,6 +67,9 @@ public class RetrocesEstatDto implements Serializable {
 		private int arxivatDiesFinalitzat;
 		private int degradarAnys;
 		private int purgaAnys;
+		/** Registre de consultes actiu. */
+		private boolean consultes;
+		private int consultesPurgaDies;
 		private static final long serialVersionUID = 1L;
 	}
 

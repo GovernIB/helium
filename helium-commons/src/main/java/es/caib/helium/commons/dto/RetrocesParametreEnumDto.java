@@ -37,7 +37,10 @@ public enum RetrocesParametreEnumDto {
 	AUDITORIA_ARXIVAR_DIES_FINALITZAT(Grup.AUDITORIA, "arxivat", "es.caib.helium.auditoria.arxivar.dies.finalitzat", Tipus.ENTER, "30", true, 0),
 	AUDITORIA_ARXIVAR_RESUM(Grup.AUDITORIA, "arxivat", "es.caib.helium.auditoria.arxivar.resum", Tipus.BOOLEA, "true", true, 0),
 	AUDITORIA_DEGRADAR_ANYS(Grup.AUDITORIA, "retencio", "es.caib.helium.auditoria.degradar.anys", Tipus.ENTER, "0", true, 0),
-	AUDITORIA_PURGA_ANYS(Grup.AUDITORIA, "retencio", "es.caib.helium.auditoria.purga.anys", Tipus.ENTER, "0", true, 0);
+	AUDITORIA_PURGA_ANYS(Grup.AUDITORIA, "retencio", "es.caib.helium.auditoria.purga.anys", Tipus.ENTER, "0", true, 0),
+	AUDITORIA_REVERIFICAR_DIES(Grup.AUDITORIA, "integritat", "es.caib.helium.auditoria.reverificar.dies", Tipus.ENTER, "30", false, 0),
+	AUDITORIA_CONSULTES(Grup.AUDITORIA, "consultes", "es.caib.helium.auditoria.consultes", Tipus.BOOLEA, "false", true, 0),
+	AUDITORIA_CONSULTES_PURGA_DIES(Grup.AUDITORIA, "consultes", "es.caib.helium.auditoria.consultes.purga.dies", Tipus.ENTER, "0", true, 0);
 
 	/** Pestanya de la pantalla de paràmetres. */
 	public enum Grup { RETROCES, AUDITORIA }

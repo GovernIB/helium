@@ -54,6 +54,78 @@
 			</div>
 		</div>
 
+		<div class="panel ${estat.segellCadenesAmbErrors > 0 ? 'panel-danger' : 'panel-default'}">
+			<div class="panel-heading"><strong><spring:message code="retroces.admin.integritat"/></strong></div>
+			<div class="panel-body">
+				<dl class="dl-horizontal">
+					<dt><spring:message code="retroces.admin.integritat.algorisme"/></dt>
+					<dd>
+						<c:choose>
+							<c:when test="${estat.segellClau}">HMAC-SHA256</c:when>
+							<c:otherwise>SHA-256 <span class="label label-warning" title="<spring:message code='retroces.admin.integritat.senseClau.info'/>"><spring:message code="retroces.admin.integritat.senseClau"/></span></c:otherwise>
+						</c:choose>
+					</dd>
+					<dt><spring:message code="retroces.admin.integritat.cadenes"/></dt>
+					<dd><spring:message code="retroces.admin.integritat.cadenes.valor" arguments="${estat.segellCadenes},${estat.segellCadenesPendentsVerificar},${estat.segellCadenesAmbErrors}"/></dd>
+					<dt><spring:message code="retroces.admin.integritat.pendents"/></dt>
+					<dd>${estat.segellFilesPendents}</dd>
+					<dt><spring:message code="retroces.admin.integritat.reverificar"/></dt>
+					<dd><c:choose><c:when test="${estat.reverificarDies > 0}">${estat.reverificarDies} d</c:when><c:otherwise>—</c:otherwise></c:choose></dd>
+					<dt><spring:message code="retroces.admin.purga.darrera"/></dt>
+					<dd>
+						<c:choose>
+							<c:when test="${empty estat.segellDataInici}"><spring:message code="retroces.admin.purga.mai"/></c:when>
+							<c:otherwise>
+								<fmt:formatDate value="${estat.segellDataInici}" pattern="dd/MM/yyyy HH:mm:ss"/>
+								<c:if test="${empty estat.segellDataFi}"> <span class="label label-info"><spring:message code="retroces.admin.purga.enCurs"/></span></c:if>
+								<small class="text-muted">(${fn:escapeXml(estat.segellNode)})</small>
+								<c:if test="${not empty estat.segellDataFi}">
+									· <spring:message code="retroces.admin.integritat.comptadors" arguments="${estat.segellFiles},${estat.segellVerificades},${estat.segellIncidencies}"/>
+								</c:if>
+							</c:otherwise>
+						</c:choose>
+					</dd>
+					<c:if test="${not empty estat.segellError}">
+						<dt><spring:message code="expedient.log.resultat.ERROR"/></dt>
+						<dd class="text-danger">${fn:escapeXml(estat.segellError)}</dd>
+					</c:if>
+				</dl>
+				<c:if test="${not empty estat.segellErrors}">
+					<table class="table table-condensed table-bordered">
+						<thead>
+							<tr>
+								<th><spring:message code="retroces.admin.integritat.cadena"/></th>
+								<th><spring:message code="retroces.admin.integritat.verificat"/></th>
+								<th><spring:message code="retroces.admin.integritat.errors"/></th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+							<c:forEach var="cadena" items="${estat.segellErrors}">
+								<tr>
+									<td>
+										<c:choose>
+											<c:when test="${not empty cadena.expedientId}"><a href="<c:url value="/expedient/${cadena.expedientId}"/>?pipellaActiva=registre">${fn:escapeXml(empty cadena.expedientNumero ? cadena.cadena : cadena.expedientNumero)}</a></c:when>
+											<c:otherwise><code>${fn:escapeXml(cadena.cadena)}</code></c:otherwise>
+										</c:choose>
+									</td>
+									<td><fmt:formatDate value="${cadena.data}" pattern="dd/MM/yyyy HH:mm:ss"/></td>
+									<td class="text-danger"><c:forEach var="error" items="${cadena.errors}">${fn:escapeXml(error)}<br/></c:forEach></td>
+									<td>
+										<form method="post" action="<c:url value="/retroces/verificar"/>" style="margin: 0;">
+											<input type="hidden" name="cadena" value="${fn:escapeXml(cadena.cadena)}"/>
+											<button type="submit" class="btn btn-default btn-xs" title="<spring:message code='retroces.admin.integritat.verificar'/>"><span class="fa fa-refresh"></span></button>
+										</form>
+									</td>
+								</tr>
+							</c:forEach>
+						</tbody>
+					</table>
+				</c:if>
+				<p class="text-muted"><small><spring:message code="retroces.admin.integritat.peu"/></small></p>
+			</div>
+		</div>
+
 		<table class="table table-striped table-bordered table-condensed">
 			<thead>
 				<tr>
@@ -64,6 +136,7 @@
 					<th class="num" title="<spring:message code='retroces.admin.regles.info'/>"><spring:message code="retroces.admin.regles"/></th>
 					<th><spring:message code="retroces.admin.arxivat"/></th>
 					<th class="num"><spring:message code="retroces.admin.retencio"/></th>
+					<th><spring:message code="retroces.admin.consultes"/></th>
 					<th></th>
 				</tr>
 			</thead>
@@ -87,6 +160,12 @@
 							<c:choose><c:when test="${tipus.purgaAnys > 0}">${tipus.purgaAnys}</c:when><c:otherwise>—</c:otherwise></c:choose>
 						</td>
 						<td>
+							<c:choose>
+								<c:when test="${tipus.consultes}"><span class="fa fa-eye text-info"></span> <c:if test="${tipus.consultesPurgaDies > 0}">${tipus.consultesPurgaDies} d</c:if></c:when>
+								<c:otherwise><span class="fa fa-times text-muted"></span></c:otherwise>
+							</c:choose>
+						</td>
+						<td>
 							<form method="post" action="<c:url value="/retroces/purgar"/>" style="margin: 0;">
 								<input type="hidden" name="expedientTipusId" value="${tipus.id}"/>
 								<button type="submit" class="btn btn-default btn-xs" title="<spring:message code='retroces.admin.purga.tipus'/>"><span class="fa fa-eraser"></span></button>
@@ -95,7 +174,7 @@
 					</tr>
 				</c:forEach>
 				<c:if test="${empty estat.tipus}">
-					<tr><td colspan="8"><spring:message code="retroces.admin.cap"/></td></tr>
+					<tr><td colspan="9"><spring:message code="retroces.admin.cap"/></td></tr>
 				</c:if>
 			</tbody>
 		</table>

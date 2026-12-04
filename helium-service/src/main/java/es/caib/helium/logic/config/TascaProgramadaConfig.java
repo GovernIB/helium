@@ -43,6 +43,7 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
 	public static final String comprovarEmailAnotacionsAgrupats = "comprovarEmailAnotacionsAgrupats";
 	public static final String migrarExpedientsArxiu = "migrarExpedientsArxiu";
 	public static final String purgarRetroces = "purgarRetroces";
+	public static final String segellarAuditoria = "segellarAuditoria";
 
 	@Autowired
 	private ApplicationContext applicationContext;
@@ -240,6 +241,23 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
                 }
     	);
 
+		/** Segellat encadenat de l'auditoria i verificació de la integritat (cada minut). */
+		addTask(
+				segellarAuditoria,
+				new Runnable() {
+					@Override
+					public void run() {
+						monitorTasquesService.inici(segellarAuditoria);
+						try {
+							getTascaProgramadaService().segellarAuditoria();
+							monitorTasquesService.fi(segellarAuditoria);
+						} catch (Throwable th) {
+							tractarErrorTascaSegonPla(th, segellarAuditoria);
+						}
+					}
+				}
+		);
+
 		/** Purga del retrocés i manteniment de l'auditoria (paràmetre PURGA_CRON, per defecte a les 02:00). */
 		addTask(
 				purgarRetroces,
@@ -295,6 +313,18 @@ public class TascaProgramadaConfig implements SchedulingConfigurer {
 	/** Mètode privat per obtenir la següent data segons el codi de la tasca. */
 	private Trigger getTrigger(String taskCodi) {
 
+		if (taskCodi.equals(segellarAuditoria)) {
+			return new Trigger() {
+				@Override
+				public Date nextExecutionTime(TriggerContext triggerContext) {
+					PeriodicTrigger trigger = new PeriodicTrigger(60_000L, TimeUnit.MILLISECONDS);
+					trigger.setInitialDelay(60_000L);
+					Date nextExecution = trigger.nextExecutionTime(triggerContext);
+					monitorTasquesService.updateProperaExecucio(segellarAuditoria, nextExecution.getTime() - System.currentTimeMillis());
+					return nextExecution;
+				}
+			};
+		}
 		if (taskCodi.equals(purgarRetroces)) {
 			return new Trigger() {
 				@Override

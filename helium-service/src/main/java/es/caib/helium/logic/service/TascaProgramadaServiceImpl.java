@@ -74,6 +74,8 @@ import es.caib.helium.persistence.repository.PeticioPinbalRepository;
 public class TascaProgramadaServiceImpl implements TascaProgramadaService, ArxiuPluginListener {
 	@javax.annotation.Resource
 	private es.caib.helium.logic.retroces.RetrocesPurgaHelper retrocesPurgaHelper;
+	@javax.annotation.Resource
+	private es.caib.helium.logic.retroces.AuditoriaSegellHelper auditoriaSegellHelper;
 
 
 	@Resource
@@ -628,6 +630,19 @@ public class TascaProgramadaServiceImpl implements TascaProgramadaService, Arxiu
 	@Transactional(readOnly = true)
 	public RetrocesEstatDto retrocesEstat() {
 		return retrocesPurgaHelper.estat();
+	}
+
+	/** Durada màxima de cada execució del segellat (la tasca s'executa cada minut). */
+	private static final long SEGELLAT_DURADA_MAX_MS = 45_000L;
+
+	@Override
+	public void segellarAuditoria() {
+		auditoriaSegellHelper.executar(SEGELLAT_DURADA_MAX_MS);
+	}
+
+	@Override
+	public es.caib.helium.commons.dto.AuditoriaVerificacioDto verificarCadenaAuditoria(String cadena) {
+		return auditoriaSegellHelper.verificarIDesar(cadena);
 	}
 
 	/**

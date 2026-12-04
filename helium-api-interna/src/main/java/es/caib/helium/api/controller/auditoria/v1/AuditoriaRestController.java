@@ -1,5 +1,7 @@
 package es.caib.helium.api.controller.auditoria.v1;
 
+import es.caib.helium.commons.dto.AuditoriaConsultaDto;
+import es.caib.helium.commons.dto.AuditoriaVerificacioDto;
 import java.util.Date;
 import java.util.List;
 
@@ -132,6 +134,56 @@ public class AuditoriaRestController {
 		paginacio.setPaginaTamany(Math.max(1, Math.min(s, 1000)));
 		paginacio.afegirOrdre("data", PaginacioParamsDto.OrdreDireccioDto.DESCENDENT);
 		return expedientRegistreService.auditoriaFind(entorn.getId(), filtre, paginacio);
+	}
+
+	@Operation(summary = "Verifica la integritat de l'auditoria d'un expedient",
+			description = "Recalcula els segells encadenats (inclosa l'auditoria arxivada) i en desa el resultat. Cal permís d'administració de l'expedient")
+	@PostMapping("/expedients/{expedientId}/integritat")
+	public AuditoriaVerificacioDto integritat(@PathVariable Long expedientId) {
+		return expedientRegistreService.registreVerificarIntegritat(expedientId);
+	}
+
+	@Operation(summary = "Consultes registrades d'un expedient",
+			description = "Qui ha consultat la informació de l'expedient, de la més recent a la més antiga (tipus amb el registre de consultes actiu)")
+	@GetMapping("/expedients/{expedientId}/consultes")
+	public PaginaDto<AuditoriaConsultaDto> consultesExpedient(
+			@PathVariable Long expedientId,
+			@Parameter(description = "Número de pàgina (des de 0)") @RequestParam(defaultValue = "0") int p,
+			@Parameter(description = "Mida de pàgina") @RequestParam(defaultValue = "100") int s) {
+		return expedientRegistreService.registreConsultesFind(expedientId, paginacio(p, s));
+	}
+
+	@Operation(summary = "Registre de consultes transversal d'un entorn",
+			description = "Consultes dels expedients dels tipus que l'usuari administra (o de tot l'entorn si l'administra)")
+	@GetMapping("/entorns/{entornCodi}/consultes")
+	public PaginaDto<AuditoriaConsultaDto> consultes(
+			@PathVariable String entornCodi,
+			@RequestParam(required = false) Long expedientTipusId,
+			@RequestParam(required = false) String usuari,
+			@RequestParam(required = false) String expedientNumero,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date dataInici,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date dataFi,
+			@Parameter(description = "Número de pàgina (des de 0)") @RequestParam(defaultValue = "0") int p,
+			@Parameter(description = "Mida de pàgina") @RequestParam(defaultValue = "100") int s) {
+		EntornDto entorn = entornService.findAmbCodi(entornCodi);
+		if (entorn == null) {
+			throw new NoTrobatException(EntornDto.class, entornCodi);
+		}
+		AuditoriaFiltreDto filtre = new AuditoriaFiltreDto();
+		filtre.setExpedientTipusId(expedientTipusId);
+		filtre.setUsuari(usuari);
+		filtre.setExpedientNumero(expedientNumero);
+		filtre.setDataInici(dataInici);
+		filtre.setDataFi(dataFi);
+		return expedientRegistreService.auditoriaConsultesFind(entorn.getId(), filtre, paginacio(p, s));
+	}
+
+	private static PaginacioParamsDto paginacio(int p, int s) {
+		PaginacioParamsDto paginacio = new PaginacioParamsDto();
+		paginacio.setPaginaNum(Math.max(0, p));
+		paginacio.setPaginaTamany(Math.max(1, Math.min(s, 1000)));
+		paginacio.afegirOrdre("data", PaginacioParamsDto.OrdreDireccioDto.DESCENDENT);
+		return paginacio;
 	}
 
 }

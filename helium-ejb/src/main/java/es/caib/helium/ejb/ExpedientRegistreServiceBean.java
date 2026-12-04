@@ -3,6 +3,8 @@
  */
 package es.caib.helium.ejb;
 
+import es.caib.helium.commons.dto.AuditoriaVerificacioDto;
+import es.caib.helium.commons.dto.AuditoriaConsultaDto;
 import es.caib.helium.commons.dto.PaginacioParamsDto;
 import es.caib.helium.commons.dto.PaginaDto;
 import es.caib.helium.commons.dto.ExpedientTipusDto;
@@ -130,6 +132,30 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 			AuditoriaFiltreDto filtre,
 			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
 		return delegateService.auditoriaResumFind(entornId, filtre, paginacioParams);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public PaginaDto<AuditoriaConsultaDto> auditoriaConsultesFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
+		return delegateService.auditoriaConsultesFind(entornId, filtre, paginacioParams);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public PaginaDto<AuditoriaConsultaDto> registreConsultesFind(
+			Long expedientId,
+			PaginacioParamsDto paginacioParams) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registreConsultesFind(expedientId, paginacioParams);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public AuditoriaVerificacioDto registreVerificarIntegritat(
+			Long expedientId) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registreVerificarIntegritat(expedientId);
 	}
 
 }

@@ -27,6 +27,7 @@ import es.caib.helium.back.helper.DatatablesHelper;
 import es.caib.helium.back.helper.DatatablesHelper.DatatablesResponse;
 import es.caib.helium.back.helper.MissatgesHelper;
 import es.caib.helium.back.helper.SessionHelper;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import es.caib.helium.commons.dto.EntornDto;
 import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
 import es.caib.helium.commons.dto.ExpedientLogDto;
@@ -69,6 +70,7 @@ public class AuditoriaController extends BaseController {
 		model.addAttribute("expedientsTipus", tipus);
 		model.addAttribute("categories", ExpedientLogCategoriaEnumDto.values());
 		model.addAttribute("origens", OrigenOperacioEnumDto.values());
+		model.addAttribute("elementsConsulta", AuditoriaConsultaElementEnumDto.values());
 		return "auditoria";
 	}
 
@@ -109,6 +111,20 @@ public class AuditoriaController extends BaseController {
 				request,
 				null,
 				expedientRegistreService.auditoriaResumFind(
+						entornId(request),
+						getFiltreCommand(request).toDto(),
+						paginacioParams));
+	}
+
+	/** Registre de consultes (tipus amb el paràmetre AUDITORIA_CONSULTES), amb el filtre d'usuari, número i dates. */
+	@RequestMapping(value = "/consultes/datatable", method = RequestMethod.GET)
+	@ResponseBody
+	public DatatablesResponse consultesDatatable(HttpServletRequest request) {
+		PaginacioParamsDto paginacioParams = DatatablesHelper.getPaginacioDtoFromRequest(request);
+		return DatatablesHelper.getDatatableResponse(
+				request,
+				null,
+				expedientRegistreService.auditoriaConsultesFind(
 						entornId(request),
 						getFiltreCommand(request).toDto(),
 						paginacioParams));

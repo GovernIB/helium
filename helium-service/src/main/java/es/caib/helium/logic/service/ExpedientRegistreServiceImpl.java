@@ -3,6 +3,13 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.retroces.AuditoriaSegellHelper;
+import es.caib.helium.persistence.repository.AuditoriaConsultaRepository;
+import es.caib.helium.persistence.entity.AuditoriaConsulta;
+import es.caib.helium.commons.dto.AuditoriaVerificacioDto;
+import es.caib.helium.commons.dto.AuditoriaConsultaDto;
+import es.caib.helium.logic.retroces.AuditoriaConsultaHelper;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import java.util.Date;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
@@ -83,6 +90,14 @@ import es.caib.helium.logic.security.ExtendedPermission;
 public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 
 	@Resource
+	private AuditoriaConsultaRepository auditoriaConsultaRepository;
+	@Resource
+	private AuditoriaSegellHelper auditoriaSegellHelper;
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
+
+	@Resource
 	private ExpedientLoggerRepository expedientLogRepository;
 
 	@Resource
@@ -151,6 +166,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 				new Permission[] {
 						ExtendedPermission.LOG_READ,
 						ExtendedPermission.ADMINISTRATION});
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.REGISTRE, null, null);
 		List<ExpedientLog> logs = new ArrayList<ExpedientLog>(auditoriaArxiuHelper.logsArxivats(expedient));
 		logs.addAll(expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId()));
 		Map<Long, ExpedientLogDto> arrels = new LinkedHashMap<Long, ExpedientLogDto>();
@@ -436,6 +452,98 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 					dto.setCategories(resum.getCategories());
 					return dto;
 				});
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public PaginaDto<AuditoriaConsultaDto> auditoriaConsultesFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
+		AmbitAuditoria ambit = ambitAuditoria(entornId, filtre);
+		Map<String, String> ordenacio = new HashMap<String, String>();
+		ordenacio.put("expedientTipusNom", "expedientTipusId");
+		Page<AuditoriaConsulta> pagina = auditoriaConsultaRepository.findPerFiltre(
+				entornId,
+				ambit.totsTipus,
+				ambit.tipusIds,
+				like(filtre.getUsuari()),
+				like(filtre.getExpedientNumero()),
+				filtre.getDataInici(),
+				fiDelDia(filtre.getDataFi()),
+				paginacioParams.getPaginaTamany() > 0
+						? paginacioHelper.toSpringDataPageable(paginacioParams, ordenacio)
+						: PageRequest.of(0, AUDITORIA_MAX_FILES, Sort.by(Sort.Direction.DESC, "data", "id")));
+		return paginacioHelper.toPaginaDto(
+				pagina.getContent(),
+				(int) pagina.getTotalElements(),
+				paginacioParams.getPaginaTamany() > 0 ? paginacioParams : paginacioTota(pagina),
+				consulta -> toDto(consulta, ambit.noms.get(consulta.getExpedientTipusId())));
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public PaginaDto<AuditoriaConsultaDto> registreConsultesFind(
+			Long expedientId,
+			PaginacioParamsDto paginacioParams) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		String nomTipus = expedient.getTipus() != null ? expedient.getTipus().getNom() : null;
+		Page<AuditoriaConsulta> pagina = auditoriaConsultaRepository.findPerExpedient(
+				expedient.getId(),
+				null,
+				null,
+				null,
+				null,
+				paginacioParams.getPaginaTamany() > 0
+						? paginacioHelper.toSpringDataPageable(paginacioParams)
+						: PageRequest.of(0, AUDITORIA_MAX_FILES, Sort.by(Sort.Direction.DESC, "data", "id")));
+		return paginacioHelper.toPaginaDto(
+				pagina.getContent(),
+				(int) pagina.getTotalElements(),
+				paginacioParams.getPaginaTamany() > 0 ? paginacioParams : paginacioTota(pagina),
+				consulta -> toDto(consulta, nomTipus));
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public AuditoriaVerificacioDto registreVerificarIntegritat(
+			Long expedientId) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {ExtendedPermission.ADMINISTRATION});
+		AuditoriaVerificacioDto resultat = auditoriaSegellHelper.verificarExpedient(expedient);
+		resultat.setExpedientId(expedient.getId());
+		resultat.setExpedientNumero(expedient.getIdentificador());
+		return resultat;
+	}
+
+	private static AuditoriaConsultaDto toDto(AuditoriaConsulta consulta, String nomTipus) {
+		AuditoriaConsultaDto dto = new AuditoriaConsultaDto();
+		dto.setId(consulta.getId());
+		dto.setData(consulta.getData());
+		dto.setUsuari(consulta.getUsuari());
+		dto.setExpedientId(consulta.getExpedientId());
+		dto.setExpedientTipusId(consulta.getExpedientTipusId());
+		dto.setExpedientTipusNom(nomTipus);
+		dto.setExpedientNumero(consulta.getExpedientNumero());
+		dto.setElement(consulta.getElement() != null ? consulta.getElement().name() : null);
+		dto.setElementId(consulta.getElementId());
+		dto.setDescripcio(consulta.getDescripcio());
+		dto.setOrigen(consulta.getOrigen() != null ? consulta.getOrigen().name() : null);
+		return dto;
 	}
 
 	/** Màxim de files de l'exportació (consulta sense paginar). */

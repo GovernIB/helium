@@ -54,6 +54,10 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class RetrocesPurgaHelper {
 
+	@Resource
+	@org.springframework.context.annotation.Lazy
+	private AuditoriaSegellHelper auditoriaSegellHelper;
+
 	/** Un node que ha començat una purga fa més d'aquest temps es considera aturat. */
 	private static final int CADUCITAT_BLOQUEIG_HORES = 12;
 
@@ -191,7 +195,8 @@ public class RetrocesPurgaHelper {
 		for (ExpedientTipus tipus : expedientTipusRepository.findAll()) {
 			Object[] fila = volum.get(tipus.getId());
 			if (!tipus.isAmbRetroaccio() && fila == null
-					&& config.getAuditoriaArxivarMode(tipus) == RetrocesConfig.ModeArxivat.NO) {
+					&& config.getAuditoriaArxivarMode(tipus) == RetrocesConfig.ModeArxivat.NO
+					&& !config.isAuditoriaConsultes(tipus)) {
 				continue;
 			}
 			RetrocesEstatDto.Tipus dto = new RetrocesEstatDto.Tipus();
@@ -208,8 +213,11 @@ public class RetrocesPurgaHelper {
 			dto.setArxivatDiesFinalitzat(config.getAuditoriaArxivarDiesFinalitzat(tipus));
 			dto.setDegradarAnys(config.getAuditoriaDegradarAnys(tipus));
 			dto.setPurgaAnys(config.getAuditoriaPurgaAnys(tipus));
+			dto.setConsultes(config.isAuditoriaConsultes(tipus));
+			dto.setConsultesPurgaDies(config.getAuditoriaConsultesPurgaDies(tipus));
 			estat.getTipus().add(dto);
 		}
+		auditoriaSegellHelper.omplirEstat(estat);
 		estat.getTipus().sort(java.util.Comparator.comparing(RetrocesEstatDto.Tipus::getCodi, java.util.Comparator.nullsLast(String::compareTo)));
 		return estat;
 	}

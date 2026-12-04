@@ -1,5 +1,6 @@
 package es.caib.helium.back.controller;
 
+import es.caib.helium.commons.dto.AuditoriaVerificacioDto;
 import javax.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,24 @@ public class RetrocesAdminController extends BaseController {
 			MissatgesHelper.success(request, getMessage(request, "retroces.admin.purga.ok"));
 		} catch (Exception ex) {
 			MissatgesHelper.error(request, getMessage(request, "retroces.admin.purga.error") + ": " + ex.getMessage(), ex);
+		}
+		return "redirect:/retroces";
+	}
+
+	/** Torna a verificar ara una cadena de segells de l'auditoria. */
+	@RequestMapping(value = "/verificar", method = RequestMethod.POST)
+	public String verificar(
+			HttpServletRequest request,
+			@RequestParam("cadena") String cadena) {
+		try {
+			AuditoriaVerificacioDto resultat = tascaProgramadaService.verificarCadenaAuditoria(cadena);
+			if (resultat.isOk()) {
+				MissatgesHelper.success(request, getMessage(request, "retroces.admin.integritat.verificar.ok", new Object[] {resultat.getFilesVerificades()}));
+			} else {
+				MissatgesHelper.error(request, getMessage(request, "retroces.admin.integritat.verificar.error") + ": " + String.join(" · ", resultat.getErrors()));
+			}
+		} catch (Exception ex) {
+			MissatgesHelper.error(request, getMessage(request, "retroces.admin.integritat.verificar.error") + ": " + ex.getMessage(), ex);
 		}
 		return "redirect:/retroces";
 	}

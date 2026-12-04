@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.retroces.AuditoriaConsultaHelper;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -142,6 +144,9 @@ import es.caib.pluginsib.arxiu.api.Firma;
 @Service
 public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
+
 	private static List<Long> currentlyMigratingDocuments = Collections.synchronizedList(new ArrayList<Long>());
 
 	private ExpedientDocumentService self;
@@ -243,13 +248,15 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				expedient,
 				processInstanceId);
 		boolean isAdjunt = documentCodi == null;
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		ExpedientLog logCrear = expedientLoggerHelper.afegirLogExpedientPerProces(
 				expedientId,
 				processInstanceId,
 				isAdjunt ?
 						ExpedientLogAccioTipus.PROCES_DOCUMENT_ADJUNTAR
 						: ExpedientLogAccioTipus.PROCES_DOCUMENT_AFEGIR,
 				documentCodi);
+		// Auditoria: un adjunt no té codi, s'identifica pel títol
+		logCrear.setDescripcio(isAdjunt ? adjuntTitol : documentCodi);
 
 
 		boolean isValid = true;
@@ -585,11 +592,20 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				expedient,
 				processInstanceId);
 		DocumentStore documentStore = documentStoreRepository.getReferenceById(documentStoreId);
+		String procesId = processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId();
+		// L'operació (abans d'esborrar, perquè el canvi hi pengi i no quedi com a execució automàtica)
+		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerProces(
+				expedient.getId(),
+				procesId,
+				ExpedientLogAccioTipus.PROCES_DOCUMENT_ESBORRAR,
+				documentStore.getCodi());
+		expedientLog.setDescripcio(documentStore.isAdjunt() && documentStore.getAdjuntTitol() != null
+				? documentStore.getAdjuntTitol()
+				: documentStore.getCodi());
 		documentHelperV3.esborrarDocument(
 				null, 
-				processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId(), 
+				procesId, 
 				documentStoreId);
-		String user = SecurityContextHolder.getContext().getAuthentication().getName();
 	}
 
     @Override
@@ -940,12 +956,13 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		logger.debug("Consulta els documents de la instància de procés (" +
 				"expedientId=" + expedientId + ", " +
 				"processInstanceId=" + processInstanceId + ")");
-		expedientHelper.getExpedientComprovantPermisos(
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
 				expedientId,
 				true,
 				false,
 				false,
 				false);
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENTS, null, null);
 		return findExpedientDocumentsByExpedient(expedientId, processInstanceId);
 	}
 
@@ -960,6 +977,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				false,
 				false,
 				false);
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENTS, null, null);
 		List<Document> documentsTipusExpedient = documentRepository.findByExpedientTipusId(expedient.getTipus().getId());
 
 
@@ -1218,6 +1236,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		expedientHelper.comprovarInstanciaProces(
 				expedient,
 				documentStore.getProcessInstanceId());
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENT, documentStoreId.toString(), documentStore.getCodi());
 		return documentHelper.getArxiuPerDocumentStoreId(
 				documentStoreId,
 				false,
@@ -1251,6 +1270,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		expedientHelper.comprovarInstanciaProces(
 				expedient,
 				documentStore.getProcessInstanceId());
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENT, documentStoreId.toString(), documentStore.getCodi() + " (versió " + versio + ")");
 
 		return documentHelper.getArxiuPerDocumentStoreIdAndVersio(
 				documentStoreId,
@@ -2113,6 +2133,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 					DocumentStore.class,
 					documentStoreId);
 		}
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENT, documentStoreId.toString(), documentStore.getCodi() + " (firma " + firmaIndex + ")");
 		ArxiuFirmaDto arxiuFirma = null;
 		if (expedient.isArxiuActiu()) {
 			es.caib.pluginsib.arxiu.api.Document arxiuDocument = pluginHelper.arxiuDocumentInfo(

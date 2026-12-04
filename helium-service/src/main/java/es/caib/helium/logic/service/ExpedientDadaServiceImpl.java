@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.retroces.AuditoriaConsultaHelper;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -60,6 +62,9 @@ import es.caib.helium.logic.security.ExtendedPermission;
  */
 @Service
 public class ExpedientDadaServiceImpl implements ExpedientDadaService {
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
 
 	@Resource
 	private CampRepository campRepository;
@@ -230,6 +235,7 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 				false,
 				false,
 				false);
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DADES, null, null);
 		if (processInstanceId == null) {
 			return variableHelper.findDadesPerInstanciaProces(
 					expedient.getProcessInstanceId(),
@@ -330,6 +336,7 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 		if (expedient == null) {
 			expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, true, false, false, false);
 		}
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DADES, null, null);
 
 		String processInstanceId = expedient.getProcessInstanceId();
 		String filtre = paginacioParams.getFiltre();

@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.intf.service;
 
+import es.caib.helium.commons.dto.AuditoriaVerificacioDto;
+import es.caib.helium.commons.dto.AuditoriaConsultaDto;
 import es.caib.helium.commons.dto.PaginacioParamsDto;
 import es.caib.helium.commons.dto.PaginaDto;
 import es.caib.helium.commons.dto.ExpedientTipusDto;
@@ -140,5 +142,26 @@ public interface ExpedientRegistreService {
 			Long entornId,
 			AuditoriaFiltreDto filtre,
 			PaginacioParamsDto paginacioParams) throws PermisDenegatException;
+
+	/**
+	 * Registre de consultes transversal (expedients dels tipus que l'usuari pot consultar), amb el filtre d'usuari,
+	 * número i dates.
+	 */
+	public PaginaDto<AuditoriaConsultaDto> auditoriaConsultesFind(
+			Long entornId,
+			AuditoriaFiltreDto filtre,
+			PaginacioParamsDto paginacioParams) throws PermisDenegatException;
+
+	/** Consultes registrades d'un expedient (cal permís de consulta del registre o d'administració). */
+	public PaginaDto<AuditoriaConsultaDto> registreConsultesFind(
+			Long expedientId,
+			PaginacioParamsDto paginacioParams) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Verifica ara la integritat (segells encadenats) de l'auditoria d'un expedient, incloses les files arxivades,
+	 * i en desa el resultat. Cal permís d'administració de l'expedient.
+	 */
+	public AuditoriaVerificacioDto registreVerificarIntegritat(
+			Long expedientId) throws NoTrobatException, PermisDenegatException;
 
 }

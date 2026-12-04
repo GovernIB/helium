@@ -3,6 +3,7 @@
  */
 package es.caib.helium.back.controller;
 
+import es.caib.helium.commons.dto.PaginacioParamsDto;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -131,6 +132,32 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 				"registre_" + (expedient.getNumero() != null ? expedient.getNumero() : expedientId).toString().replaceAll("[^A-Za-z0-9_.-]", "_") + ".csv",
 				("\uFEFF" + csv).getBytes(StandardCharsets.UTF_8),
 				response);
+	}
+
+	/** Registre de consultes de l'expedient (modal): les 1000 més recents. */
+	@RequestMapping(value = "/{expedientId}/registre/consultes", method = RequestMethod.GET)
+	public String consultes(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			Model model) {
+		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
+		PaginacioParamsDto paginacio = new PaginacioParamsDto();
+		paginacio.setPaginaNum(0);
+		paginacio.setPaginaTamany(1000);
+		paginacio.afegirOrdre("data", PaginacioParamsDto.OrdreDireccioDto.DESCENDENT);
+		model.addAttribute("consultes", expedientRegistreService.registreConsultesFind(expedientId, paginacio));
+		return "expedient/registreConsultes";
+	}
+
+	/** Verifica ara la integritat de l'auditoria de l'expedient (modal). */
+	@RequestMapping(value = "/{expedientId}/registre/integritat", method = RequestMethod.GET)
+	public String integritat(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			Model model) {
+		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
+		model.addAttribute("verificacio", expedientRegistreService.registreVerificarIntegritat(expedientId));
+		return "expedient/registreIntegritat";
 	}
 
 	/** Detall dels canvis d'una operació (modal). */

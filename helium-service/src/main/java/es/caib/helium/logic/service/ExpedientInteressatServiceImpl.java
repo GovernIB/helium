@@ -1,5 +1,7 @@
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.retroces.AuditoriaConsultaHelper;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +33,9 @@ import es.caib.helium.persistence.repository.InteressatRepository;
  */
 @Service
 public class ExpedientInteressatServiceImpl implements ExpedientInteressatService {
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
 
 	@Resource private InteressatRepository interessatRepository;
 	@Resource private ExpedientRepository expedientRepository;
@@ -107,6 +112,7 @@ public class ExpedientInteressatServiceImpl implements ExpedientInteressatServic
 		InteressatDto convertir = conversioTipusHelper.convertir(
 				interessat,
 				InteressatDto.class);
+		auditoriaConsultaHelper.registrar(interessat.getExpedient(), AuditoriaConsultaElementEnumDto.INTERESSATS, interessatId.toString(), interessat.getCodi());
 
 		return convertir;
 	}
@@ -147,6 +153,7 @@ public class ExpedientInteressatServiceImpl implements ExpedientInteressatServic
 				"paginacioParams=" + paginacioParams + ")");
 
 		Expedient expedient = expedientRepository.findById(expedientId).orElse(null);
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.INTERESSATS, null, null);
 		PaginaDto<InteressatDto> pagina = paginacioHelper.toPaginaDto(
 				interessatRepository.findByFiltrePaginat(
 						expedient,

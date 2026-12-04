@@ -62,6 +62,12 @@ public class AuditoriaArxiuHelperTest {
 	private DocumentStoreRepository documentStoreRepository;
 	@Mock
 	private RetrocesPurgaHelper retrocesPurgaHelper;
+	@Mock
+	private AuditoriaSegellHelper auditoriaSegellHelper;
+	@Mock
+	private es.caib.helium.persistence.repository.AuditoriaCadenaRepository auditoriaCadenaRepository;
+	@Mock
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
 
 	@InjectMocks
 	private AuditoriaArxiuHelper helper;

@@ -137,4 +137,46 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 			@Param("dataInici") Date dataInici,
 			@Param("dataFi") Date dataFi,
 			Pageable pageable);
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Integritat (segellat encadenat)
+
+	/** Files pendents de segellar, per ordre d'identificador. */
+	@Query("select l.id from ExpedientLog l where l.segellOrdre is null order by l.id")
+	List<Long> findPendentsSegellar(Pageable pageable);
+
+	@Query("select count(l) from ExpedientLog l where l.segellOrdre is null")
+	long countPendentsSegellar();
+
+	@Query("select count(l) from ExpedientLog l where l.cadena = :cadena and l.segellOrdre is null")
+	long countPendentsSegellarCadena(@Param("cadena") String cadena);
+
+	@Query("select l.segellOrdre from ExpedientLog l where l.id = :id")
+	Long findSegellOrdre(@Param("id") Long id);
+
+	/** Files segellades d'una cadena, per ordre. */
+	@Query("from ExpedientLog l where l.cadena = :cadena and l.segellOrdre is not null order by l.segellOrdre")
+	List<ExpedientLog> findSegelladesPerCadena(@Param("cadena") String cadena);
+
+	/**
+	 * Segella una fila. Només toca les columnes del segell (i les desnormalitzades que encara siguin buides), i només
+	 * si la fila no està segellada.
+	 */
+	@Modifying
+	@Query("update ExpedientLog l set l.cadena = :cadena, l.segellOrdre = :ordre, l.segellPare = :pare, " +
+			"l.segellAnterior = :anterior, l.segellHash = :hash, l.segellAlgorisme = :algorisme, l.resumHash = :resumHash, " +
+			"l.expedientNumero = :numero, l.expedientTipusId = :expedientTipusId, l.entornId = :entornId " +
+			"where l.id = :id and l.segellOrdre is null")
+	int segellar(
+			@Param("id") Long id,
+			@Param("cadena") String cadena,
+			@Param("ordre") Long ordre,
+			@Param("pare") Long pare,
+			@Param("anterior") String anterior,
+			@Param("hash") String hash,
+			@Param("algorisme") String algorisme,
+			@Param("resumHash") String resumHash,
+			@Param("numero") String numero,
+			@Param("expedientTipusId") Long expedientTipusId,
+			@Param("entornId") Long entornId);
 }

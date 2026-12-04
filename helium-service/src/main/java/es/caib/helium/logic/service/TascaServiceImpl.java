@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.retroces.AuditoriaConsultaHelper;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import es.caib.helium.logic.retroces.RetrocesHelper;
 import java.security.Principal;
 import java.util.ArrayList;
@@ -125,6 +127,9 @@ import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 @Service("tascaServiceV3")
 public class TascaServiceImpl implements TascaService {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
+
 	@Resource
 	private ExpedientHeliumRepository expedientHeliumRepository;
 	@Resource
@@ -237,11 +242,13 @@ public class TascaServiceImpl implements TascaService {
 				id,
 				true,
 				true);
-		return tascaHelper.toExpedientTascaDto(
+		ExpedientTascaDto tasca = tascaHelper.toExpedientTascaDto(
 				task,
 				null,
 				true,
 				false);
+		auditoriaConsultaHelper.registrar(tasca.getExpedientId(), AuditoriaConsultaElementEnumDto.TASCA, id, tasca.getTitol());
+		return tasca;
 	}
 
 	@Override

@@ -3,6 +3,8 @@
  */
 package es.caib.helium.logic.service;
 
+import es.caib.helium.logic.retroces.AuditoriaConsultaHelper;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
 import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
 import java.io.ByteArrayOutputStream;
@@ -202,6 +204,12 @@ import es.caib.pluginsib.arxiu.caib.ArxiuConversioHelper;
  */
 @Service("expedientServiceV3")
 public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListener {
+
+	@javax.annotation.Resource
+	private es.caib.helium.persistence.repository.AuditoriaConsultaRepository auditoriaConsultaRepository;
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private AuditoriaConsultaHelper auditoriaConsultaHelper;
 
 	@Autowired
 	@org.springframework.context.annotation.Lazy
@@ -775,6 +783,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				expedient.getTipus().getId(),
 				expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
 		expedientLoggerRepository.desvincularExpedient(expedient.getId());
+		auditoriaConsultaRepository.desvincularExpedient(expedient.getId());
 		expedientRepository.delete(expedient);
 		if (expedient.getArxiuUuid() != null && pluginHelper.arxiuExisteixExpedient(expedient.getArxiuUuid())) {
 			try {
@@ -819,6 +828,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		}
 		expedientHelper.omplirPermisosExpedient(expedientDto);
 		expedientHelper.trobarAlertesExpedient(expedient, expedientDto);
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.EXPEDIENT, null, null);
 
 		return expedientDto;
 	}
@@ -1883,6 +1893,12 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 			mesuresTemporalsHelper.mesuraIniciar("Executar SCRIPT", "expedient", expedient.getTipus().getNom());
 		}
 
+		// El log obre l'operació abans d'executar: si l'script falla, l'intent queda a l'auditoria com a ERROR
+		expedientLoggerHelper.afegirLogExpedientPerProces(
+				expedientId,
+				processInstanceId != null? processInstanceId : "x", // HEL_EXPEDIENT_LOG.TARGET_ID es NOT NULL
+				ExpedientLogAccioTipus.PROCES_SCRIPT_EXECUTAR,
+				script);
 		// executa l'script
 		workflowEngineApi.evaluateScript(HeliumApiFactory.createInstance(
 			expedient,
@@ -1898,11 +1914,6 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 			mailHelper,
 			heliumApiServeis), script);
 		expedientHelper.verificarFinalitzacioExpedient(expedient);
-		expedientLoggerHelper.afegirLogExpedientPerProces(
-				expedientId,
-				processInstanceId != null? processInstanceId : "x", // HEL_EXPEDIENT_LOG.TARGET_ID es NOT NULL
-				ExpedientLogAccioTipus.PROCES_SCRIPT_EXECUTAR,
-				script);
 		if (MesuresTemporalsHelper.isActiu())
 			mesuresTemporalsHelper.mesuraCalcular("Executar SCRIPT", "expedient", expedient.getTipus().getNom());
 	}
@@ -3316,6 +3327,8 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	@Transactional(readOnly = true)
     public byte[] getZipDocumentacio(Long expedientId, Set<Long> seleccio) {
 		Expedient expedient = expedientRepository.findById(expedientId).orElse(null);
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENTS, null,
+				seleccio != null ? "ZIP (" + seleccio.size() + " documents)" : "ZIP");
 		ByteArrayOutputStream baos = new ByteArrayOutputStream();
 		ZipOutputStream out = new ZipOutputStream(baos);
 		ZipEntry ze;
