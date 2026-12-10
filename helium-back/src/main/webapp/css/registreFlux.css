@@ -1,0 +1,44 @@
+/* Flux de l'expedient (modal de la pestanya Registre): diagrama a l'esquerra i plafó de passos a la dreta. */
+.flux {display: flex; height: calc(100vh - 30px); min-height: 420px; gap: 12px;}
+.flux-principal {flex: 1; display: flex; flex-direction: column; min-width: 0;}
+.flux-pestanyes {flex: none; margin-bottom: 0;}
+.flux-pestanyes > li > a {padding: 6px 12px;}
+.flux-diagrames {flex: 1; position: relative; border: 1px solid #ddd; background: #fff; min-height: 0;}
+.flux-amb-pestanyes .flux-diagrames {border-top: 0;}
+.flux-diagrama {position: absolute; top: 0; right: 0; bottom: 0; left: 0;}
+.flux-missatge {padding: 40px; text-align: center; color: #777;}
+.flux-llegenda {flex: none; padding: 6px 2px 0; font-size: 85%; color: #555;}
+.flux-llegenda > span {display: inline-block; margin-right: 10px; padding: 1px 6px; border-radius: 3px; border: 2px solid;}
+.flux-llegenda-actiu {border-color: #3c763d !important; background: #dff0d8;}
+.flux-llegenda-pas {border-color: #ec971f !important; background: #fcf8e3;}
+.flux-llegenda-visitat {border-color: #2f6fa8 !important; background: #e8f1fa;}
+.flux-llegenda > .flux-llegenda-comptador {border: 0; background: #2f6fa8; color: #fff; margin-right: 2px; font-weight: bold;}
+
+/* Plafó de passos */
+.flux-plafo {flex: none; width: 320px; display: flex; flex-direction: column; border: 1px solid #d3dce6; border-radius: 4px; background: #f6f8fb;}
+.flux-controls {flex: none; display: flex; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid #d3dce6;}
+.flux-controls .flux-velocitat {width: auto; flex: none;}
+.flux-posicio {flex: none; padding: 4px 10px; font-size: 85%; font-weight: bold; color: #555; border-bottom: 1px solid #e3e8ee;}
+.flux-passes {flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 4px 0; position: relative;}
+.flux-pas {display: flex; gap: 8px; padding: 5px 10px; cursor: pointer; border-left: 3px solid transparent;}
+.flux-pas:hover {background: #eaf0f7;}
+.flux-pas-icona {flex: none; margin-top: 2px; color: #2f6fa8;}
+.flux-pas-text {min-width: 0;}
+.flux-pas-nom {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.flux-pas-detall, .flux-pas-proces {font-size: 80%; color: #777;}
+.flux-pas-proces {font-style: italic;}
+.flux-pas-encurs .flux-pas-nom {font-weight: bold; color: #3c763d;}
+.flux-pas-encurs .flux-pas-icona {color: #3c763d;}
+.flux-pas-cancelada .flux-pas-nom {text-decoration: line-through; color: #999;}
+.flux-pas-futur {opacity: .4;}
+.flux-pas-actual {background: #fcf8e3 !important; border-left-color: #ec971f;}
+.flux-pas-actual .flux-pas-icona {color: #ec971f;}
+
+/* Marques al diagrama (bpmn-js: el primer fill de .djs-visual és la forma; a les connexions, el traç) */
+.flux .djs-shape.flux-visitat .djs-visual > :nth-child(1) {stroke: #2f6fa8 !important; fill: #e8f1fa !important;}
+.flux .djs-connection.flux-visitat .djs-visual > path {stroke: #2f6fa8 !important; stroke-width: 2.5px !important;}
+.flux .djs-shape.flux-actiu .djs-visual > :nth-child(1) {stroke: #3c763d !important; stroke-width: 4px !important; fill: #dff0d8 !important;}
+.flux .djs-shape.flux-pas .djs-visual > :nth-child(1) {stroke: #ec971f !important; stroke-width: 5px !important; fill: #fcf8e3 !important;}
+.flux .djs-shape.flux-pas .djs-visual {animation: flux-batec 1s ease-in-out infinite;}
+@keyframes flux-batec {50% {opacity: .55;}}
+.flux-comptador {display: inline-block; padding: 0 5px; border-radius: 9px; background: #2f6fa8; color: #fff; font-size: 11px; font-weight: bold; line-height: 18px; white-space: nowrap;}

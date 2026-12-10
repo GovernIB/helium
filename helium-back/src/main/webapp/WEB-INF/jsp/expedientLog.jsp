@@ -138,6 +138,9 @@
 			</div>
 			</c:if>
 			<a class="btn btn-default" id="registre-csv" href="#"><span class="fa fa-download"></span>&nbsp;<spring:message code="expedient.registre.exportar.csv"/></a>
+			<c:if test="${!perEstats}">
+				<a id="registre-flux" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/flux"/>" title="<spring:message code='expedient.registre.flux.info'/>"><span class="fa fa-share-alt"></span>&nbsp;<spring:message code="expedient.registre.flux"/></a>
+			</c:if>
 			<a id="registre-consultes" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/consultes"/>" title="<spring:message code='expedient.registre.consultes.info'/>"><span class="fa fa-eye"></span>&nbsp;<spring:message code="expedient.registre.consultes"/></a>
 			<c:if test="${expedient.permisAdministration}">
 				<a id="registre-integritat" class="btn btn-default registre-modal" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/integritat"/>" title="<spring:message code='expedient.registre.integritat.info'/>"><span class="fa fa-shield"></span>&nbsp;<spring:message code="expedient.registre.integritat"/></a>

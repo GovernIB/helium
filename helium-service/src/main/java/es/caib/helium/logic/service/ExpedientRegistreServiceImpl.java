@@ -539,6 +539,41 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	 */
 	@Override
 	@Transactional(readOnly = true)
+	public es.caib.helium.commons.dto.FluxExpedientDto registreFlux(
+			Long expedientId) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.REGISTRE, null, null);
+		es.caib.helium.commons.dto.FluxExpedientDto flux = new es.caib.helium.commons.dto.FluxExpedientDto();
+		flux.setExpedientId(expedient.getId());
+		flux.setProcessInstanceId(expedient.getProcessInstanceId());
+		if (expedient.getTipus().getTipus() != ExpedientTipusTipusEnumDto.FLOW || expedient.getProcessInstanceId() == null) {
+			return flux;
+		}
+		flux.setProcessos(workflowEngineApi.getRecorregut(expedient.getProcessInstanceId()));
+		// Diagrama de cada definició (una sola lectura per definició, encara que n'hi hagi diverses instàncies)
+		Map<String, String> xmls = new HashMap<String, String>();
+		for (es.caib.helium.commons.dto.FluxExpedientDto.Proces proces : flux.getProcessos()) {
+			String definicioId = proces.getProcessDefinitionId();
+			if (!xmls.containsKey(definicioId)) {
+				String xml = null;
+				try {
+					xml = workflowEngineApi.getXml(definicioId);
+				} catch (Exception ex) {
+					logger.warn("No s'ha pogut llegir el diagrama de la definició " + definicioId, ex);
+				}
+				xmls.put(definicioId, xml);
+			}
+			proces.setXml(xmls.get(definicioId));
+		}
+		return flux;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public AuditoriaVerificacioDto registreVerificarIntegritat(
 			Long expedientId) throws NoTrobatException, PermisDenegatException {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(

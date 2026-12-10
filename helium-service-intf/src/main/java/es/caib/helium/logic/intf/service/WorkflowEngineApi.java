@@ -1,5 +1,6 @@
 package es.caib.helium.logic.intf.service;
 
+import es.caib.helium.commons.dto.FluxExpedientDto;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import java.io.IOException;
 import java.util.Date;
@@ -862,6 +863,13 @@ public interface WorkflowEngineApi {
 			String processInstanceId,
 			String taskName,
 			Map<String, Object> variables);
+
+	/**
+	 * Recorregut de la instància de procés i dels seus subprocessos (en curs o acabats), segons l'historial del motor:
+	 * cada instància amb les activitats per on ha passat (també les transicions), per data d'inici i ordre dins la
+	 * transacció. La instància arrel primer; sense el diagrama ({@code xml}). Buit si la instància no existeix.
+	 */
+	public List<FluxExpedientDto.Proces> getRecorregut(String rootProcessInstanceId);
 
 	// Retrocés
 

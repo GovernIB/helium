@@ -153,6 +153,40 @@ public class HeliumSubprocessosFlowableTest {
 		assertFalse(dadesFill.containsKey("resultatFill"));
 	}
 
+	@Test
+	void elRecorregutIncloLaInstanciaArrelElsSubprocessosILesActivitatsPerOrdre() throws Exception {
+		String pidPare = "pare-" + System.nanoTime();
+		dades(pidPare).putAll(Map.of("nom", "anna", "import", 1L, "registreMultiple", new Object[] {new Object[] {"a"}, new Object[] {"b"}}));
+		ProcessInstance pare = processEngine.getRuntimeService().createProcessInstanceBuilder()
+			.processDefinitionKey("procesPare")
+			.predefineProcessInstanceId(pidPare)
+			.start();
+		FlowableEngineImpl engine = new FlowableEngineImpl();
+		java.lang.reflect.Field camp = FlowableEngineImpl.class.getDeclaredField("processEngine");
+		camp.setAccessible(true);
+		camp.set(engine, processEngine);
+
+		java.util.List<es.caib.helium.commons.dto.FluxExpedientDto.Proces> recorregut = engine.getRecorregut(pare.getId());
+
+		assertEquals(2, recorregut.size());
+		es.caib.helium.commons.dto.FluxExpedientDto.Proces arrel = recorregut.get(0);
+		es.caib.helium.commons.dto.FluxExpedientDto.Proces sub = recorregut.get(1);
+		assertEquals(pare.getId(), arrel.getProcessInstanceId());
+		assertEquals("procesPare", arrel.getProcessDefinitionKey());
+		assertEquals(pare.getId(), sub.getSuperProcessInstanceId());
+		// Per ordre, amb les transicions; la crida queda en curs i apunta al subprocés
+		assertEquals(java.util.List.of("inici", "f1", "crida"), arrel.getActivitats().stream()
+			.map(es.caib.helium.commons.dto.FluxExpedientDto.Activitat::getActivityId).collect(java.util.stream.Collectors.toList()));
+		es.caib.helium.commons.dto.FluxExpedientDto.Activitat crida = arrel.getActivitats().get(2);
+		assertEquals("callActivity", crida.getActivityType());
+		assertEquals(sub.getProcessInstanceId(), crida.getCalledProcessInstanceId());
+		assertEquals(null, crida.getFi());
+		assertEquals(java.util.List.of("inici", "f1", "calcular", "f2", "tascaFill"), sub.getActivitats().stream()
+			.map(es.caib.helium.commons.dto.FluxExpedientDto.Activitat::getActivityId).collect(java.util.stream.Collectors.toList()));
+		assertNotNull(sub.getActivitats().get(4).getTaskId());
+		assertEquals(0, engine.getRecorregut("inexistent").size());
+	}
+
 	private static Map<String, Object> dades(String processInstanceId) {
 		return DADES.computeIfAbsent(processInstanceId, k -> new ConcurrentHashMap<>());
 	}

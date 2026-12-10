@@ -153,6 +153,13 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public es.caib.helium.commons.dto.FluxExpedientDto registreFlux(
+			Long expedientId) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registreFlux(expedientId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public AuditoriaVerificacioDto registreVerificarIntegritat(
 			Long expedientId) throws NoTrobatException, PermisDenegatException {
 		return delegateService.registreVerificarIntegritat(expedientId);

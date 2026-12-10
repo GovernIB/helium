@@ -25,6 +25,7 @@ import org.flowable.common.engine.impl.db.SuspensionState;
 import org.flowable.common.engine.impl.identity.Authentication;
 import org.flowable.common.engine.impl.util.io.BytesStreamSource;
 import org.flowable.engine.ProcessEngine;
+import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.history.HistoricProcessInstance;
 import org.flowable.engine.impl.TaskServiceImpl;
 import org.flowable.engine.migration.ProcessInstanceMigrationValidationResult;
@@ -1635,6 +1636,74 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 
 
 	// Retrocés
+
+	@Override
+	public List<es.caib.helium.commons.dto.FluxExpedientDto.Proces> getRecorregut(String rootProcessInstanceId) {
+		List<es.caib.helium.commons.dto.FluxExpedientDto.Proces> resposta = new ArrayList<>();
+		if (rootProcessInstanceId == null) {
+			return resposta;
+		}
+		org.flowable.engine.HistoryService historyService = processEngine.getHistoryService();
+		// Per amplada: la instància arrel i després els subprocessos de cada nivell, per data d'inici
+		Deque<String> pendents = new ArrayDeque<>();
+		pendents.add(rootProcessInstanceId);
+		Set<String> vistes = new HashSet<>();
+		while (!pendents.isEmpty()) {
+			String id = pendents.poll();
+			if (!vistes.add(id)) {
+				continue;
+			}
+			HistoricProcessInstance instancia = historyService.createHistoricProcessInstanceQuery()
+					.processInstanceId(id)
+					.singleResult();
+			if (instancia == null) {
+				continue;
+			}
+			es.caib.helium.commons.dto.FluxExpedientDto.Proces proces = new es.caib.helium.commons.dto.FluxExpedientDto.Proces();
+			proces.setProcessInstanceId(instancia.getId());
+			proces.setSuperProcessInstanceId(instancia.getSuperProcessInstanceId());
+			proces.setProcessDefinitionId(instancia.getProcessDefinitionId());
+			proces.setProcessDefinitionKey(instancia.getProcessDefinitionKey());
+			proces.setProcessDefinitionVersion(instancia.getProcessDefinitionVersion());
+			proces.setNom(instancia.getProcessDefinitionName() != null
+					? instancia.getProcessDefinitionName()
+					: instancia.getProcessDefinitionKey());
+			proces.setInici(instancia.getStartTime());
+			proces.setFi(instancia.getEndTime());
+			List<HistoricActivityInstance> activitats = new ArrayList<>(historyService.createHistoricActivityInstanceQuery()
+					.processInstanceId(id)
+					.list());
+			// Les activitats d'una mateixa transacció poden tenir la mateixa data: desempata l'ordre dins la transacció
+			activitats.sort(Comparator
+					.comparing(HistoricActivityInstance::getStartTime, Comparator.nullsLast(Comparator.naturalOrder()))
+					.thenComparing(HistoricActivityInstance::getTransactionOrder, Comparator.nullsLast(Comparator.naturalOrder())));
+			for (HistoricActivityInstance activitat: activitats) {
+				es.caib.helium.commons.dto.FluxExpedientDto.Activitat dto = new es.caib.helium.commons.dto.FluxExpedientDto.Activitat();
+				dto.setId(activitat.getId());
+				dto.setActivityId(activitat.getActivityId());
+				dto.setActivityType(activitat.getActivityType());
+				dto.setNom(activitat.getActivityName());
+				dto.setExecutionId(activitat.getExecutionId());
+				dto.setTaskId(activitat.getTaskId());
+				dto.setAssignee(activitat.getAssignee());
+				dto.setCalledProcessInstanceId(activitat.getCalledProcessInstanceId());
+				dto.setInici(activitat.getStartTime());
+				dto.setFi(activitat.getEndTime());
+				dto.setOrdre(activitat.getTransactionOrder());
+				dto.setCancelada(activitat.getDeleteReason() != null);
+				proces.getActivitats().add(dto);
+			}
+			resposta.add(proces);
+			for (HistoricProcessInstance fill: historyService.createHistoricProcessInstanceQuery()
+					.superProcessInstanceId(id)
+					.orderByProcessInstanceStartTime()
+					.asc()
+					.list()) {
+				pendents.add(fill.getId());
+			}
+		}
+		return resposta;
+	}
 
 	@Override
 	public EstatMotorDto getEstatMotor(String rootProcessInstanceId) {

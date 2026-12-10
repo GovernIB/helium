@@ -5,7 +5,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite --open",
-        "build": "tsc -b && vite build && node scripts/copiar-monaco.mjs && node scripts/generar-docs-scripts.mjs",
+        "build": "tsc -b && vite build && node scripts/copiar-monaco.mjs && node scripts/copiar-visor-bpmn.mjs && node scripts/generar-docs-scripts.mjs",
         "lint": "eslint .",
         "preview": "vite preview"
     },

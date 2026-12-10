@@ -164,6 +164,28 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		return "expedient/registreConsultes";
 	}
 
+	/**
+	 * Flux de l'expedient (modal): diagrames de les definicions de procés de l'expedient amb els nodes en curs i el
+	 * recorregut que ha fet, que es pot reproduir pas a pas. Les dades es carreguen de {@code flux/dades}.
+	 */
+	@RequestMapping(value = "/{expedientId}/registre/flux", method = RequestMethod.GET)
+	public String flux(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			Model model) {
+		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
+		return "expedient/registreFlux";
+	}
+
+	/** Dades del flux de l'expedient (JSON): instàncies de procés, diagrames i recorregut del motor. */
+	@RequestMapping(value = "/{expedientId}/registre/flux/dades", method = RequestMethod.GET)
+	@ResponseBody
+	public es.caib.helium.commons.dto.FluxExpedientDto fluxDades(
+			HttpServletRequest request,
+			@PathVariable Long expedientId) {
+		return expedientRegistreService.registreFlux(expedientId);
+	}
+
 	/** Verifica ara la integritat de l'auditoria de l'expedient (modal). */
 	@RequestMapping(value = "/{expedientId}/registre/integritat", method = RequestMethod.GET)
 	public String integritat(

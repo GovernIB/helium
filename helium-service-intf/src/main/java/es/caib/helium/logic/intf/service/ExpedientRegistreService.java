@@ -160,6 +160,15 @@ public interface ExpedientRegistreService {
 			PaginacioParamsDto paginacioParams) throws NoTrobatException, PermisDenegatException;
 
 	/**
+	 * Flux de l'expedient (modal "Flux" de la pestanya Registre): les instàncies de procés (principal i subprocessos)
+	 * amb el diagrama de la seva definició i el recorregut que hi ha fet el motor, inclosos els nodes en curs.
+	 * Només per als expedients per flux (els per estats no tenen procés al motor: retorna una llista buida). Cal
+	 * permís de consulta del registre o d'administració.
+	 */
+	public es.caib.helium.commons.dto.FluxExpedientDto registreFlux(
+			Long expedientId) throws NoTrobatException, PermisDenegatException;
+
+	/**
 	 * Verifica ara la integritat (segells encadenats) de l'auditoria d'un expedient, incloses les files arxivades,
 	 * i en desa el resultat. Cal permís d'administració de l'expedient.
 	 */
