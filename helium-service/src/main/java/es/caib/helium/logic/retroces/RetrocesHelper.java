@@ -653,6 +653,7 @@ public class RetrocesHelper {
 
 	static final String CAMP_DATA_FI = "dataFi";
 	static final String CAMP_ESTAT = "estat";
+	static final String CAMP_ESTATS_PREVIS = "estatsPrevis";
 	static final String CAMP_UNITAT_ORGANITZATIVA = "unitatOrganitzativa";
 
 	/** Camps de l'expedient que es poden retrocedir, en text. */
@@ -664,6 +665,10 @@ public class RetrocesHelper {
 		camps.put("dataInici", expedient.getDataInici() != null ? Long.toString(expedient.getDataInici().getTime()) : null);
 		camps.put("comentari", expedient.getComentari());
 		camps.put(CAMP_ESTAT, expedient.getEstat() != null ? expedient.getEstat().getId().toString() : null);
+		// Expedients per estats: ids dels estats anteriors (pila del botó de tornar a l'estat anterior), separats per comes
+		// Buit = null: el primer canvi d'estat hi posa "" (Oracle el desa com a null) i no és cap canvi
+		String estatsPrevis = expedient.getEstatsPrevis();
+		camps.put(CAMP_ESTATS_PREVIS, estatsPrevis != null && !estatsPrevis.isEmpty() ? estatsPrevis : null);
 		camps.put(CAMP_UNITAT_ORGANITZATIVA, expedient.getUnitatOrganitzativa() != null ? expedient.getUnitatOrganitzativa().getCodi() : null);
 		camps.put("geoPosX", expedient.getGeoPosX() != null ? expedient.getGeoPosX().toString() : null);
 		camps.put("geoPosY", expedient.getGeoPosY() != null ? expedient.getGeoPosY().toString() : null);

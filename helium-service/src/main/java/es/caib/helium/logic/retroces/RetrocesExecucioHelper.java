@@ -36,6 +36,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
 import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
 import es.caib.helium.commons.dto.RetrocesCanviDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
@@ -582,6 +583,9 @@ public class RetrocesExecucioHelper {
 			case RetrocesHelper.CAMP_ESTAT:
 				expedient.setEstat(valor != null ? estatRepository.findById(Long.valueOf(valor)).orElse(null) : null);
 				break;
+			case RetrocesHelper.CAMP_ESTATS_PREVIS:
+				expedient.setEstatsPrevis(valor);
+				break;
 			case RetrocesHelper.CAMP_UNITAT_ORGANITZATIVA:
 				expedient.setUnitatOrganitzativa(valor != null ? unitatOrganitzativaRepository.findByCodi(valor) : null);
 				break;
@@ -883,7 +887,8 @@ public class RetrocesExecucioHelper {
 			return "Tasca " + delta.getK();
 		}
 		if (delta.getP() == null || delta.getP().equals(expedient.getProcessInstanceId())) {
-			return "Procés principal";
+			// Els expedients per estats no tenen procés: les dades són de l'expedient
+			return ExpedientTipusTipusEnumDto.ESTAT.equals(expedient.getTipus().getTipus()) ? "Expedient" : "Procés principal";
 		}
 		return "Subprocés " + delta.getP();
 	}
@@ -908,12 +913,27 @@ public class RetrocesExecucioHelper {
 					return data(new Date(Long.parseLong(valor)));
 				case RetrocesHelper.CAMP_ESTAT:
 					return estatRepository.findById(Long.valueOf(valor)).map(Estat::getNom).orElse(valor);
+				case RetrocesHelper.CAMP_ESTATS_PREVIS:
+					return nomsEstats(valor);
 				default:
 					return valor;
 			}
 		} catch (RuntimeException ex) {
 			return valor;
 		}
+	}
+
+	/** Noms dels estats d'una llista d'ids separats per comes (estatsPrevis). */
+	private String nomsEstats(String ids) {
+		List<String> noms = new ArrayList<>();
+		for (String id : ids.split(",")) {
+			String text = id.trim();
+			if (text.isEmpty()) {
+				continue;
+			}
+			noms.add(estatRepository.findById(Long.valueOf(text)).map(Estat::getNom).orElse(text));
+		}
+		return noms.isEmpty() ? "" : String.join(" → ", noms);
 	}
 
 	private static List<String> descripcioMotor(EstatMotorDto estat) {

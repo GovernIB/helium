@@ -21,6 +21,7 @@ import es.caib.helium.persistence.repository.AuditoriaResumRepository;
 import es.caib.helium.persistence.entity.Entorn;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.AuditoriaResum;
+import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.PaginacioParamsDto;
 import es.caib.helium.commons.dto.PaginaDto;
 import es.caib.helium.commons.dto.ExpedientTipusDto;
@@ -409,6 +410,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 					ExpedientLogDto dto = RetrocesExecucioHelper.toDto(log, null);
 					dto.setExpedientId(log.getExpedient() != null ? log.getExpedient().getId() : null);
 					dto.setExpedientTipusNom(ambit.noms.get(log.getExpedientTipusId()));
+					dto.setExpedientPerEstats(ambit.perEstats.contains(log.getExpedientTipusId()));
 					return dto;
 				});
 	}
@@ -553,6 +555,8 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		private boolean totsTipus;
 		private List<Long> tipusIds = new ArrayList<Long>();
 		private final Map<Long, String> noms = new HashMap<Long, String>();
+		/** Tipus per estats (els noms d'acció de les seves files no diuen "del procés"). */
+		private final java.util.Set<Long> perEstats = new java.util.HashSet<Long>();
 	}
 
 	/** Tipus d'expedient de la consulta: els que l'usuari pot consultar, restringits al del filtre si n'hi ha. */
@@ -568,6 +572,9 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		AmbitAuditoria ambit = new AmbitAuditoria();
 		for (ExpedientTipus tipus : permesos) {
 			ambit.noms.put(tipus.getId(), tipus.getNom());
+			if (ExpedientTipusTipusEnumDto.ESTAT.equals(tipus.getTipus())) {
+				ambit.perEstats.add(tipus.getId());
+			}
 		}
 		if (filtre.getExpedientTipusId() != null) {
 			if (!ambit.noms.containsKey(filtre.getExpedientTipusId())) {

@@ -38,6 +38,7 @@ import es.caib.helium.logic.bpmn.HeliumHandlerFactory;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.persistence.repository.AccioRepository;
 import org.springframework.transaction.PlatformTransactionManager;
+import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
 import es.caib.helium.commons.dto.RetrocesCanviDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
@@ -51,12 +52,14 @@ import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientLoggerHelper;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
+import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
+import es.caib.helium.persistence.repository.EstatRepository;
 import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
 import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
@@ -106,6 +109,8 @@ public class RetrocesExecucioHelperTest {
 	private PlatformTransactionManager transactionManager;
 	@Mock
 	private HeliumApi heliumApi;
+	@Mock
+	private EstatRepository estatRepository;
 
 	@InjectMocks
 	private RetrocesExecucioHelper helper;
@@ -178,6 +183,53 @@ public class RetrocesExecucioHelperTest {
 		RetrocesDades extra = extraDesat();
 		assertEquals(operacio.getId(), extra.getOperacions().get(0).getId());
 		assertEquals(RetrocesOperacio.Estat.DISPONIBLE, extra.getOperacions().get(0).getEstatAnterior());
+	}
+
+	@Test
+	void unCanviDEstatEsDesfaAmbLaPilaDEstatsAnteriors() {
+		// Expedient per estats: Inici (3) → Tramitació (5) → Revisió (7); es desfà el darrer canvi
+		expedient.getTipus().setTipus(ExpedientTipusTipusEnumDto.ESTAT);
+		estat(3L, "Inici");
+		Estat tramitacio = estat(5L, "Tramitació");
+		Estat revisio = estat(7L, "Revisió");
+		expedient.setEstat(revisio);
+		expedient.setEstatsPrevis("3,5");
+		operacio(5L, ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR, false, null,
+				campExpedient("estat", "5", "7"),
+				campExpedient("estatsPrevis", "3", "3,5"));
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
+
+		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
+		assertEquals(RetrocesCanviDto.Estat.RESTAURAR, canvi(prev, "estat").getEstat());
+		assertEquals("Revisió", canvi(prev, "estat").getValorActual());
+		assertEquals("Tramitació", canvi(prev, "estat").getValorRestaurat());
+		assertEquals("Expedient", canvi(prev, "estat").getAmbit());
+		assertEquals(RetrocesCanviDto.Estat.RESTAURAR, canvi(prev, "estatsPrevis").getEstat());
+		assertEquals("Inici → Tramitació", canvi(prev, "estatsPrevis").getValorActual());
+		assertEquals("Inici", canvi(prev, "estatsPrevis").getValorRestaurat());
+
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false);
+
+		assertEquals(tramitacio, expedient.getEstat());
+		assertEquals("3", expedient.getEstatsPrevis());
+		verify(workflowEngineApi, never()).restaurarEstatMotor(anyString(), any());
+	}
+
+	private Estat estat(Long id, String nom) {
+		Estat estat = new Estat();
+		estat.setId(id);
+		estat.setNom(nom);
+		when(estatRepository.findById(id)).thenReturn(Optional.of(estat));
+		return estat;
+	}
+
+	private static RetrocesDelta campExpedient(String camp, String abans, String despres) {
+		RetrocesDelta delta = new RetrocesDelta(RetrocesDelta.Tipus.EXPEDIENT, null, null, camp);
+		delta.setE(true);
+		delta.setA(abans);
+		delta.setH(RetrocesHelper.hash(despres));
+		return delta;
 	}
 
 	@Test

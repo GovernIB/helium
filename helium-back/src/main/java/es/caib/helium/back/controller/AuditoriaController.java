@@ -97,7 +97,7 @@ public class AuditoriaController extends BaseController {
 				paginacioParams);
 		if (pagina.getContingut() != null) {
 			for (ExpedientLogDto fila : pagina.getContingut()) {
-				fila.setAccioText(getMessage(request, "expedient.log.accio." + fila.getAccioTipus()));
+				fila.setAccioText(textAccioLog(request, fila.getAccioTipus(), fila.isExpedientPerEstats()));
 			}
 		}
 		return DatatablesHelper.getDatatableResponse(request, null, pagina);
@@ -155,7 +155,7 @@ public class AuditoriaController extends BaseController {
 				.append(valor(fila.getUsuari())).append(';')
 				.append(valor(fila.getExpedientTipusNom())).append(';')
 				.append(valor(fila.getExpedientNumero())).append(';')
-				.append(valor(getMessage(request, "expedient.log.accio." + fila.getAccioTipus()))).append(';')
+				.append(valor(textAccioLog(request, fila.getAccioTipus(), fila.isExpedientPerEstats()))).append(';')
 				.append(valor(fila.getDescripcio())).append(';')
 				.append(valor(fila.getCategoria())).append(';')
 				.append(valor(fila.getOrigen())).append(';')

@@ -29,10 +29,12 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.commons.utils.OrigenOperacio;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
+import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
@@ -217,6 +219,38 @@ public class RetrocesHelperTest {
 		assertNotNull(dades.getMotor());
 		assertEquals(List.of("revisar"), dades.getMotor().getInstancies().get(0).getActivitats());
 		assertTrue(dades.getDeltes().isEmpty());
+	}
+
+	@Test
+	void unCanviDEstatCapturaLEstatILaPilaDEstatsAnteriors() {
+		// Expedient per estats: el log s'escriu abans de canviar l'estat (ExpedientHelper.estatCanviar)
+		expedient.getTipus().setTipus(ExpedientTipusTipusEnumDto.ESTAT);
+		expedient.setEstat(estat(5L));
+		expedient.setEstatsPrevis("3");
+		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR));
+		expedient.setEstat(estat(7L));
+		expedient.setEstatsPrevis("3,5");
+
+		confirmar();
+
+		assertEquals("Expedient: estat, estatsPrevis", arrel.getResumCanvis());
+		RetrocesDades dades = RetrocesHelper.descomprimir(retrocesDesat().getDades());
+		assertEquals(2, dades.getDeltes().size());
+		RetrocesDelta estat = dades.getDeltes().get(0);
+		assertEquals(RetrocesDelta.Tipus.EXPEDIENT, estat.getT());
+		assertEquals("estat", estat.getC());
+		assertEquals("5", estat.getA());
+		assertEquals(RetrocesHelper.hash("7"), estat.getH());
+		RetrocesDelta previs = dades.getDeltes().get(1);
+		assertEquals("estatsPrevis", previs.getC());
+		assertEquals("3", previs.getA());
+		assertEquals(RetrocesHelper.hash("3,5"), previs.getH());
+	}
+
+	private static Estat estat(Long id) {
+		Estat estat = new Estat();
+		estat.setId(id);
+		return estat;
 	}
 
 	@Test

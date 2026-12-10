@@ -114,13 +114,22 @@
 		<div class="col-md-10 registre-opcions">
 			<div class="btn-group">
 				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'DETALL'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'DETALL');" title="<spring:message code='expedient.registre.agrupacio.DETALL.info'/>"><span class="fa fa-list"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.DETALL"/></button>
-				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'TASQUES'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'TASQUES');" title="<spring:message code='expedient.registre.agrupacio.TASQUES.info'/>"><span class="fa fa-tasks"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.TASQUES"/></button>
+				<c:choose>
+					<c:when test="${perEstats}">
+						<button type="button" class="btn btn-default<c:if test="${agrupacio == 'ESTATS'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'ESTATS');" title="<spring:message code='expedient.registre.agrupacio.ESTATS.info'/>"><span class="fa fa-flag"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.ESTATS"/></button>
+					</c:when>
+					<c:otherwise>
+						<button type="button" class="btn btn-default<c:if test="${agrupacio == 'TASQUES'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'TASQUES');" title="<spring:message code='expedient.registre.agrupacio.TASQUES.info'/>"><span class="fa fa-tasks"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.TASQUES"/></button>
+					</c:otherwise>
+				</c:choose>
 				<button type="button" class="btn btn-default<c:if test="${agrupacio == 'USUARIS'}"> active</c:if>" onclick="registreOpcio('agrupacio', 'USUARIS');" title="<spring:message code='expedient.registre.agrupacio.USUARIS.info'/>"><span class="fa fa-users"></span>&nbsp;<spring:message code="expedient.registre.agrupacio.USUARIS"/></button>
 			</div>
+			<c:if test="${not perEstats}">
 			<div class="btn-group">
 				<button type="button" class="btn btn-default<c:if test="${vista == 'PROCESSOS'}"> active</c:if>" onclick="registreOpcio('vista', 'PROCESSOS');" title="<spring:message code='expedient.registre.vista.PROCESSOS.info'/>"><span class="fa fa-sitemap"></span>&nbsp;<spring:message code="expedient.registre.vista.PROCESSOS"/></button>
 				<button type="button" class="btn btn-default<c:if test="${vista == 'UNICA'}"> active</c:if>" onclick="registreOpcio('vista', 'UNICA');" title="<spring:message code='expedient.registre.vista.UNICA.info'/>"><span class="fa fa-bars"></span>&nbsp;<spring:message code="expedient.registre.vista.UNICA"/></button>
 			</div>
+			</c:if>
 			<a class="btn btn-default" id="registre-csv" href="#"><span class="fa fa-download"></span>&nbsp;<spring:message code="expedient.registre.exportar.csv"/></a>
 			<a id="registre-consultes" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/consultes"/>" title="<spring:message code='expedient.registre.consultes.info'/>"><span class="fa fa-eye"></span>&nbsp;<spring:message code="expedient.registre.consultes"/></a>
 			<c:if test="${expedient.permisAdministration}">
@@ -190,14 +199,17 @@
 											<td>
 												<c:choose>
 													<c:when test="${tasca.perUsuari}"><strong><spring:message code="expedient.registre.usuari"/>: ${fn:escapeXml(tasca.nom)}</strong></c:when>
+													<c:when test="${tasca.perEstat && empty tasca.nomEstat}"><strong><spring:message code="expedient.registre.estada.sense"/></strong></c:when>
+													<c:when test="${tasca.perEstat}"><strong><spring:message code="expedient.registre.estada"/>: ${fn:escapeXml(tasca.nomEstat)}</strong></c:when>
 													<c:otherwise><strong><spring:message code="expedient.registre.tasca"/>: ${fn:escapeXml(tasca.nom)}</strong></c:otherwise>
 												</c:choose>
-												<c:if test="${tasca.completada && !tasca.perUsuari}"> <span class="label label-success"><spring:message code="expedient.registre.tasca.completada"/></span></c:if>
+												<c:if test="${tasca.perEstat && tasca.actual}"> <span class="label label-info" title="<spring:message code='expedient.registre.estada.actual.info'/>"><spring:message code="expedient.registre.estada.actual"/></span></c:if>
+												<c:if test="${tasca.completada && !tasca.perUsuari && !tasca.perEstat}"> <span class="label label-success"><spring:message code="expedient.registre.tasca.completada"/></span></c:if>
 												<c:if test="${tasca.error}"> <span class="label label-danger" title="<spring:message code='expedient.registre.tasca.errors.info'/>"><spring:message code="expedient.registre.tasca.errors"/></span></c:if>
 											</td>
 											<td>
 												<c:choose>
-													<c:when test="${tasca.perUsuari}"><c:forEach var="categoria" items="${tasca.categories}" varStatus="st"><spring:message code="expedient.log.categoria.${categoria.key}"/>&nbsp;(${categoria.value})<c:if test="${!st.last}"><br/></c:if></c:forEach></c:when>
+													<c:when test="${tasca.perUsuari || tasca.perEstat}"><c:forEach var="categoria" items="${tasca.categories}" varStatus="st"><spring:message code="expedient.log.categoria.${categoria.key}"/>&nbsp;(${categoria.value})<c:if test="${!st.last}"><br/></c:if></c:forEach></c:when>
 													<c:otherwise><spring:message code="expedient.log.categoria.TRAMITACIO"/></c:otherwise>
 												</c:choose>
 											</td>
@@ -205,7 +217,7 @@
 											<td class="registre-canvis"><spring:message code="expedient.registre.tasca.operacions" arguments="${fn:length(tasca.operacions)}"/></td>
 											<td class="registre-accions">
 												<c:set var="completar" value="${tasca.operacioCompletar}"/>
-												<c:if test="${!tasca.perUsuari && expedient.permisLogManage && not empty completar && completar.retrocesTemporal && (completar.retrocesEstat == 'DISPONIBLE' || completar.retrocesEstat == 'REFET')}">
+												<c:if test="${!tasca.perUsuari && !tasca.perEstat && expedient.permisLogManage && not empty completar && completar.retrocesTemporal && (completar.retrocesEstat == 'DISPONIBLE' || completar.retrocesEstat == 'REFET')}">
 													<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/${completar.id}/retroces"><c:param name="mode" value="TEMPORAL"/></c:url>" title="<spring:message code='expedient.registre.accio.temporal'/>"><span class="fa fa-reply-all"></span></a>
 												</c:if>
 											</td>

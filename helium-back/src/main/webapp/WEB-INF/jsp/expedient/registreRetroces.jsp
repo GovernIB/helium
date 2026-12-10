@@ -50,7 +50,7 @@
 					<td><fmt:formatDate value="${operacio.data}" pattern="dd/MM/yyyy HH:mm:ss"/></td>
 					<td>${fn:escapeXml(operacio.usuari)}</td>
 					<td>
-						<spring:message code="expedient.log.accio.${operacio.accioTipus}" text="${operacio.accioTipus}"/>
+						<hel:accioLog tipus="${operacio.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 						<c:if test="${not empty operacio.descripcio}"> · ${fn:escapeXml(operacio.descripcio)}</c:if>
 					</td>
 					<td><c:if test="${operacio.retrocesEstat == 'RETROCEDIT'}"><span class="label label-default"><spring:message code="expedient.registre.estat.RETROCEDIT"/></span></c:if></td>

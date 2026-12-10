@@ -196,19 +196,12 @@ public class ExpedientTipusValidator implements ConstraintValidator<ExpedientTip
 				}
 			}
 		}
-		// Si està definit per estats llavors ha de tenir informació pròpia, no pot ser heretable ni heretar ni tenir retroacció
+		// Si està definit per estats llavors ha de tenir informació pròpia (la retroacció sí que s'admet)
 		if (command.getTipus() != null && ExpedientTipusTipusEnumDto.ESTAT.equals(command.getTipus())) {
 			if (!command.isAmbInfoPropia()) {
 				context.buildConstraintViolationWithTemplate(
 						MessageHelper.getInstance().getMessage(this.codiMissatge + ".ambInfoPropia", null))
 						.addNode("ambInfoPropia")
-						.addConstraintViolation();
-				valid = false;
-			}
-			if (command.isAmbRetroaccio()) {
-				context.buildConstraintViolationWithTemplate(
-						MessageHelper.getInstance().getMessage(this.codiMissatge + ".ambRetroaccio", null))
-						.addNode("ambRetroaccio")
 						.addConstraintViolation();
 				valid = false;
 			}

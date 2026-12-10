@@ -19,6 +19,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
 import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.commons.dto.RegistreFiltreDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
@@ -79,9 +80,18 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		ExpedientDto expedient = expedientService.findAmbIdAmbPermis(expedientId);
 		RegistreFiltreDto filtre = filtre(usuari, categoria, origen, resultat, dataInici, dataFi);
 		List<ExpedientLogDto> operacions = expedientRegistreService.registreFindOperacions(expedientId, filtre);
-		List<InstanciaProcesDto> arbre = expedient.getProcessInstanceId() != null
+		// Els expedients per estats no tenen procés al motor (el processInstanceId no és de cap instància)
+		boolean perEstats = ExpedientTipusTipusEnumDto.ESTAT.equals(expedient.getTipus().getTipus());
+		List<InstanciaProcesDto> arbre = expedient.getProcessInstanceId() != null && !perEstats
 				? expedientService.getArbreInstanciesProces(expedient.getProcessInstanceId())
 				: Collections.<InstanciaProcesDto>emptyList();
+		// Els expedients per estats no tenen tasques: s'agrupen per estats (i a l'inrevés)
+		if (perEstats && agrupacio == RegistreVista.Agrupacio.TASQUES) {
+			agrupacio = RegistreVista.Agrupacio.ESTATS;
+		} else if (!perEstats && agrupacio == RegistreVista.Agrupacio.ESTATS) {
+			agrupacio = RegistreVista.Agrupacio.TASQUES;
+		}
+		model.addAttribute("perEstats", perEstats);
 		model.addAttribute("expedient", expedient);
 		model.addAttribute("filtre", filtre);
 		model.addAttribute("vista", vista);
@@ -122,10 +132,11 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 		StringBuilder csv = new StringBuilder();
 		csv.append("id;operacio;data;usuari;accio;categoria;origen;resultat;descripcio;parametres;canvis;error;retroces\n");
+		boolean perEstats = ExpedientTipusTipusEnumDto.ESTAT.equals(expedient.getTipus().getTipus());
 		for (ExpedientLogDto operacio : operacions) {
-			afegirFilaCsv(request, csv, operacio, null, sdf);
+			afegirFilaCsv(request, csv, operacio, null, sdf, perEstats);
 			for (ExpedientLogDto fill : operacio.getFills()) {
-				afegirFilaCsv(request, csv, fill, operacio.getId(), sdf);
+				afegirFilaCsv(request, csv, fill, operacio.getId(), sdf, perEstats);
 			}
 		}
 		writeFileToResponse(
@@ -231,8 +242,9 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			StringBuilder csv,
 			ExpedientLogDto log,
 			Long operacioId,
-			SimpleDateFormat sdf) {
-		String accio = getMessage(request, "expedient.log.accio." + log.getAccioTipus());
+			SimpleDateFormat sdf,
+			boolean perEstats) {
+		String accio = textAccioLog(request, log.getAccioTipus(), perEstats);
 		csv.append(log.getId()).append(';')
 			.append(operacioId != null ? operacioId : "").append(';')
 			.append(log.getData() != null ? sdf.format(log.getData()) : "").append(';')

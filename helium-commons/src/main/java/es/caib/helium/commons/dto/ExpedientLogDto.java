@@ -43,6 +43,8 @@ public class ExpedientLogDto {
 	/** Pantalla d'auditoria transversal: expedient i tipus de la fila. */
 	private Long expedientId;
 	private String expedientTipusNom;
+	/** Pantalla d'auditoria transversal: el tipus de la fila és per estats (els noms d'acció no diuen "del procés"). */
+	private boolean expedientPerEstats;
 	/** Text de l'acció (per a les taules que es pinten al navegador). */
 	private String accioText;
 	private String processInstanceId;
@@ -170,6 +172,8 @@ public class ExpedientLogDto {
 	public String getAccioText() { return accioText; }
 	public void setAccioText(String accioText) { this.accioText = accioText; }
 	public void setExpedientTipusNom(String expedientTipusNom) { this.expedientTipusNom = expedientTipusNom; }
+	public boolean isExpedientPerEstats() { return expedientPerEstats; }
+	public void setExpedientPerEstats(boolean expedientPerEstats) { this.expedientPerEstats = expedientPerEstats; }
 	/** Elements del resum de canvis (variables, documents i camps de l'expedient), per mostrar-los per separat. */
 	public List<ResumCanvis.Element> getElementsCanvis() { return ResumCanvis.llegir(resumCanvis); }
 

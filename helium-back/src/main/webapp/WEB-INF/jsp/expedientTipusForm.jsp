@@ -46,7 +46,6 @@
 							}
 							$('#heretable').removeAttr('checked');
 							$('#expedientTipusPareId').val('').change();
-							$('#ambRetroaccio').removeAttr('checked');
 							$('#ambInfoPropia').attr('readonly', 'readonly');
 						} else {
 							$('#ambInfoPropia').removeAttr('readonly');

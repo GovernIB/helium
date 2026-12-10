@@ -4,6 +4,7 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn"%>
 <%@ taglib uri="http://www.springframework.org/tags" prefix="spring"%>
 <%@ taglib uri="http://www.springframework.org/tags/form" prefix="form"%>
+<%@ taglib tagdir="/WEB-INF/tags/helium" prefix="hel"%>
 
 <!-- Contingut de la pipella "Estat" per expedients basats en estats. Mostra els logs de
 tipus de canvi d'estat ordenat per dada. -->
@@ -97,7 +98,7 @@ tipus de canvi d'estat ordenat per dada. -->
 							${log.usuari}
 						</td>
 						<td>
-							<spring:message code="expedient.log.accio.${log.accioTipus}" text="${log.accioTipus}"/>
+							<hel:accioLog tipus="${log.accioTipus}" perEstats="${true}"/>
 						</td>
 						<c:if test="${permisReg}">
 							<td>

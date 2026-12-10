@@ -1,6 +1,23 @@
--- Retrocés de la tramitació i auditoria unificada (docs/proposta-retroaccio-auditoria.md, fases 1, 2, 3 i 5).
+-- =====================================================================================================================
+-- Helium 4.0.1 · Retrocés de la tramitació i auditoria unificada (docs/proposta-retroaccio-auditoria.md, fases 1 a 6,
+-- i secció 16 de docs/implementacio-retroaccio-auditoria.md)
+--   1. Auditoria: HEL_EXPEDIENT_LOG ampliada (una fila per operació, amb les niades enllaçades a l'operació) i
+--      segellada (segells encadenats).
+--   2. Informació de retrocés: una fila comprimida per operació, separada de l'auditoria i purgable.
+--   3. Purga programada i segellat: bloqueig entre nodes i dades de la darrera execució.
+--   4. Efectes externs: script de retrocés de les accions (els efectes externs dels handlers es desen al BLOB de
+--      HEL_RETROCES_OPERACIO i no necessiten cap columna nova).
+--   5. Auditoria arxivada dels expedients finalitzats en un document intern i índex resum per a les cerques.
+--   6. Integritat verificable: estat de cada cadena de segells.
+--   7. Registre de consultes.
+--   8. Paràmetres del retrocés i l'auditoria (globals i per tipus d'expedient).
+--   9. Arxiu de HEL_REGISTRE.
+--  10. Preferència d'usuari de navegació del disseny (no és del retrocés, però va a la mateixa versió).
+-- =====================================================================================================================
 
--- 1. Auditoria: hel_expedient_log ampliada (una fila per operació, amb les niades enllaçades a l'operació)
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 1. Auditoria: HEL_EXPEDIENT_LOG
+-- ---------------------------------------------------------------------------------------------------------------------
 ALTER TABLE HEL_EXPEDIENT_LOG ADD (
 	CATEGORIA				VARCHAR2(32 CHAR),
 	ORIGEN					VARCHAR2(32 CHAR),
@@ -11,7 +28,17 @@ ALTER TABLE HEL_EXPEDIENT_LOG ADD (
 	EXECUCIO_MASSIVA_ID		NUMBER(19),
 	EXPEDIENT_TIPUS_ID		NUMBER(19),
 	ENTORN_ID				NUMBER(19),
-	EXPEDIENT_NUMERO		VARCHAR2(255 CHAR)
+	EXPEDIENT_NUMERO		VARCHAR2(255 CHAR),
+	-- Segell de la fila (HMAC-SHA256 amb la clau de la propietat es.caib.helium.auditoria.segell.clau, o SHA-256 sense
+	-- clau), per cadenes: una per expedient (X<id>) i, per a les accions d'administració sense expedient, una per tipus
+	-- (T<id>), entorn (N<id>) o global (G). La tasca programada segellarAuditoria les segella cada minut.
+	CADENA					VARCHAR2(64 CHAR),
+	SEGELL_ORDRE			NUMBER(19),
+	SEGELL_PARE				NUMBER(19),
+	SEGELL_ANTERIOR			VARCHAR2(64 CHAR),
+	SEGELL_HASH				VARCHAR2(64 CHAR),
+	SEGELL_ALGORISME		VARCHAR2(16 CHAR),
+	RESUM_HASH				VARCHAR2(64 CHAR)
 );
 
 -- Codis (i, si es configura, valors resumits) del que ha canviat cada operació
@@ -21,21 +48,29 @@ ALTER TABLE HEL_EXPEDIENT_LOG ADD (RESUM_CANVIS CLOB)
 -- L'auditoria es conserva quan s'esborra l'expedient: la fila queda sense expedient i amb el número desnormalitzat
 ALTER TABLE HEL_EXPEDIENT_LOG MODIFY (EXPEDIENT_ID NULL);
 
+-- Les files existents: tipus, entorn i número desnormalitzats i cadena de l'expedient (fins ara totes en tenien).
+-- Queden pendents de segellar (SEGELL_ORDRE nul) i la tasca programada les segella per lots en segon pla.
 UPDATE HEL_EXPEDIENT_LOG L SET
 	(EXPEDIENT_TIPUS_ID, ENTORN_ID, EXPEDIENT_NUMERO) = (
 		SELECT E.TIPUS_ID, E.ENTORN_ID, E.NUMERO FROM HEL_EXPEDIENT E WHERE E.ID = L.EXPEDIENT_ID),
-	RESULTAT = 'OK';
+	RESULTAT = 'OK',
+	CADENA = 'X' || L.EXPEDIENT_ID;
+COMMIT;
 
 CREATE INDEX HEL_EXPLOG_EXP_DATA_I ON HEL_EXPEDIENT_LOG (EXPEDIENT_ID, DATA);
 CREATE INDEX HEL_EXPLOG_TIPUS_DATA_I ON HEL_EXPEDIENT_LOG (EXPEDIENT_TIPUS_ID, DATA);
 CREATE INDEX HEL_EXPLOG_USUARI_DATA_I ON HEL_EXPEDIENT_LOG (USUARI, DATA);
 CREATE INDEX HEL_EXPLOG_PARE_I ON HEL_EXPEDIENT_LOG (OPERACIO_PARE_ID);
+-- Pantalla d'auditoria transversal (per entorn i data)
+CREATE INDEX HEL_EXPLOG_ENTORN_DATA_I ON HEL_EXPEDIENT_LOG (ENTORN_ID, DATA);
+-- Files pendents de segellar (SEGELL_ORDRE nul): amb ID a l'índex, Oracle hi indexa també les nul·les
+CREATE INDEX HEL_EXPLOG_SEGELL_I ON HEL_EXPEDIENT_LOG (SEGELL_ORDRE, ID);
+-- Verificació d'una cadena
+CREATE INDEX HEL_EXPLOG_CADENA_I ON HEL_EXPEDIENT_LOG (CADENA, SEGELL_ORDRE);
 
--- hel_registre ja no s'escriu (la informació és a hel_expedient_log). Les dades existents es conserven; la taula
--- s'eliminarà en una versió posterior.
-COMMENT ON TABLE HEL_REGISTRE IS 'Obsoleta des de la 4.0.1: no s''hi escriu. Vegeu HEL_EXPEDIENT_LOG.';
-
+-- ---------------------------------------------------------------------------------------------------------------------
 -- 2. Informació de retrocés: una fila comprimida per operació, separada de l'auditoria i purgable
+-- ---------------------------------------------------------------------------------------------------------------------
 CREATE TABLE HEL_RETROCES_OPERACIO (
 	ID						NUMBER(19)			NOT NULL,
 	EXPEDIENT_ID			NUMBER(19)			NOT NULL,
@@ -64,7 +99,12 @@ CREATE INDEX HEL_RETROCES_OP_TIPUS_DATA_I ON HEL_RETROCES_OPERACIO (EXPEDIENT_TI
 -- Seqüència amb salt de 50 (allocationSize de l'entitat): evita la contenció sobre HEL_IDGEN
 CREATE SEQUENCE HEL_RETROCES_OPERACIO_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
 
--- 3. Purga programada: bloqueig entre nodes i dades de la darrera execució
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_OPERACIO TO WWW_HELIUM2;
+GRANT SELECT ON HEL_RETROCES_OPERACIO_SEQ TO WWW_HELIUM2;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 3. Tasques programades (purga i segellat): bloqueig entre nodes i dades de la darrera execució
+-- ---------------------------------------------------------------------------------------------------------------------
 CREATE TABLE HEL_RETROCES_PURGA (
 	CODI					VARCHAR2(32 CHAR)	NOT NULL,
 	NODE					VARCHAR2(255 CHAR),
@@ -78,8 +118,157 @@ CREATE TABLE HEL_RETROCES_PURGA (
 ALTER TABLE HEL_RETROCES_PURGA ADD (CONSTRAINT HEL_RETROCES_PURGA_PK PRIMARY KEY (CODI));
 INSERT INTO HEL_RETROCES_PURGA (CODI, DATA_FI) VALUES ('RETROCES', SYSTIMESTAMP);
 
-GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_OPERACIO TO WWW_HELIUM2;
 GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_PURGA TO WWW_HELIUM2;
-GRANT SELECT ON HEL_RETROCES_OPERACIO_SEQ TO WWW_HELIUM2;
 
--- Configuració: paràmetres de l'aplicació i del tipus d'expedient (vegeu 08_retroces_parametres.sql).
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 4. Accions: script que desfà els efectes externs de l'script de l'acció en retrocedir (variable dadesRetroces)
+-- ---------------------------------------------------------------------------------------------------------------------
+ALTER TABLE HEL_ACCIO ADD (SCRIPT_RETROCES VARCHAR2(4000 CHAR));
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 5. Auditoria arxivada: document intern (HEL_DOCUMENT_STORE sense enllaç a l'expedient) i el seu hash SHA-256
+-- ---------------------------------------------------------------------------------------------------------------------
+ALTER TABLE HEL_EXPEDIENT ADD (
+	AUDITORIA_DOCUMENT_ID	NUMBER(19),
+	AUDITORIA_HASH			VARCHAR2(64 CHAR),
+	AUDITORIA_DATA_ARXIVAT	TIMESTAMP(6),
+	AUDITORIA_OPERACIONS	NUMBER(10)
+);
+
+-- Índex resum: una fila per expedient i usuari. Sense clau forana a l'expedient: es conserva si s'esborra.
+CREATE TABLE HEL_AUDITORIA_RESUM (
+	ID						NUMBER(19)			NOT NULL,
+	EXPEDIENT_ID			NUMBER(19),
+	EXPEDIENT_TIPUS_ID		NUMBER(19),
+	ENTORN_ID				NUMBER(19),
+	EXPEDIENT_NUMERO		VARCHAR2(255 CHAR),
+	USUARI					VARCHAR2(255 CHAR)	NOT NULL,
+	PRIMERA_DATA			TIMESTAMP(6)		NOT NULL,
+	DARRERA_DATA			TIMESTAMP(6)		NOT NULL,
+	OPERACIONS				NUMBER(10)			NOT NULL,
+	CATEGORIES				VARCHAR2(1024 CHAR),
+	CONSTRAINT HEL_AUDITORIA_RESUM_PK PRIMARY KEY (ID)
+);
+CREATE INDEX HEL_AUDRESUM_EXPEDIENT_I ON HEL_AUDITORIA_RESUM (EXPEDIENT_ID);
+CREATE INDEX HEL_AUDRESUM_ENTORN_USUARI_I ON HEL_AUDITORIA_RESUM (ENTORN_ID, USUARI);
+CREATE SEQUENCE HEL_AUDITORIA_RESUM_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_RESUM TO WWW_HELIUM2;
+GRANT SELECT ON HEL_AUDITORIA_RESUM_SEQ TO WWW_HELIUM2;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 6. Integritat: estat de cada cadena de segells. Darrer segell (detecta que s'hagin esborrat les últimes files), ordre
+--    fins al qual s'ha purgat legítimament (retenció) i resultat de la darrera verificació.
+-- ---------------------------------------------------------------------------------------------------------------------
+CREATE TABLE HEL_AUDITORIA_CADENA (
+	CADENA					VARCHAR2(64 CHAR)	NOT NULL,
+	ORDRE					NUMBER(19)			DEFAULT 0 NOT NULL,
+	HASH					VARCHAR2(64 CHAR),
+	DATA_SEGELL				TIMESTAMP(6),
+	ORDRE_PURGAT			NUMBER(19)			DEFAULT 0 NOT NULL,
+	VERIFICAT_DATA			TIMESTAMP(6),
+	VERIFICAT_OK			NUMBER(1),
+	VERIFICAT_ERROR			VARCHAR2(1024 CHAR),
+	CONSTRAINT HEL_AUDITORIA_CADENA_PK PRIMARY KEY (CADENA)
+);
+CREATE INDEX HEL_AUDCADENA_VERIFICAT_I ON HEL_AUDITORIA_CADENA (VERIFICAT_DATA);
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_CADENA TO WWW_HELIUM2;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 7. Registre de consultes. Sense clau forana a l'expedient: es conserva desvinculat si s'esborra.
+-- ---------------------------------------------------------------------------------------------------------------------
+CREATE TABLE HEL_AUDITORIA_CONSULTA (
+	ID						NUMBER(19)			NOT NULL,
+	DATA					TIMESTAMP(6)		NOT NULL,
+	USUARI					VARCHAR2(255 CHAR)	NOT NULL,
+	EXPEDIENT_ID			NUMBER(19),
+	EXPEDIENT_TIPUS_ID		NUMBER(19),
+	ENTORN_ID				NUMBER(19),
+	EXPEDIENT_NUMERO		VARCHAR2(255 CHAR),
+	ELEMENT					VARCHAR2(32 CHAR)	NOT NULL,
+	ELEMENT_ID				VARCHAR2(255 CHAR),
+	DESCRIPCIO				VARCHAR2(1024 CHAR),
+	ORIGEN					VARCHAR2(32 CHAR),
+	CONSTRAINT HEL_AUDITORIA_CONSULTA_PK PRIMARY KEY (ID)
+);
+CREATE INDEX HEL_AUDCONS_EXPEDIENT_I ON HEL_AUDITORIA_CONSULTA (EXPEDIENT_ID, DATA);
+CREATE INDEX HEL_AUDCONS_ENTORN_DATA_I ON HEL_AUDITORIA_CONSULTA (ENTORN_ID, DATA);
+CREATE INDEX HEL_AUDCONS_TIPUS_DATA_I ON HEL_AUDITORIA_CONSULTA (EXPEDIENT_TIPUS_ID, DATA);
+CREATE SEQUENCE HEL_AUDITORIA_CONSULTA_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_CONSULTA TO WWW_HELIUM2;
+GRANT SELECT ON HEL_AUDITORIA_CONSULTA_SEQ TO WWW_HELIUM2;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 8. Paràmetres del retrocés i l'auditoria
+--   No són propietats: s'editen a Administració > Paràmetres aplicació (pestanyes Retrocés i Auditoria) i es desen a
+--   HEL_PARAMETRE. Els que es poden sobreescriure per tipus d'expedient es desen a HEL_EXPEDIENT_TIPUS_PARAM (pipella
+--   "Retrocés i auditoria" del tipus). Sense valor s'aplica el valor per defecte. Les antigues propietats
+--   es.caib.helium.retroces.* i es.caib.helium.auditoria.* ja no es llegeixen: si se'n tenien de configurades, cal
+--   tornar-les a introduir per pantalla o amb els INSERT d'exemple del final.
+--   La clau HMAC dels segells no és un paràmetre: va al fitxer de propietats (es.caib.helium.auditoria.segell.clau)
+--   perquè qui pot escriure a la base de dades no la pugui llegir.
+-- ---------------------------------------------------------------------------------------------------------------------
+CREATE TABLE HEL_EXPEDIENT_TIPUS_PARAM (
+	EXPEDIENT_TIPUS_ID		NUMBER(19)			NOT NULL,
+	CODI					VARCHAR2(255 CHAR)	NOT NULL,
+	VALOR					VARCHAR2(255 CHAR),
+	CONSTRAINT HEL_EXPTIPUS_PARAM_PK PRIMARY KEY (EXPEDIENT_TIPUS_ID, CODI),
+	CONSTRAINT HEL_EXPTIPUS_PARAM_TIPUS_FK FOREIGN KEY (EXPEDIENT_TIPUS_ID) REFERENCES HEL_EXPEDIENT_TIPUS (ID)
+);
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_EXPEDIENT_TIPUS_PARAM TO WWW_HELIUM2;
+
+-- HEL_PARAMETRE: les files inicials (helium_07_data.sql) tenen identificadors fixos (1..4), però el generador
+-- (HEL_IDGEN, taula 'hel_parametre') començava per 1, i els paràmetres nous del retrocés i l'auditoria en repetien
+-- l'identificador. S'avança el generador per sobre dels identificadors existents.
+MERGE INTO HEL_IDGEN G
+USING (SELECT 'hel_parametre' TAULA, (SELECT NVL(MAX(ID), 0) + 1000 FROM HEL_PARAMETRE) VALOR FROM DUAL) S
+ON (G.TAULA = S.TAULA)
+WHEN MATCHED THEN UPDATE SET G.VALOR = GREATEST(G.VALOR, S.VALOR)
+WHEN NOT MATCHED THEN INSERT (TAULA, VALOR) VALUES (S.TAULA, S.VALOR);
+
+-- Paràmetres (codi a HEL_PARAMETRE i HEL_EXPEDIENT_TIPUS_PARAM; valor per defecte entre parèntesis; * = només global):
+--   Retrocés
+--     es.caib.helium.retroces.actiu *                    retrocés actiu a l'aplicació (true)
+--     es.caib.helium.retroces.valor.max.bytes            mida màxima d'un valor desat per retrocedir (262144)
+--     es.caib.helium.retroces.document.max.bytes         mida màxima del contingut d'un document desat (5242880)
+--     es.caib.helium.retroces.limit.operacions           no administradors: darreres N operacions (0 = sense límit)
+--     es.caib.helium.retroces.limit.dies                 no administradors: darrers N dies (0 = sense límit)
+--     es.caib.helium.retroces.purga.dies                 purgar operacions de més de N dies (90; 0 = no)
+--     es.caib.helium.retroces.purga.dies.finalitzat      purgar N dies després de finalitzar (15; -1 = no)
+--     es.caib.helium.retroces.purga.max.operacions       màxim d'operacions per expedient (200; 0 = sense límit)
+--     es.caib.helium.retroces.purga.cron *               programació de la purga (0 0 2 * * *)
+--     es.caib.helium.retroces.purga.lot *                expedients per transacció (1000)
+--     es.caib.helium.retroces.purga.durada.max.minuts *  durada màxima de cada execució (60)
+--   Auditoria
+--     es.caib.helium.auditoria.valors                    desar valor anterior i nou resumits (false)
+--     es.caib.helium.auditoria.arxivar.mode              NO | DOCUMENT (NO)
+--     es.caib.helium.auditoria.arxivar.dies.finalitzat   dies des de la finalització abans d'arxivar (30)
+--     es.caib.helium.auditoria.arxivar.resum             desar l'índex resum en arxivar (true)
+--     es.caib.helium.auditoria.degradar.anys             esborrar el resum de canvis de les files més antigues (0 = mai)
+--     es.caib.helium.auditoria.purga.anys                esborrar definitivament l'auditoria més antiga (0 = mai)
+--     es.caib.helium.auditoria.reverificar.dies *        tornar a verificar les cadenes sense canvis (30; 0 = no)
+--     es.caib.helium.auditoria.consultes                 registrar les consultes (false)
+--     es.caib.helium.auditoria.consultes.purga.dies      esborrar les consultes de més de N dies (0 = mai)
+--
+-- Per a un tipus, per SQL (equivalent a la pipella del tipus):
+--   INSERT INTO HEL_EXPEDIENT_TIPUS_PARAM (EXPEDIENT_TIPUS_ID, CODI, VALOR)
+--     VALUES (<id del tipus>, 'es.caib.helium.retroces.purga.dies', '15');
+-- Els canvis fets per SQL s'apliquen en un minut com a màxim (els fets per pantalla, a l'instant al mateix node).
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 9. HEL_REGISTRE (decisió D6): ja no s'escriu des de la 4.0.1 (la informació és a HEL_EXPEDIENT_LOG) i l'aplicació ja
+--    no la llegeix. S'arxiva reanomenant-la, perquè es pugui consultar per SQL si cal; es pot eliminar quan
+--    l'organització ho decideixi:
+--        DROP TABLE HEL_REGISTRE_ARXIU;
+-- ---------------------------------------------------------------------------------------------------------------------
+ALTER TABLE HEL_REGISTRE RENAME TO HEL_REGISTRE_ARXIU;
+COMMENT ON TABLE HEL_REGISTRE_ARXIU IS 'Arxiu de l''antiga HEL_REGISTRE (fins a la 4.0.0). L''auditoria és a HEL_EXPEDIENT_LOG.';
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 10. Preferència d'usuari (El meu perfil): navegació de les pantalles de disseny (tipus d'expedient i definició de
+--     procés) amb menú lateral plegable (0 o null, per defecte) o amb pestanyes (1).
+-- ---------------------------------------------------------------------------------------------------------------------
+ALTER TABLE HEL_USUARI_PREFS ADD (DISSENY_PESTANYES NUMBER(1));

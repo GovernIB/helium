@@ -32,7 +32,7 @@
 		<dd>${fn:escapeXml(operacio.usuari)}</dd>
 		<dt><spring:message code="expedient.log.accio"/></dt>
 		<dd>
-			<spring:message code="expedient.log.accio.${operacio.accioTipus}" text="${operacio.accioTipus}"/>
+			<hel:accioLog tipus="${operacio.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 			<c:if test="${not empty operacio.descripcio}"> · ${fn:escapeXml(operacio.descripcio)}</c:if>
 		</dd>
 		<c:if test="${not empty operacio.origen}">
@@ -112,7 +112,7 @@
 					<tr>
 						<td style="white-space: nowrap;"><fmt:formatDate value="${fill.data}" pattern="dd/MM/yyyy HH:mm:ss"/></td>
 						<td>
-							<spring:message code="expedient.log.accio.${fill.accioTipus}" text="${fill.accioTipus}"/>
+							<hel:accioLog tipus="${fill.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 							<c:if test="${not empty fill.descripcio}"> · ${fn:escapeXml(fill.descripcio)}</c:if>
 							<c:if test="${not empty fill.accioParams}"><br/><small class="text-muted">${fn:escapeXml(fill.accioParams)}</small></c:if>
 							<c:if test="${fill.resultatError}"><br/><span class="label label-danger"><spring:message code="expedient.log.resultat.ERROR"/></span> <small>${fn:escapeXml(fill.error)}</small></c:if>

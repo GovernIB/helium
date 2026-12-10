@@ -688,7 +688,7 @@ dd.subproc {
 				<c:if test="${expedient.permisTokenRead and not perEstats}">
 					<li id="pipella-tokens"><a href="#contingut-tokens" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.tokens"/></a></li>
 				</c:if>
-				<c:if test="${expedient.permisLogRead and not perEstats}">
+				<c:if test="${expedient.permisLogRead}">
 					<li id="pipella-registre"><a href="#contingut-registre" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.registre"/></a></li>
 				</c:if>
 				<c:if test="${perEstats}">
@@ -735,7 +735,7 @@ dd.subproc {
 						<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>
 					</div>
 				</c:if>
-				<c:if test="${expedient.permisLogRead and not perEstats}">
+				<c:if test="${expedient.permisLogRead}">
 					<div id="contingut-registre" class="tab-pane" data-href="<c:url value="/nodeco/expedient/${expedient.id}/registre"/>">
 						<div class="contingut-carregant"><span class="fa fa-circle-o-notch fa-spin fa-3x"></span></div>
 					</div>

@@ -1885,14 +1885,21 @@ public class ExpedientHelper {
 //			}
 			// Verificar la ultima vegada que l'expedient va modificar el seu estat
 			mesuresTemporalsHelper.mesuraIniciar("Iniciar", "expedient", expedientTipus.getNom(), null, "Afegir log");
+			ExpedientLog logIniciar;
 			if(expedientTipus.getTipus() == ExpedientTipusTipusEnumDto.FLOW) {
-				ExpedientLog log = expedientLoggerHelper.afegirLogExpedientPerProces(
+				logIniciar = expedientLoggerHelper.afegirLogExpedientPerProces(
 						expedient.getId(),
 						processInstance.getId(),
 						ExpedientLogAccioTipus.EXPEDIENT_INICIAR,
 						null);
-				log.setEstat(ExpedientLogEstat.IGNORAR);
+			} else {
+				// Expedient per estats: l'inici també és una operació (el canvi a l'estat inicial en penja)
+				logIniciar = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+						expedient.getId(),
+						ExpedientLogAccioTipus.EXPEDIENT_INICIAR,
+						null);
 			}
+			logIniciar.setEstat(ExpedientLogEstat.IGNORAR);
 			mesuresTemporalsHelper.mesuraCalcular("Iniciar", "expedient", expedientTipus.getNom(), null, "Afegir log");
 
 			mesuresTemporalsHelper.mesuraIniciar("Iniciar", "expedient", expedientTipus.getNom(), null, "Crear registre i convertir expedient");
@@ -2221,6 +2228,13 @@ public class ExpedientHelper {
 		if (estatFutur.getExpedientTipus().getId() != expedient.getTipus().getId()) {
 			throw new ValidacioException("L'estat " + estatId + " no pertany al tipus d'expedient de l'expedient " + expedient.getId());
 		}
+		// L'auditoria primer: obre l'operació abans de les accions i del canvi d'estat, perquè el retrocés vegi l'estat
+		// d'abans (si no, sense accions d'entrada ni de sortida, el canvi no quedaria capturat) i perquè un error en
+		// una acció deixi l'intent a l'auditoria
+		expedientLoggerHelper.afegirLogExpedientPerExpedient(
+				expedient.getId(),
+				ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR,
+				estatFutur.getNom());
 		Long currentEstat = null;
 		if (expedient.getEstat() != null) {
 			currentEstat = expedient.getEstat().getId();
@@ -2261,11 +2275,6 @@ public class ExpedientHelper {
 		}
 
 		expedient.setEstatsPrevis(StringUtils.join(estatIds, ','));
-
-		expedientLoggerHelper.afegirLogExpedientPerExpedient(
-				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR,
-				expedient.getEstat() != null ? expedient.getEstat().getNom() : "-");
 		return null;
 	}
 

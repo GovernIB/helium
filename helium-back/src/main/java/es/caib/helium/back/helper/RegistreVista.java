@@ -10,10 +10,12 @@ import java.util.Set;
 
 import es.caib.helium.commons.dto.ExpedientLogDto;
 import es.caib.helium.commons.dto.InstanciaProcesDto;
+import es.caib.helium.commons.utils.ResumCanvis;
 
 /**
  * Organitza les operacions del registre d'un expedient per mostrar-les a la pestanya Registre: en una sola taula o en
- * una per procés, i amb totes les operacions (detallat) o agrupant les de cada tasca en una fila (per tasques).
+ * una per procés, i amb totes les operacions (detallat) o agrupant-les en una fila per tasca (per tasques), per usuari
+ * (per usuaris) o, en els expedients per estats, per cada estada de l'expedient en un estat (per estats).
  *
  * Les operacions arriben de la més recent a la més antiga i es manté aquest ordre: una tasca ocupa la posició de la
  * seva operació més recent.
@@ -21,7 +23,12 @@ import es.caib.helium.commons.dto.InstanciaProcesDto;
 public class RegistreVista {
 
 	public enum Vista { PROCESSOS, UNICA }
-	public enum Agrupacio { DETALL, TASQUES, USUARIS }
+	public enum Agrupacio { DETALL, TASQUES, USUARIS, ESTATS }
+
+	private static final String ESTAT_CANVIAR = "EXPEDIENT_ESTAT_CANVIAR";
+	private static final String RETROCEDIR = "EXPEDIENT_RETROCEDIR";
+	private static final String REFER = "EXPEDIENT_REFER";
+	private static final String CAMP_ESTAT = "estat";
 
 	private RegistreVista() {}
 
@@ -38,6 +45,13 @@ public class RegistreVista {
 			Agrupacio agrupacio) {
 		Map<String, Grup> grups = new LinkedHashMap<String, Grup>();
 		Grup unic = new Grup(null, null, true);
+		if (agrupacio == Agrupacio.ESTATS) {
+			// Els expedients per estats no tenen processos: una sola taula
+			unic.files.addAll(perEstats(operacions));
+			List<Grup> resposta = new ArrayList<Grup>();
+			resposta.add(unic);
+			return resposta;
+		}
 		if (vista == Vista.PROCESSOS && arbre != null) {
 			for (InstanciaProcesDto proces : arbre) {
 				boolean principal = proces.getId().equals(processInstancePrincipalId);
@@ -78,6 +92,91 @@ public class RegistreVista {
 			return resposta;
 		}
 		return new ArrayList<Grup>(grups.values());
+	}
+
+	/**
+	 * Vista per estats: una fila per cada estada de l'expedient en un estat, amb les operacions fetes mentre hi era.
+	 * Es recorren les operacions de la més antiga a la més recent. Comença una estada nova:
+	 * <ul>
+	 * <li>una operació correcta que canvia d'estat ({@code EXPEDIENT_ESTAT_CANVIAR}, a l'arrel o inclosa, p. ex. el
+	 * canvi a l'estat inicial dins {@code EXPEDIENT_INICIAR}): l'estat és el seu paràmetre (nom de l'estat nou);</li>
+	 * <li>un desfer o refer que ha restaurat el camp {@code estat}: l'expedient torna a l'estat que tenia abans de
+	 * l'operació desfeta (o del retrocés que es refà).</li>
+	 * </ul>
+	 * L'operació que canvia d'estat va a l'estada nova. Les operacions anteriors al primer canvi d'estat queden en
+	 * una estada sense estat. Amb un filtre actiu, les estades es calculen amb les operacions filtrades.
+	 */
+	static List<Fila> perEstats(List<ExpedientLogDto> operacions) {
+		List<Tasca> estades = new ArrayList<Tasca>();
+		Map<Long, String> estatAbans = new java.util.HashMap<Long, String>();
+		String estatActual = null;
+		Tasca estada = null;
+		for (int i = operacions.size() - 1; i >= 0; i--) {
+			ExpedientLogDto operacio = operacions.get(i);
+			estatAbans.put(operacio.getId(), estatActual);
+			boolean canvia = false;
+			String estatNou = null;
+			if (!operacio.isResultatError()) {
+				ExpedientLogDto canvi = canviEstat(operacio);
+				if (canvi != null) {
+					canvia = true;
+					estatNou = canvi.getAccioParams();
+				} else if ((RETROCEDIR.equals(operacio.getAccioTipus()) || REFER.equals(operacio.getAccioTipus()))
+						&& restauraEstat(operacio)) {
+					canvia = true;
+					estatNou = estatAbans.get(id(operacio.getAccioParams()));
+				}
+			}
+			if (estada == null || canvia) {
+				estada = new Tasca("e" + estades.size());
+				estada.perEstat = true;
+				estada.nom = estatNou;
+				estades.add(estada);
+				estatActual = estatNou;
+			}
+			// Les operacions de cada estada, de la més recent a la més antiga
+			estada.operacions.add(0, operacio);
+			estada.acumular(operacio);
+		}
+		if (!estades.isEmpty()) {
+			estades.get(estades.size() - 1).actual = true;
+		}
+		List<Fila> files = new ArrayList<Fila>();
+		for (int i = estades.size() - 1; i >= 0; i--) {
+			files.add(new Fila(null, estades.get(i)));
+		}
+		return files;
+	}
+
+	/** Canvi d'estat correcte d'una operació: ella mateixa o la darrera acció inclosa que en sigui un. */
+	private static ExpedientLogDto canviEstat(ExpedientLogDto operacio) {
+		if (ESTAT_CANVIAR.equals(operacio.getAccioTipus())) {
+			return operacio;
+		}
+		ExpedientLogDto canvi = null;
+		for (ExpedientLogDto fill : operacio.getFills()) {
+			if (ESTAT_CANVIAR.equals(fill.getAccioTipus()) && !fill.isResultatError()) {
+				canvi = fill;
+			}
+		}
+		return canvi;
+	}
+
+	private static boolean restauraEstat(ExpedientLogDto operacio) {
+		for (ResumCanvis.Element element : ResumCanvis.llegir(operacio.getResumCanvis())) {
+			if (element.getSeccio() == ResumCanvis.Seccio.EXPEDIENT && CAMP_ESTAT.equals(element.getCodi())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static Long id(String text) {
+		try {
+			return text != null ? Long.valueOf(text.trim()) : null;
+		} catch (NumberFormatException ex) {
+			return null;
+		}
 	}
 
 	/** Grup de la instància de procés; si ja no és a l'arbre (subprocés esborrat), en crea un al final. */
@@ -156,13 +255,17 @@ public class RegistreVista {
 	}
 
 	/**
-	 * Operacions d'una mateixa tasca (o, a la vista per usuaris, d'un mateix usuari), de la més recent a la més
-	 * antiga.
+	 * Operacions d'una mateixa tasca (o, a la vista per usuaris, d'un mateix usuari; a la vista per estats, d'una
+	 * estada en un estat), de la més recent a la més antiga.
 	 */
 	public static class Tasca {
 		private final String id;
 		/** Agrupa les operacions d'un usuari ({@link #getId()} és l'usuari). */
 		private boolean perUsuari;
+		/** Agrupa les operacions d'una estada en un estat ({@link #getNomEstat()} és el nom de l'estat). */
+		private boolean perEstat;
+		/** Estada en l'estat actual (la darrera). */
+		private boolean actual;
 		private final Map<String, Integer> categories = new java.util.TreeMap<String, Integer>();
 		private String nom;
 		private Date dataInici;
@@ -182,6 +285,11 @@ public class RegistreVista {
 			if (nom == null) {
 				nom = nomTasca(operacio);
 			}
+			acumular(operacio);
+		}
+
+		/** Dates, usuaris, errors, categories i estat de retrocés del grup amb una operació més. */
+		void acumular(ExpedientLogDto operacio) {
 			if (dataFi == null || (operacio.getData() != null && operacio.getData().after(dataFi))) {
 				dataFi = operacio.getData();
 			}
@@ -218,7 +326,11 @@ public class RegistreVista {
 
 		public String getId() { return id; }
 		public boolean isPerUsuari() { return perUsuari; }
-		/** Operacions per categoria (vista per usuaris). */
+		public boolean isPerEstat() { return perEstat; }
+		public boolean isActual() { return actual; }
+		/** Nom de l'estat de l'estada (null si les operacions són d'abans del primer canvi d'estat). */
+		public String getNomEstat() { return nom; }
+		/** Operacions per categoria (vistes per usuaris i per estats). */
 		public Map<String, Integer> getCategories() { return categories; }
 		public String getNom() { return nom != null ? nom : id; }
 		public Date getDataInici() { return dataInici; }

@@ -3,6 +3,7 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn"%>
 <%@ taglib uri="http://www.springframework.org/tags" prefix="spring"%>
+<%@ taglib tagdir="/WEB-INF/tags/helium" prefix="hel"%>
 <%--
 	Fila d'una operació (o d'una acció niada) a la pestanya Registre.
 	nivell: 0 fila principal, 1 i 2 files desplegables (sagnades). grup: files desplegables que s'amaguen juntes.
@@ -24,7 +25,7 @@
 	</td>
 	<td>${fn:escapeXml(log.usuari)}</td>
 	<td>
-		<spring:message code="expedient.log.accio.${log.accioTipus}" text="${log.accioTipus}"/>
+		<hel:accioLog tipus="${log.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 		<c:if test="${not empty proces}"> <span class="label label-primary" title="<spring:message code='expedient.registre.proces'/>">${fn:escapeXml(proces)}</span></c:if>
 		<c:if test="${not empty log.descripcio}"><br/><small>${fn:escapeXml(log.descripcio)}</small></c:if>
 		<c:if test="${not empty log.accioParams && log.accioTipus != 'PROCES_SCRIPT_EXECUTAR'}"><br/><small class="text-muted">${fn:escapeXml(log.accioParams)}</small></c:if>
