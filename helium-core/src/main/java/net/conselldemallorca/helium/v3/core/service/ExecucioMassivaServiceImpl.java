@@ -12,12 +12,10 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -103,7 +101,6 @@ import net.conselldemallorca.helium.core.model.hibernate.ExecucioMassivaExpedien
 import net.conselldemallorca.helium.core.security.ExtendedPermission;
 import net.conselldemallorca.helium.core.model.hibernate.Expedient;
 import net.conselldemallorca.helium.core.model.hibernate.ExpedientTipus;
-import net.conselldemallorca.helium.core.model.hibernate.ExpedientTipusUnitatOrganitzativa;
 import net.conselldemallorca.helium.core.model.hibernate.Persona;
 import net.conselldemallorca.helium.core.model.hibernate.Termini;
 import net.conselldemallorca.helium.core.util.CsvHelper;
@@ -2417,34 +2414,34 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 					auth);
 			
 			//Afegim els expedientTipus amb procediment comú permesos depenent de permisos amb UOs
-			List<ExpedientTipusUnitatOrganitzativa> expTipUnitOrgList = expedientTipusUnitatOrganitzativaRepository
-																			.findByExpedientTipusId(expedientTipus.getId());
-			if(expTipUnitOrgList!=null && !expTipUnitOrgList.isEmpty()) {
-				permisosHelper.filterGrantedAny(
-						expTipUnitOrgList,
-						new ObjectIdentifierExtractor<ExpedientTipusUnitatOrganitzativa>() {
-							@Override
-							public Long getObjectIdentifier(ExpedientTipusUnitatOrganitzativa expedientTipusUnitatOrganitzativa) {
-								return expedientTipusUnitatOrganitzativa.getId();
-							}
-						},
-						ExpedientTipusUnitatOrganitzativa.class,
-						new Permission[] {
-							BasePermission.ADMINISTRATION,
-							ExtendedPermission.DEFPROC_UPDATE
-						},
-						auth);
-				List<ExpedientTipus> expedientTipusIdsPermesosProcedimetComu = expedientTipusHelper.expedientsTipusComunsPermesos(expTipUnitOrgList);
-				//Convinem les llistes sense que hi hagi duplicats
-				if(expedientTipusIdsPermesosProcedimetComu!=null && !expedientTipusIdsPermesosProcedimetComu.isEmpty()) {
-					Set<ExpedientTipus> set = new LinkedHashSet<ExpedientTipus>(expedientTipusPermes);
-					set.addAll(expedientTipusIdsPermesosProcedimetComu);
-					expedientTipusPermes=new ArrayList<ExpedientTipus>(set);
-					Collections.sort(expedientTipusPermes, new ComparadorExpedientTipusCodi());
-				}
-			}
+//			List<ExpedientTipusUnitatOrganitzativa> expTipUnitOrgList = expedientTipusUnitatOrganitzativaRepository
+//																			.findByExpedientTipusId(expedientTipus.getId());
+//			if(expTipUnitOrgList!=null && !expTipUnitOrgList.isEmpty()) {
+//				permisosHelper.filterGrantedAny(
+//						expTipUnitOrgList,
+//						new ObjectIdentifierExtractor<ExpedientTipusUnitatOrganitzativa>() {
+//							@Override
+//							public Long getObjectIdentifier(ExpedientTipusUnitatOrganitzativa expedientTipusUnitatOrganitzativa) {
+//								return expedientTipusUnitatOrganitzativa.getId();
+//							}
+//						},
+//						ExpedientTipusUnitatOrganitzativa.class,
+//						new Permission[] {
+//							BasePermission.ADMINISTRATION,
+//							ExtendedPermission.DEFPROC_UPDATE
+//						},
+//						auth);
+//				List<ExpedientTipus> expedientTipusIdsPermesosProcedimetComu = expedientTipusHelper.expedientsTipusComunsPermesos(expTipUnitOrgList);
+//				//Convinem les llistes sense que hi hagi duplicats
+//				if(expedientTipusIdsPermesosProcedimetComu!=null && !expedientTipusIdsPermesosProcedimetComu.isEmpty()) {
+//					Set<ExpedientTipus> set = new LinkedHashSet<ExpedientTipus>(expedientTipusPermes);
+//					set.addAll(expedientTipusIdsPermesosProcedimetComu);
+//					expedientTipusPermes=new ArrayList<ExpedientTipus>(set);
+//					Collections.sort(expedientTipusPermes, new ComparadorExpedientTipusCodi());
+//				}
+//			}
 			
-			if(expedientTipusPermes.isEmpty()) {
+			if(expedientTipusPermes.isEmpty() && !expedientTipus.isProcedimentComu()) {
 				estat = ExecucioMassivaEstat.ESTAT_ERROR;
 				String errMsg = "L'usuari " + ome.getExecucioMassiva().getUsuari() + " no te permisos sobre el tipus d'expedient " + expedientTipus.getCodi() + " (" + expedientTipus.getId() + ") ";
 				errText.append(errMsg);
@@ -2483,6 +2480,23 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 			String dir3UO = null;
 			if(contingutCsv[index][4] != null && !contingutCsv[index][4].isEmpty())
 				dir3UO = contingutCsv[index][4];
+			
+			// Si es un tipus d'expedient amb procediment comú, es comprova que l'usuari te permisos damunt la unitat organitzativa
+			if(expedientTipusPermes.isEmpty() && 
+				expedientTipus.isProcedimentComu() && 
+				!expedientHelper.tePermisosSobreUnitatOrganitzativaOrParents(
+					expedientTipus.getId(), 
+					dir3UO, 
+					new Permission[] {
+						BasePermission.ADMINISTRATION,
+						ExtendedPermission.DEFPROC_UPDATE
+					},
+					auth)) {
+				String message = "L'usuari " + auth.getName() + " no te permisos d'alta massiva sobre la unitat organitzativa amb codi " + dir3UO + ". ";
+				errText.append(message);
+				logger.error("Alta masiva CSV error :" + ome.getId() + ". " + message);
+			}
+			
 			// Variables
 			Map<String, Object> variables = new HashMap<String, Object>();
 			String codi;

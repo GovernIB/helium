@@ -460,6 +460,19 @@ public class ExpedientHelper {
 	}
 	
 	public boolean tePermisosSobreUnitatOrganitzativaOrParents(Long expedientTipusId, String unitatOrganitzativaCodi, Permission[] permissions) {
+		Authentication authOriginal = SecurityContextHolder.getContext().getAuthentication();
+		return tePermisosSobreUnitatOrganitzativaOrParents(
+				expedientTipusId, 
+				unitatOrganitzativaCodi, 
+				permissions, 
+				authOriginal);
+	}
+	
+	public boolean tePermisosSobreUnitatOrganitzativaOrParents(
+			Long expedientTipusId, 
+			String unitatOrganitzativaCodi, 
+			Permission[] permissions, 
+			Authentication auth) {
 		ExpedientTipusUnitatOrganitzativa expTipusUnitOrg = expedientTipusUnitatOrganitzativaRepository.findByExpedientTipusIdAndUnitatOrganitzativaCodi(
 				expedientTipusId, 
 				unitatOrganitzativaCodi);
@@ -475,23 +488,22 @@ public class ExpedientHelper {
 						expedientTipusId, 
 						uoSuperior.getCodi());
 				if(expTipusUnitOrgSup!=null)
-					expTipusUnitOrgUnitatsSuperiors.add(expTipusUnitOrgSup);		
+					expTipusUnitOrgUnitatsSuperiors.add(expTipusUnitOrgSup);
 			}
 		}
 		if(!expTipusUnitOrgUnitatsSuperiors.isEmpty()) {
 			for(ExpedientTipusUnitatOrganitzativa etuo: expTipusUnitOrgUnitatsSuperiors) {
 				permisos.addAll(permisosHelper.findPermisos(
 						etuo.getId(),
-						ExpedientTipusUnitatOrganitzativa.class));	
+						ExpedientTipusUnitatOrganitzativa.class));
 			}
 		}
 		if(expTipusUnitOrg!=null)
 			permisos.addAll(permisosHelper.findPermisos(
 					expTipusUnitOrg.getId(),
-					ExpedientTipusUnitatOrganitzativa.class));	
-		Authentication authOriginal = SecurityContextHolder.getContext().getAuthentication();		
+					ExpedientTipusUnitatOrganitzativa.class));
 		for(PermisDto permis: permisos) {
-			if (expedientTipusHelper.comprovarPermisosAndRoleOrUser(permis, authOriginal, permissions)) {
+			if (expedientTipusHelper.comprovarPermisosAndRoleOrUser(permis, auth, permissions)) {
 				return true;
 			}
 		}		
