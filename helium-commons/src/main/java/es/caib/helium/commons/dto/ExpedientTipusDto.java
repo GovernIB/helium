@@ -34,6 +34,7 @@ public class ExpedientTipusDto extends ControlPermisosDto implements Serializabl
 	private boolean tramitacioMassiva;
 	private boolean seleccionarAny;
 	private boolean ambRetroaccio;
+	private boolean ambAuditoria = true;
 	private ExpedientTipusTipusEnumDto tipus;
 	private boolean ambInfoPropia;
 	private boolean heretable;
@@ -209,6 +210,12 @@ public class ExpedientTipusDto extends ControlPermisosDto implements Serializabl
 	}
 	public void setAmbRetroaccio(boolean ambRetroaccio) {
 		this.ambRetroaccio = ambRetroaccio;
+	}
+	public boolean isAmbAuditoria() {
+		return ambAuditoria;
+	}
+	public void setAmbAuditoria(boolean ambAuditoria) {
+		this.ambAuditoria = ambAuditoria;
 	}
 	public ExpedientTipusTipusEnumDto getTipus() {
 		return tipus;

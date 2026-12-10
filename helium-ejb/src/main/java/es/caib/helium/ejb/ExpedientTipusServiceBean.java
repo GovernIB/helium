@@ -897,8 +897,12 @@ public class ExpedientTipusServiceBean extends AbstractServiceEjb<ExpedientTipus
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
-	public Map<String, String> retrocesParametresUpdate(Long expedientTipusId, Map<String, String> valors) {
-		return delegateService.retrocesParametresUpdate(expedientTipusId, valors);
+	public Map<String, String> retrocesParametresUpdate(
+			Long expedientTipusId,
+			boolean ambRetroaccio,
+			boolean ambAuditoria,
+			Map<String, String> valors) {
+		return delegateService.retrocesParametresUpdate(expedientTipusId, ambRetroaccio, ambAuditoria, valors);
 	}
 
 	@Override

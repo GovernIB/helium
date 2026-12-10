@@ -210,6 +210,11 @@ GRANT SELECT ON HEL_AUDITORIA_CONSULTA_SEQ TO WWW_HELIUM2;
 --   La clau HMAC dels segells no és un paràmetre: va al fitxer de propietats (es.caib.helium.auditoria.segell.clau)
 --   perquè qui pot escriure a la base de dades no la pugui llegir.
 -- ---------------------------------------------------------------------------------------------------------------------
+-- Activació per tipus d'expedient: AMB_RETROACCIO (ja existia) i AMB_AUDITORIA (per defecte activada). Sense
+-- auditoria no es desa cap fila a HEL_EXPEDIENT_LOG dels expedients del tipus ni es registren les consultes, i la
+-- retroacció no es pot activar (les operacions de retrocés pengen de les files d'auditoria).
+ALTER TABLE HEL_EXPEDIENT_TIPUS ADD (AMB_AUDITORIA NUMBER(1) DEFAULT 1 NOT NULL);
+
 CREATE TABLE HEL_EXPEDIENT_TIPUS_PARAM (
 	EXPEDIENT_TIPUS_ID		NUMBER(19)			NOT NULL,
 	CODI					VARCHAR2(255 CHAR)	NOT NULL,

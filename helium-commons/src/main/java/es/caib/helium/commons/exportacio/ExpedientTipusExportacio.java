@@ -39,6 +39,8 @@ public class ExpedientTipusExportacio implements Serializable {
 	private boolean tramitacioMassiva;
 	private boolean seleccionarAny;
 	private boolean ambRetroaccio;
+	/** Null en les exportacions anteriors: auditoria activada. */
+	private Boolean ambAuditoria;
 	private ExpedientTipusTipusEnumDto tipus;
 	private boolean ambInfoPropia;
 	private boolean heretable;
@@ -208,6 +210,12 @@ public class ExpedientTipusExportacio implements Serializable {
 	}
 	public void setAmbRetroaccio(boolean ambRetroaccio) {
 		this.ambRetroaccio = ambRetroaccio;
+	}
+	public Boolean getAmbAuditoria() {
+		return ambAuditoria;
+	}
+	public void setAmbAuditoria(Boolean ambAuditoria) {
+		this.ambAuditoria = ambAuditoria;
 	}
 	public ExpedientTipusTipusEnumDto getTipus() {
 		return tipus;

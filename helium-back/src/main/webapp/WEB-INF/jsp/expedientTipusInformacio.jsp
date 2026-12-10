@@ -77,6 +77,8 @@
 						<dd><spring:message code="comu.${expedientTipus.demanaNumero}"></spring:message></dd>
 						<dt><spring:message code="expedient.tipus.info.camp.permet.retroaccio"/></dt>
 						<dd><spring:message code="comu.${expedientTipus.ambRetroaccio}"></spring:message></dd>
+						<dt><spring:message code="expedient.tipus.form.camp.ambAuditoria"/></dt>
+						<dd><spring:message code="comu.${expedientTipus.ambAuditoria}"></spring:message></dd>
 						<c:if test="${not empty expedientTipus.responsableDefecteCodi}">
 							<dt><spring:message code="expedient.tipus.info.camp.reponsable.defecte"></spring:message></dt>
 							<dd>

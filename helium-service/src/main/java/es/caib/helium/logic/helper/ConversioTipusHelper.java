@@ -303,6 +303,7 @@ public class ConversioTipusHelper {
 						target.setRestringirPerGrup(source.isRestringirPerGrup());
 						target.setSeleccionarAny(source.isSeleccionarAny());
 						target.setAmbRetroaccio(source.isAmbRetroaccio());
+						target.setAmbAuditoria(source.isAmbAuditoria());
 						target.setTipus(source.getTipus());
 						target.setAmbInfoPropia(source.isAmbInfoPropia());
 						target.setHeretable(source.isHeretable());
@@ -397,6 +398,7 @@ public class ConversioTipusHelper {
 						target.setRestringirPerGrup(source.isRestringirPerGrup());
 						target.setSeleccionarAny(source.isSeleccionarAny());
 						target.setAmbRetroaccio(source.isAmbRetroaccio());
+						target.setAmbAuditoria(source.isAmbAuditoria());
 						target.setAmbInfoPropia(source.isAmbInfoPropia());
 						target.setDiesNoLaborables(source.getDiesNoLaborables());
 						target.setNotificacionsActivades(source.isNotificacionsActivades());

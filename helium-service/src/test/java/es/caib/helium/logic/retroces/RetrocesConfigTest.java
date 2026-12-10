@@ -106,6 +106,21 @@ public class RetrocesConfigTest {
 	}
 
 	@Test
+	void senseAuditoriaNoHiHaRetrocesNiRegistreDeConsultes() {
+		tipus.setAmbRetroaccio(true);
+		perTipus.add(new Object[] {7L, RetrocesParametreEnumDto.AUDITORIA_CONSULTES.getCodi(), "true"});
+		config.recarregar();
+		assertTrue(config.isActiu(tipus));
+		assertTrue(config.isAuditoriaConsultes(tipus));
+		tipus.setAmbAuditoria(false);
+		assertFalse(config.isAuditoriaActiva(tipus));
+		assertFalse(config.isActiu(tipus));
+		assertFalse(config.isAuditoriaConsultes(tipus));
+		// Les files sense tipus (administració) sempre s'auditen
+		assertTrue(config.isAuditoriaActiva(null));
+	}
+
+	@Test
 	void ambValorsNoValidsNoEsDesaRes() {
 		Map<String, String> valors = new HashMap<>();
 		valors.put(RetrocesParametreEnumDto.PURGA_DIES.name(), "20");

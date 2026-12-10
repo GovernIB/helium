@@ -51,7 +51,20 @@
 							$('#ambInfoPropia').removeAttr('readonly');
 							$('#ambInfoPropia, #heretable, #expedientTipusPareId, #ambRetroaccio').removeAttr('disabled');
 						}
+						sincronitzarAuditoria();
 					}).change();
+
+					// La retroacció necessita l'auditoria: sense auditoria es desactiva i no es pot activar
+					function sincronitzarAuditoria() {
+						var $auditoria = $('#ambAuditoria');
+						if ($auditoria.length && !$auditoria.is(':checked')) {
+							$('#ambRetroaccio').prop('checked', false).prop('disabled', true);
+						} else {
+							$('#ambRetroaccio').prop('disabled', false);
+						}
+					}
+					$('#ambAuditoria').change(sincronitzarAuditoria);
+					sincronitzarAuditoria();
 
 					$('#reiniciarCadaAny').change(function() {
 						canviReiniciar();
@@ -179,7 +192,8 @@
 			<hel:inputCheckbox name="restringirPerGrup" textKey="expedient.tipus.form.camp.restringirPerGrup" info="expedient.tipus.form.camp.restringirPerGrup.info" />
 			<hel:inputCheckbox name="seleccionarAny" textKey="expedient.tipus.form.camp.seleccionarAny" />
 			<c:if test="${potDissenyar}">
-				<hel:inputCheckbox name="ambRetroaccio" textKey="expedient.tipus.form.camp.ambRetroaccio" />
+				<hel:inputCheckbox name="ambAuditoria" textKey="expedient.tipus.form.camp.ambAuditoria" info="expedient.tipus.form.camp.ambAuditoria.info"/>
+				<hel:inputCheckbox name="ambRetroaccio" textKey="expedient.tipus.form.camp.ambRetroaccio" info="expedient.tipus.form.camp.ambRetroaccio.info"/>
 			</c:if>
 			<c:set var="arxiuUrl">/expedientTipus/${id}/documentDownload</c:set>
 			<hel:inputFile

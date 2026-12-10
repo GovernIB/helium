@@ -73,6 +73,8 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 	private boolean tramitacioMassiva;
 	private boolean seleccionarAny;
 	private boolean ambRetroaccio;
+	/** Desa l'auditoria dels expedients del tipus (sense, no hi ha retroacció possible). */
+	private boolean ambAuditoria = true;
 	private boolean enviarCorreuAnotacions;
 
 	/** Indica si el tipus d'expedient està basat en un flux o en estats
@@ -339,6 +341,14 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 
 	public void setAmbRetroaccio(boolean ambRetroaccio) {
 		this.ambRetroaccio = ambRetroaccio;
+	}
+
+	@Column(name="amb_auditoria", nullable=false)
+	public boolean isAmbAuditoria() {
+		return ambAuditoria;
+	}
+	public void setAmbAuditoria(boolean ambAuditoria) {
+		this.ambAuditoria = ambAuditoria;
 	}
 	public void setTipus(ExpedientTipusTipusEnumDto tipus) {
 		this.tipus = tipus;

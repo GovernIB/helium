@@ -50,6 +50,7 @@ public class ExpedientTipusCommand {
 	private boolean tramitacioMassiva;
 	private boolean seleccionarAny;
 	private boolean ambRetroaccio;
+	private boolean ambAuditoria = true;
 	private String diesNoLaborables;
 	private String manualAjudaNom;
 	private byte[] manualAjudaContent;
@@ -182,6 +183,12 @@ public class ExpedientTipusCommand {
 	}
 	public void setAmbRetroaccio(boolean ambRetroaccio) {
 		this.ambRetroaccio = ambRetroaccio;
+	}
+	public boolean isAmbAuditoria() {
+		return ambAuditoria;
+	}
+	public void setAmbAuditoria(boolean ambAuditoria) {
+		this.ambAuditoria = ambAuditoria;
 	}
 
 	public String getDiesNoLaborables() {

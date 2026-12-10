@@ -63,11 +63,19 @@ public class RetrocesConfig {
 
 	private volatile Valors valors;
 
-	/** Retrocés actiu per al tipus d'expedient (paràmetre global i marca del tipus). */
+	/** Retrocés actiu per al tipus d'expedient (paràmetre global i marques del tipus; necessita l'auditoria). */
 	public boolean isActiu(ExpedientTipus tipus) {
 		return tipus != null
 				&& tipus.isAmbRetroaccio()
+				&& tipus.isAmbAuditoria()
 				&& getBoolean(RetrocesParametreEnumDto.ACTIU, tipus);
+	}
+
+	/**
+	 * Es desa l'auditoria dels expedients del tipus (marca del tipus). Sense tipus (files d'administració), sí.
+	 */
+	public boolean isAuditoriaActiva(ExpedientTipus tipus) {
+		return tipus == null || tipus.isAmbAuditoria();
 	}
 
 	public int getPurgaDies(ExpedientTipus tipus) {
@@ -141,7 +149,7 @@ public class RetrocesConfig {
 
 	/** Registrar les consultes dels expedients del tipus. */
 	public boolean isAuditoriaConsultes(ExpedientTipus tipus) {
-		return getBoolean(RetrocesParametreEnumDto.AUDITORIA_CONSULTES, tipus);
+		return isAuditoriaActiva(tipus) && getBoolean(RetrocesParametreEnumDto.AUDITORIA_CONSULTES, tipus);
 	}
 
 	/** Dies després dels quals s'esborra el registre de consultes (0 = mai). */

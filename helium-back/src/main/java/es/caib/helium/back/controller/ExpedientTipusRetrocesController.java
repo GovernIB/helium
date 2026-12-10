@@ -58,6 +58,8 @@ public class ExpedientTipusRetrocesController extends BaseExpedientTipusControll
 			model.addAttribute("expedientTipus", expedientTipus);
 			RetrocesParametresCommand command = new RetrocesParametresCommand();
 			command.setValors(expedientTipusService.retrocesParametresFind(expedientTipusId));
+			command.setAmbRetroaccio(expedientTipus.isAmbRetroaccio());
+			command.setAmbAuditoria(expedientTipus.isAmbAuditoria());
 			model.addAttribute("retrocesParametresCommand", command);
 			Map<String, String> globals = parametreService.retrocesParametresFind();
 			model.addAttribute("globals", globals);
@@ -75,9 +77,20 @@ public class ExpedientTipusRetrocesController extends BaseExpedientTipusControll
 			HttpServletRequest request,
 			@PathVariable Long expedientTipusId,
 			RetrocesParametresCommand command) {
-		Map<String, String> errors = expedientTipusService.retrocesParametresUpdate(expedientTipusId, command.getValors());
+		Map<String, String> errors = expedientTipusService.retrocesParametresUpdate(
+				expedientTipusId,
+				command.isAmbRetroaccio(),
+				command.isAmbAuditoria(),
+				command.getValors());
 		if (!errors.isEmpty()) {
 			BindingResult bindingResult = new BeanPropertyBindingResult(command, "retrocesParametresCommand");
+			// La retroacció sense auditoria no és un paràmetre: error al camp del tipus
+			if (errors.remove("ambRetroaccio") != null) {
+				bindingResult.rejectValue(
+						"ambRetroaccio",
+						"expedient.tipus.validacio.ambRetroaccio.auditoria",
+						getMessage(request, "expedient.tipus.validacio.ambRetroaccio.auditoria"));
+			}
 			for (Map.Entry<String, String> error : getMissatgesErrorsParametresRetroces(request, errors).entrySet()) {
 				bindingResult.rejectValue("valors[" + error.getKey() + "]", "retroces.parametre.error", error.getValue());
 			}

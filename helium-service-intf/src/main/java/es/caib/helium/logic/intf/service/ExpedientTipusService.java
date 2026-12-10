@@ -1766,13 +1766,19 @@ public interface ExpedientTipusService {
 	public Map<String, String> retrocesParametresFind(Long expedientTipusId);
 
 	/**
-	 * Desa els paràmetres del retrocés i l'auditoria que el tipus d'expedient sobreescriu (buit = el valor global).
+	 * Desa l'activació de la retroacció i de l'auditoria del tipus d'expedient (els mateixos camps que el formulari
+	 * del tipus) i els paràmetres que sobreescriu (buit = el valor global; els que no hi són no es toquen).
 	 *
-	 * @return els errors de validació (nom del paràmetre → tipus); si n'hi ha, no es desa res.
+	 * @return els errors de validació (nom del paràmetre → tipus; {@code ambRetroaccio → auditoria} si s'activa la
+	 *         retroacció sense auditoria); si n'hi ha, no es desa res.
 	 * @throws PermisDenegatException
 	 *             si l'usuari no té permís de disseny sobre el tipus.
 	 */
-	public Map<String, String> retrocesParametresUpdate(Long expedientTipusId, Map<String, String> valors);
+	public Map<String, String> retrocesParametresUpdate(
+			Long expedientTipusId,
+			boolean ambRetroaccio,
+			boolean ambAuditoria,
+			Map<String, String> valors);
 
 	/**
 	 * Retorna els permisos per a un tipus d'expedient amb procediment comú (relacionat amb una unitat organitzativa)

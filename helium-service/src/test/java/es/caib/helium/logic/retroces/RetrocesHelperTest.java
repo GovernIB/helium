@@ -92,6 +92,7 @@ public class RetrocesHelperTest {
 		expedient.setTitol("Títol");
 		expedient.setProcessInstanceId(PROCES_ID);
 		when(config.isActiu(tipus)).thenReturn(true);
+		when(config.isAuditoriaActiva(tipus)).thenReturn(true);
 		when(config.getValorMaxBytes(tipus)).thenReturn(1000);
 		when(config.getDocumentMaxBytes(tipus)).thenReturn(1000);
 		when(expedientRepository.findById(1L)).thenReturn(Optional.of(expedient));
@@ -171,6 +172,23 @@ public class RetrocesHelperTest {
 		confirmar();
 
 		assertEquals("Dades: a", arrel.getResumCanvis());
+		verify(retrocesOperacioRepository, never()).save(any());
+	}
+
+	@Test
+	void senseAuditoriaNoSEscriuCapFilaNiInformacioDeRetroces() {
+		when(config.isAuditoriaActiva(expedient.getTipus())).thenReturn(false);
+		ExpedientLog log = helper.desarLog(log(ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR));
+		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
+		helper.obrirOperacio(expedient);
+		expedient.setTitol("Títol nou");
+
+		confirmar();
+
+		// La fila es retorna sense desar (qui la crida la pot continuar modificant)
+		assertNull(log.getId());
+		assertNull(helper.operacio(expedient));
+		verify(expedientLoggerRepository, never()).save(any());
 		verify(retrocesOperacioRepository, never()).save(any());
 	}
 

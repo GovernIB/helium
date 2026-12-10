@@ -315,7 +315,9 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		entity.setResponsableDefecteCodi(expedientTipus.getResponsableDefecteCodi());
 		entity.setRestringirPerGrup(expedientTipus.isRestringirPerGrup());
 		entity.setSeleccionarAny(expedientTipus.isSeleccionarAny());
-		entity.setAmbRetroaccio(expedientTipus.isAmbRetroaccio());
+		entity.setAmbAuditoria(expedientTipus.isAmbAuditoria());
+		// La retroacció necessita l'auditoria: les operacions de retrocés pengen de les seves files
+		entity.setAmbRetroaccio(expedientTipus.isAmbRetroaccio() && expedientTipus.isAmbAuditoria());
 		entity.setDiesNoLaborables(expedientTipus.getDiesNoLaborables());
 		entity.setNotificacionsActivades(expedientTipus.isNotificacionsActivades());
 		entity.setNotificacioOrganCodi(expedientTipus.getNotificacioOrganCodi());
@@ -431,7 +433,9 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		}
 		// Només poden configurar la retroacció els dissenyadors de l'entorn
 		if (entornHelper.potDissenyarEntorn(entornId)) {
-			entity.setAmbRetroaccio(expedientTipus.isAmbRetroaccio());
+			entity.setAmbAuditoria(expedientTipus.isAmbAuditoria());
+			// La retroacció necessita l'auditoria: les operacions de retrocés pengen de les seves files
+			entity.setAmbRetroaccio(expedientTipus.isAmbRetroaccio() && expedientTipus.isAmbAuditoria());
 		}
 
 		return conversioTipusHelper.convertir(
@@ -627,6 +631,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		exportacio.setRestringirPerGrup(tipus.isRestringirPerGrup());
 		exportacio.setSeleccionarAny(tipus.isSeleccionarAny());
 		exportacio.setAmbRetroaccio(tipus.isAmbRetroaccio());
+		exportacio.setAmbAuditoria(tipus.isAmbAuditoria());
 		exportacio.setTipus(tipus.getTipus());
 		exportacio.setAmbInfoPropia(tipus.isAmbInfoPropia());
 		exportacio.setSequencia(tipus.getSequencia());
@@ -1033,7 +1038,8 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 			expedientTipus.setResponsableDefecteCodi(importacio.getResponsableDefecteCodi());
 			expedientTipus.setRestringirPerGrup(importacio.isRestringirPerGrup());
 			expedientTipus.setSeleccionarAny(importacio.isSeleccionarAny());
-			expedientTipus.setAmbRetroaccio(importacio.isAmbRetroaccio());
+			expedientTipus.setAmbAuditoria(importacio.getAmbAuditoria() == null || importacio.getAmbAuditoria());
+			expedientTipus.setAmbRetroaccio(importacio.isAmbRetroaccio() && expedientTipus.isAmbAuditoria());
 			expedientTipus.setTramitacioMassiva(importacio.isTramitacioMassiva());
 			expedientTipus.setHeretable(importacio.isHeretable());
 			if (importacio.getExpedientTipusPareCodi() !=  null) {
@@ -5120,12 +5126,30 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 
 	@Override
 	@Transactional
-	public Map<String, String> retrocesParametresUpdate(Long expedientTipusId, Map<String, String> valors) {
+	public Map<String, String> retrocesParametresUpdate(
+			Long expedientTipusId,
+			boolean ambRetroaccio,
+			boolean ambAuditoria,
+			Map<String, String> valors) {
 		logger.debug("Modificant els paràmetres del retrocés i l'auditoria del tipus d'expedient (" +
-				"expedientTipusId=" + expedientTipusId + ", valors=" + valors + ")");
+				"expedientTipusId=" + expedientTipusId + ", ambRetroaccio=" + ambRetroaccio +
+				", ambAuditoria=" + ambAuditoria + ", valors=" + valors + ")");
 		ExpedientTipus entity = expedientTipusHelper.getExpedientTipusComprovantPermisDisseny(expedientTipusId);
-		return retrocesConfig.desarTipus(entity, valors);
+		if (ambRetroaccio && !ambAuditoria) {
+			Map<String, String> errors = new java.util.LinkedHashMap<String, String>();
+			errors.put(PARAMETRE_AMB_RETROACCIO, "auditoria");
+			return errors;
+		}
+		Map<String, String> errors = retrocesConfig.desarTipus(entity, valors);
+		if (errors.isEmpty()) {
+			entity.setAmbAuditoria(ambAuditoria);
+			entity.setAmbRetroaccio(ambRetroaccio);
+		}
+		return errors;
 	}
+
+	/** Clau de l'error de {@link #retrocesParametresUpdate} si s'activa la retroacció sense auditoria. */
+	public static final String PARAMETRE_AMB_RETROACCIO = "ambRetroaccio";
 
 	@Override
 	@Transactional

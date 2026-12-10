@@ -114,9 +114,12 @@ public class RetrocesHelper {
 	// ---------------------------------------------------------------------------------------------------------------
 	// Operacions i auditoria
 
-	/** Operació en curs sobre l'expedient (es crea si no n'hi ha). Null si no hi ha cap transacció d'escriptura. */
+	/**
+	 * Operació en curs sobre l'expedient (es crea si no n'hi ha). Null si no hi ha cap transacció d'escriptura o si el
+	 * tipus de l'expedient no desa auditoria (llavors tampoc no hi ha retrocés).
+	 */
 	public OperacioExpedient operacio(Expedient expedient) {
-		if (expedient == null || expedient.getId() == null) {
+		if (expedient == null || expedient.getId() == null || !config.isAuditoriaActiva(expedient.getTipus())) {
 			return null;
 		}
 		OperacioContext context = OperacioContext.obtenir(this);
@@ -141,10 +144,16 @@ public class RetrocesHelper {
 
 	/**
 	 * Desa una fila d'auditoria: hi afegeix l'origen, el tipus i el número de l'expedient i, si ja hi ha una operació
-	 * en curs, la penja d'aquesta. La primera de la transacció és l'operació.
+	 * en curs, la penja d'aquesta. La primera de la transacció és l'operació. Si el tipus de l'expedient no desa
+	 * auditoria, no es desa i es retorna la mateixa fila.
 	 */
 	public ExpedientLog desarLog(ExpedientLog expedientLog) {
-		OperacioExpedient operacio = operacio(expedientLog.getExpedient());
+		Expedient expedient = expedientLog.getExpedient();
+		if (expedient != null && !config.isAuditoriaActiva(expedient.getTipus())) {
+			// Tipus sense auditoria: la fila no es desa (qui la crida la pot continuar modificant sense efecte)
+			return expedientLog;
+		}
+		OperacioExpedient operacio = operacio(expedient);
 		omplirAuditoria(expedientLog, expedientLog.getExpedient(), operacio);
 		if (operacio != null && operacio.getArrel() != null) {
 			expedientLog.setOperacioPareId(operacio.getArrel().getId());

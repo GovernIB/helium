@@ -206,6 +206,14 @@ public class ExpedientTipusValidator implements ConstraintValidator<ExpedientTip
 				valid = false;
 			}
 		}
+		// La retroacció necessita l'auditoria: les operacions de retrocés pengen de les seves files
+		if (command.isAmbRetroaccio() && !command.isAmbAuditoria()) {
+			context.buildConstraintViolationWithTemplate(
+					MessageHelper.getInstance().getMessage(this.codiMissatge + ".ambRetroaccio.auditoria", null))
+					.addNode("ambRetroaccio")
+					.addConstraintViolation();
+			valid = false;
+		}
 		if (!valid)
 			context.disableDefaultConstraintViolation();
 
