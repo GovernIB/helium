@@ -1,0 +1,106 @@
+/*
+ * Plafó gràfic de passes de l'expedient (pestanyes Registre i Estats): darrera columna de la taula, amb una línia
+ * vertical que uneix les passes (en l'ordre de la taula) i un node per passa (tag registrePassa).
+ * En passar per sobre d'una icona de retrocés, js/helium.registrePasses.js hi marca què desapareixeria, on tornaria
+ * l'expedient i què reapareixeria.
+ */
+table th.registre-passa-capcalera,
+table td.registre-passa {
+	background: #f6f8fb;
+	border-left: 2px solid #d3dce6 !important;
+	width: 200px;
+	min-width: 170px;
+	max-width: 240px;
+}
+table th.registre-passa-capcalera {white-space: nowrap;}
+table td.registre-passa {
+	position: relative;
+	padding-left: 34px !important;
+	/* La línia ha d'ocupar tota l'alçada de la cel·la */
+	background-clip: padding-box;
+}
+table td.registre-passa::before {
+	content: '';
+	position: absolute;
+	left: 17px;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: #a9bacb;
+	transition: opacity .15s;
+}
+table td.registre-passa.passa-posicio-primera::before {top: 15px;}
+table td.registre-passa.passa-posicio-darrera::before {bottom: auto; height: 15px;}
+table td.registre-passa.passa-posicio-unica::before,
+table td.registre-passa.passa-sense-linia::before {display: none;}
+
+/* Nodes */
+td.registre-passa .passa-node {
+	position: absolute;
+	left: 11px;
+	top: 8px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	border: 2px solid #7f95ad;
+	background: #fff;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 7px;
+	color: #fff;
+	cursor: default;
+	transition: transform .15s, opacity .15s, box-shadow .15s;
+}
+td.registre-passa.passa-OPERACIO .passa-node {left: 14px; top: 11px; width: 8px; height: 8px; border: 0; background: #b7c4d3;}
+td.registre-passa.passa-TASCA .passa-node {background: #428bca; border-color: #2f6fa8;}
+td.registre-passa.passa-TASCA.passa-actual .passa-node {background: #fff; border: 3px solid #428bca; box-shadow: 0 0 0 3px rgba(66, 139, 202, .25);}
+td.registre-passa.passa-ESTAT .passa-node {background: #f0ad4e; border-color: #d58512; border-radius: 3px; transform: rotate(45deg);}
+td.registre-passa.passa-ESTAT.passa-actual .passa-node {border-width: 3px; box-shadow: 0 0 0 3px rgba(240, 173, 78, .35);}
+td.registre-passa.passa-INICI .passa-node {background: #5cb85c; border-color: #449d44;}
+td.registre-passa.passa-FI .passa-node {background: #333; border-color: #000;}
+td.registre-passa.passa-RETROCES .passa-node {background: #999; border-color: #777;}
+td.registre-passa.passa-error .passa-node {background: #fff; border-color: #d9534f;}
+td.registre-passa.passa-OPERACIO.passa-error .passa-node {background: #d9534f;}
+td.registre-passa.passa-retrocedida .passa-node {opacity: .45; border-style: dashed; background: #fff; color: #999;}
+
+/* Etiquetes (inline-block: no hereten el ratllat de les files retrocedides) */
+td.registre-passa .passa-etiqueta {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: top;
+	font-size: 85%;
+	line-height: 20px;
+	color: #333;
+	text-decoration: none;
+}
+td.registre-passa.passa-actual .passa-etiqueta {font-weight: bold;}
+td.registre-passa.passa-retrocedida .passa-etiqueta {color: #999; text-decoration: line-through;}
+
+/* Previsualització d'un retrocés */
+/* La llegenda té l'espai reservat: si apareixent desplacés la taula, la icona s'allunyaria del cursor */
+th.registre-passa-capcalera .passa-llegenda {visibility: hidden; font-weight: normal; font-size: 80%; margin-top: 2px; white-space: normal;}
+table.passes-previsualitzant th.registre-passa-capcalera .passa-llegenda {visibility: visible;}
+.passa-llegenda span {display: inline-block; padding: 0 4px; margin: 1px 2px 1px 0; border-radius: 3px;}
+.passa-llegenda .passa-llegenda-desapareix {background: #eee; color: #999; text-decoration: line-through;}
+.passa-llegenda .passa-llegenda-desti {background: #dff0d8; color: #3c763d; font-weight: bold;}
+.passa-llegenda .passa-llegenda-reapareix {background: #d9edf7; color: #31708f;}
+
+table tr.passa-previsualitza-desapareix > td {opacity: .3;}
+table tr.passa-previsualitza-desapareix > td.registre-passa {opacity: 1;}
+td.registre-passa.passa-desapareix::before {opacity: .25;}
+td.registre-passa.passa-desapareix .passa-node {opacity: .2;}
+td.registre-passa.passa-desapareix .passa-etiqueta {opacity: .35; text-decoration: line-through;}
+
+table tr.passa-previsualitza-desti > td {background: #dff0d8 !important;}
+td.registre-passa.passa-desti .passa-node {transform: scale(1.4); border-color: #3c763d; box-shadow: 0 0 0 4px rgba(92, 184, 92, .5); opacity: 1;}
+td.registre-passa.passa-ESTAT.passa-desti .passa-node {transform: rotate(45deg) scale(1.4);}
+td.registre-passa.passa-desti .passa-etiqueta {font-weight: bold; color: #3c763d; text-decoration: none;}
+
+table tr.passa-previsualitza-reapareix > td {background: #d9edf7 !important;}
+td.registre-passa.passa-reapareix .passa-node {opacity: 1; border-style: solid; box-shadow: 0 0 0 4px rgba(91, 192, 222, .5);}
+td.registre-passa.passa-reapareix .passa-etiqueta {color: #31708f; text-decoration: none;}

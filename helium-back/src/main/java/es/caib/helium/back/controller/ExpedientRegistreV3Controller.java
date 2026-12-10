@@ -76,6 +76,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			@RequestParam(value = "dataFi", required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") Date dataFi,
 			@RequestParam(value = "vista", required = false, defaultValue = "PROCESSOS") RegistreVista.Vista vista,
 			@RequestParam(value = "agrupacio", required = false, defaultValue = "DETALL") RegistreVista.Agrupacio agrupacio,
+			@RequestParam(value = "ordre", required = false, defaultValue = "ASC") RegistreVista.Ordre ordre,
 			Model model) {
 		ExpedientDto expedient = expedientService.findAmbIdAmbPermis(expedientId);
 		RegistreFiltreDto filtre = filtre(usuari, categoria, origen, resultat, dataInici, dataFi);
@@ -96,6 +97,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		model.addAttribute("filtre", filtre);
 		model.addAttribute("vista", vista);
 		model.addAttribute("agrupacio", agrupacio);
+		model.addAttribute("ordre", ordre);
 		model.addAttribute("categories", ExpedientLogCategoriaEnumDto.values());
 		model.addAttribute("origens", OrigenOperacioEnumDto.values());
 		model.addAttribute("numOperacions", operacions.size());
@@ -109,7 +111,9 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		model.addAttribute("titolsProces", titolsProces);
 		model.addAttribute(
 				"grups",
-				RegistreVista.agrupar(operacions, arbre, expedient.getProcessInstanceId(), vista, agrupacio));
+				RegistreVista.ordenar(
+						RegistreVista.agrupar(operacions, arbre, expedient.getProcessInstanceId(), vista, agrupacio),
+						ordre));
 		return "expedientLog";
 	}
 
@@ -291,6 +295,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			HttpServletRequest request,
 			@PathVariable Long expedientId,
 			@RequestParam(value = "detall", required = false, defaultValue = "false") Boolean detall,
+			@RequestParam(value = "ordre", required = false, defaultValue = "ASC") RegistreVista.Ordre ordre,
 			Model model) {
 		ExpedientDto expedient = expedientService.findAmbIdAmbPermis(expedientId);
 		model.addAttribute(
@@ -299,11 +304,18 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		model.addAttribute(
 				"detall",
 				detall);
-		model.addAttribute(
-				"logs",
-				expedientRegistreService.registreFindExpedientCanvisEstat(
-						expedient.getId(),
-						detall));
+		List<ExpedientLogDto> logs = expedientRegistreService.registreFindExpedientCanvisEstat(expedient.getId(), detall);
+		model.addAttribute("ordre", ordre);
+		if (detall) {
+			// Totes les files, de la més antiga a la més recent
+			if (ordre == RegistreVista.Ordre.DESC) {
+				Collections.reverse(logs);
+			}
+			model.addAttribute("logs", logs);
+		} else {
+			// Una fila per estada en cada estat (té en compte els retrocessos i els intents fallits), amb el plafó de passes
+			model.addAttribute("estades", RegistreVista.ordenarFiles(RegistreVista.perEstats(logs), ordre));
+		}
 		return "expedientEstat";
 	}
 

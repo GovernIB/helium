@@ -1615,7 +1615,7 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	}
 
 	@Override
-	public void completeTask(String processInstanceId, String taskName, Map<String, Object> variables) {
+	public String completeTask(String processInstanceId, String taskName, Map<String, Object> variables) {
 		// Obté la tasca per nom
 		Task task = processEngine
 				.getTaskService()
@@ -1628,7 +1628,9 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 			processEngine
 				.getTaskService()
 				.complete(task.getId(), null, variables);
+			return task.getId();
 		}
+		return null;
 	}
 
 

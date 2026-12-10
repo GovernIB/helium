@@ -41,8 +41,10 @@ public interface ExpedientRegistreService {
 	 * @param expedientId
 	 *            Atribut id de l'expedient.
 	 * @param detall
-	 *            Indica si retornar a més dels canvis d'estat el detall dels altres logs.
-	 * @return els logs de l'expedient pels canvis d'estat.
+	 *            Si és cert, tots els logs de l'expedient ordenats per data. Si és fals, les operacions arrel (amb les
+	 *            accions incloses i l'estat de retrocés) de la més recent a la més antiga, per calcular-ne les estades
+	 *            en cada estat (tenint en compte els retrocessos i els intents fallits).
+	 * @return els logs o les operacions de l'expedient.
 	 * @throws NoTrobatException
 	 *             Si no s'ha trobat cap expedient amb l'id especificat.
 	 */

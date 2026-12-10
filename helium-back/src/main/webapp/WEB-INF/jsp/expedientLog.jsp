@@ -5,12 +5,18 @@
 <%@ taglib uri="http://www.springframework.org/tags" prefix="spring"%>
 <%@ taglib tagdir="/WEB-INF/tags/helium" prefix="hel"%>
 <%--
-	Pestanya Registre de l'expedient: operacions (auditoria) de la més recent a la més antiga, amb filtres, exportació
+	Pestanya Registre de l'expedient: operacions (auditoria) per data (ordre, per defecte de la més antiga a la més
+	recent; la capçalera Data el canvia), amb filtres, exportació
 	CSV i les accions de retrocés (desfer, retrocedir fins aquí i refer).
 	Vista: una taula per procés (com les altres pestanyes) o una de sola. Agrupació: totes les operacions (detallat,
 	amb les accions niades desplegables) o una fila per tasca que desplega les seves operacions (per tasques).
+	Amb una sola taula, plafó gràfic de passes a la dreta (registrePassa.tag, css/registrePasses.css): en passar per
+	sobre d'una icona de retrocés, previsualitza com quedaria (js/helium.registrePasses.js).
 --%>
+<link href="<c:url value="/css/registrePasses.css?v=3"/>" rel="stylesheet"/>
+<script src="<c:url value="/js/helium.registrePasses.js?v=3"/>"></script>
 <style type="text/css">
+#contingut-registre th.registre-ordre {cursor: pointer; white-space: nowrap;}
 #contingut-registre .registre-filtre .input-group-addon {cursor: pointer;}
 #contingut-registre .registre-opcions .btn-group {margin-right: 6px;}
 #contingut-registre table.registre-operacions {margin-bottom: 10px;}
@@ -52,6 +58,7 @@
 <form id="registre-filtre" class="well registre-filtre" onsubmit="return registreFiltrar();">
 	<input type="hidden" name="vista" value="${vista}"/>
 	<input type="hidden" name="agrupacio" value="${agrupacio}"/>
+	<input type="hidden" name="ordre" value="${ordre}"/>
 	<div class="row">
 		<div class="col-md-2">
 			<div class="form-group">
@@ -150,6 +157,8 @@
 		<div class="well well-small"><spring:message code='expedient.log.expedient.cap' /></div>
 	</c:when>
 	<c:otherwise>
+		<%-- Plafó gràfic de passes: només amb una sola taula (registre únic o expedient per estats) i no per usuaris --%>
+		<c:set var="ambPasses" value="${fn:length(grups) == 1 && agrupacio != 'USUARIS'}"/>
 		<c:forEach var="grup" items="${grups}" varStatus="grupStatus">
 			<c:set var="ambCapcalera" value="${not empty grup.processInstanceId}"/>
 			<c:if test="${ambCapcalera}">
@@ -170,20 +179,22 @@
 					<div class="well well-small"><spring:message code="expedient.registre.proces.cap"/></div>
 				</c:when>
 				<c:otherwise>
-					<table class="table table-bordered table-condensed registre-operacions">
+					<table class="table table-bordered table-condensed registre-operacions" data-ordre="${ordre}">
 						<thead>
 							<tr>
-								<th><spring:message code="expedient.document.data"/></th>
+								<th class="registre-ordre" onclick="registreOpcio('ordre', '${ordre == 'ASC' ? 'DESC' : 'ASC'}');" title="<spring:message code='expedient.registre.ordre.${ordre}'/>"><spring:message code="expedient.document.data"/>&nbsp;<span class="fa fa-sort-amount-${ordre == 'ASC' ? 'asc' : 'desc'}"></span></th>
 								<th><spring:message code="expedient.registre.usuari"/></th>
 								<th><spring:message code="expedient.log.accio"/></th>
 								<th><spring:message code="expedient.registre.categoria"/></th>
 								<th><spring:message code="expedient.registre.origen"/></th>
 								<th><spring:message code="expedient.registre.canvis"/></th>
 								<th></th>
+								<c:if test="${ambPasses}"><th class="registre-passa-capcalera" title="<spring:message code='expedient.registre.passes.info'/>"><span class="fa fa-history"></span>&nbsp;<spring:message code="expedient.registre.passes"/><div class="passa-llegenda"><span class="passa-llegenda-desapareix"><spring:message code="expedient.registre.passes.desapareix"/></span> <span class="passa-llegenda-desti"><spring:message code="expedient.registre.passes.desti"/></span> <span class="passa-llegenda-reapareix"><spring:message code="expedient.registre.passes.reapareix"/></span></div></th></c:if>
 							</tr>
 						</thead>
 						<tbody>
-							<c:forEach var="fila" items="${grup.files}">
+							<c:forEach var="fila" items="${grup.files}" varStatus="filaStatus">
+								<c:set var="posicio" value="${filaStatus.first && filaStatus.last ? 'unica' : (filaStatus.first ? 'primera' : (filaStatus.last ? 'darrera' : ''))}"/>
 								<c:choose>
 									<c:when test="${fila.esTasca}">
 										<%-- Vista per tasques: una fila per tasca que desplega les seves operacions --%>
@@ -218,23 +229,24 @@
 											<td class="registre-accions">
 												<c:set var="completar" value="${tasca.operacioCompletar}"/>
 												<c:if test="${!tasca.perUsuari && !tasca.perEstat && expedient.permisLogManage && not empty completar && completar.retrocesTemporal && (completar.retrocesEstat == 'DISPONIBLE' || completar.retrocesEstat == 'REFET')}">
-													<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/${completar.id}/retroces"><c:param name="mode" value="TEMPORAL"/></c:url>" title="<spring:message code='expedient.registre.accio.temporal'/>"><span class="fa fa-reply-all"></span></a>
+													<a class="icon" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" data-retroces-mode="TEMPORAL" data-retroces-op="${completar.id}" href="<c:url value="/modal/expedient/${expedient.id}/registre/${completar.id}/retroces"><c:param name="mode" value="TEMPORAL"/></c:url>" title="<spring:message code='expedient.registre.accio.temporal'/>"><span class="fa fa-reply-all"></span></a>
 												</c:if>
 											</td>
+											<c:if test="${ambPasses}"><hel:registrePassa passa="${fila.passa}" posicio="${posicio}"/></c:if>
 										</tr>
 										<c:forEach var="operacio" items="${tasca.operacions}">
-											<hel:registreOperacio log="${operacio}" expedient="${expedient}" nivell="${1}" grup="${grupTasca}" accions="${true}" proces="${ambCapcalera ? null : titolsProces[operacio.processInstanceId]}"/>
+											<hel:registreOperacio log="${operacio}" expedient="${expedient}" nivell="${1}" grup="${grupTasca}" accions="${true}" proces="${ambCapcalera ? null : titolsProces[operacio.processInstanceId]}" ambPasses="${ambPasses}" senseLinia="${filaStatus.last}"/>
 											<c:forEach var="fill" items="${operacio.fills}">
-												<hel:registreOperacio log="${fill}" expedient="${expedient}" nivell="${2}" grup="${grupTasca}"/>
+												<hel:registreOperacio log="${fill}" expedient="${expedient}" nivell="${2}" grup="${grupTasca}" ambPasses="${ambPasses}" senseLinia="${filaStatus.last}"/>
 											</c:forEach>
 										</c:forEach>
 									</c:when>
 									<c:otherwise>
 										<c:set var="operacio" value="${fila.operacio}"/>
 										<c:set var="grupOperacio"><c:if test="${not empty operacio.fills}">o${operacio.id}</c:if></c:set>
-										<hel:registreOperacio log="${operacio}" expedient="${expedient}" desplegar="${grupOperacio}" accions="${true}" proces="${ambCapcalera ? null : titolsProces[operacio.processInstanceId]}"/>
+										<hel:registreOperacio log="${operacio}" expedient="${expedient}" desplegar="${grupOperacio}" accions="${true}" proces="${ambCapcalera ? null : titolsProces[operacio.processInstanceId]}" ambPasses="${ambPasses}" passa="${ambPasses ? fila.passa : null}" posicio="${posicio}"/>
 										<c:forEach var="fill" items="${operacio.fills}">
-											<hel:registreOperacio log="${fill}" expedient="${expedient}" nivell="${1}" grup="${grupOperacio}"/>
+											<hel:registreOperacio log="${fill}" expedient="${expedient}" nivell="${1}" grup="${grupOperacio}" ambPasses="${ambPasses}" senseLinia="${filaStatus.last}"/>
 										</c:forEach>
 									</c:otherwise>
 								</c:choose>
@@ -308,6 +320,7 @@ $(document).ready(function() {
 		refrescarAlertes: false,
 		refrescarPagina: false
 	});
+	registrePassesPrevisualitzacio($('#contingut-registre table.registre-operacions'));
 	$('#contingut-registre a.icon').heliumEvalLink({
 		refrescarAlertes: true,
 		refrescarPagina: true,

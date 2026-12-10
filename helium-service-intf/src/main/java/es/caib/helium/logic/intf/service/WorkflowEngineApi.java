@@ -856,8 +856,9 @@ public interface WorkflowEngineApi {
 	 * @param processInstanceId
 	 * @param taskName
 	 * @param variables
+	 * @return identificador de la tasca completada, o null si el procés no hi és.
 	 */
-	public void completeTask(
+	public String completeTask(
 			String processInstanceId,
 			String taskName,
 			Map<String, Object> variables);

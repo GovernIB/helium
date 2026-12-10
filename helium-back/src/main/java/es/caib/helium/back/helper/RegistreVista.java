@@ -1,6 +1,7 @@
 package es.caib.helium.back.helper;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -18,7 +19,8 @@ import es.caib.helium.commons.utils.ResumCanvis;
  * (per usuaris) o, en els expedients per estats, per cada estada de l'expedient en un estat (per estats).
  *
  * Les operacions arriben de la més recent a la més antiga i es manté aquest ordre: una tasca ocupa la posició de la
- * seva operació més recent.
+ * seva operació més recent. {@link #ordenar} les gira després si es volen de la més antiga a la més recent (per
+ * defecte a la pantalla).
  */
 public class RegistreVista {
 
@@ -29,11 +31,40 @@ public class RegistreVista {
 	private static final String RETROCEDIR = "EXPEDIENT_RETROCEDIR";
 	private static final String REFER = "EXPEDIENT_REFER";
 	private static final String CAMP_ESTAT = "estat";
+	private static final String RETROCEDIT = "RETROCEDIT";
 
 	private RegistreVista() {}
 
+	/** Ordre de les files per data (columna Data de les pestanyes Registre i Estats). */
+	public enum Ordre { ASC, DESC }
+
+	/**
+	 * Ordena per data les files de les taules que retorna {@link #agrupar} (que van de la més recent a la més antiga)
+	 * i les operacions de cada fila desplegable. Les accions incloses en una operació conserven el seu ordre.
+	 */
+	public static List<Grup> ordenar(List<Grup> grups, Ordre ordre) {
+		for (Grup grup : grups) {
+			ordenarFiles(grup.files, ordre);
+		}
+		return grups;
+	}
+
+	/** Com {@link #ordenar}, per a una llista de files de la més recent a la més antiga (p. ex. {@link #perEstats}). */
+	public static List<Fila> ordenarFiles(List<Fila> files, Ordre ordre) {
+		if (ordre == Ordre.ASC) {
+			Collections.reverse(files);
+			for (Fila fila : files) {
+				if (fila.tasca != null) {
+					Collections.reverse(fila.tasca.operacions);
+				}
+			}
+		}
+		return files;
+	}
+
 	/**
 	 * @param operacions operacions arrel (amb les niades a {@code fills}), de la més recent a la més antiga.
+	 * Les files resultants també van de la més recent a la més antiga: vegeu {@link #ordenar}.
 	 * @param arbre instàncies de procés de l'expedient (la principal primer); pot ser buit (expedients per estats).
 	 * @param processInstancePrincipalId instància de procés principal de l'expedient.
 	 */
@@ -106,7 +137,7 @@ public class RegistreVista {
 	 * L'operació que canvia d'estat va a l'estada nova. Les operacions anteriors al primer canvi d'estat queden en
 	 * una estada sense estat. Amb un filtre actiu, les estades es calculen amb les operacions filtrades.
 	 */
-	static List<Fila> perEstats(List<ExpedientLogDto> operacions) {
+	public static List<Fila> perEstats(List<ExpedientLogDto> operacions) {
 		List<Tasca> estades = new ArrayList<Tasca>();
 		Map<Long, String> estatAbans = new java.util.HashMap<Long, String>();
 		String estatActual = null;
@@ -131,6 +162,7 @@ public class RegistreVista {
 				estada = new Tasca("e" + estades.size());
 				estada.perEstat = true;
 				estada.nom = estatNou;
+				estada.obertura = canvia ? operacio : null;
 				estades.add(estada);
 				estatActual = estatNou;
 			}
@@ -244,6 +276,7 @@ public class RegistreVista {
 	public static class Fila {
 		private final ExpedientLogDto operacio;
 		private final Tasca tasca;
+		private Passa passa;
 
 		Fila(ExpedientLogDto operacio, Tasca tasca) {
 			this.operacio = operacio;
@@ -252,6 +285,131 @@ public class RegistreVista {
 		public ExpedientLogDto getOperacio() { return operacio; }
 		public Tasca getTasca() { return tasca; }
 		public boolean isEsTasca() { return tasca != null; }
+		/** Passa del plafó gràfic d'aquesta fila (null a la vista per usuaris). */
+		public Passa getPassa() {
+			if (passa == null) {
+				passa = tasca != null ? Passa.de(tasca) : Passa.de(operacio);
+			}
+			return passa;
+		}
+	}
+
+	/**
+	 * Node del plafó gràfic de la pestanya Registre (i de la pestanya Estats): les passes que ha seguit l'expedient,
+	 * alineades amb les files. En passar per sobre d'una icona de retrocés, el navegador en calcula l'efecte amb
+	 * {@link #getOps()} (operacions que representa) i {@link #getObertura()} (operació que la crea, si n'hi ha: el
+	 * canvi d'estat que obre una estada, o l'operació mateixa a la vista detallada).
+	 */
+	public static class Passa {
+		public enum Tipus { INICI, TASCA, ESTAT, FI, RETROCES, OPERACIO }
+
+		private final Tipus tipus;
+		private final String etiqueta;
+		private final Long obertura;
+		private final String ops;
+		private final boolean actual;
+		private final boolean retrocedida;
+		private final boolean error;
+
+		Passa(Tipus tipus, String etiqueta, Long obertura, String ops, boolean actual, boolean retrocedida, boolean error) {
+			this.tipus = tipus;
+			this.etiqueta = etiqueta;
+			this.obertura = obertura;
+			this.ops = ops;
+			this.actual = actual;
+			this.retrocedida = retrocedida;
+			this.error = error;
+		}
+
+		static Passa de(Tasca tasca) {
+			if (tasca.perUsuari) {
+				return null;
+			}
+			StringBuilder ops = new StringBuilder();
+			for (ExpedientLogDto operacio : tasca.operacions) {
+				if (ops.length() > 0) {
+					ops.append(',');
+				}
+				ops.append(operacio.getId());
+			}
+			if (tasca.perEstat) {
+				// Una estada desapareix quan es desfà el canvi d'estat que la va obrir, encara que en quedin operacions
+				boolean retrocedida = tasca.obertura != null
+						? RETROCEDIT.equals(tasca.obertura.getRetrocesEstat())
+						: tasca.retrocedida;
+				return new Passa(
+						Tipus.ESTAT,
+						tasca.nom,
+						tasca.obertura != null ? tasca.obertura.getId() : null,
+						ops.toString(),
+						tasca.actual && !retrocedida,
+						retrocedida,
+						// Un intent fallit dins l'estada (p. ex. un canvi d'estat rebutjat) no fa fallida la passa
+						tasca.obertura != null && tasca.obertura.isResultatError());
+			}
+			return new Passa(
+					Tipus.TASCA,
+					tasca.getNom(),
+					null,
+					ops.toString(),
+					!tasca.isCompletada() && !tasca.retrocedida,
+					tasca.retrocedida,
+					false);
+		}
+
+		static Passa de(ExpedientLogDto operacio) {
+			Tipus tipus;
+			String etiqueta = null;
+			String accio = operacio.getAccioTipus();
+			ExpedientLogDto canvi = canviEstat(operacio);
+			if ("EXPEDIENT_INICIAR".equals(accio)) {
+				// L'estat inicial (expedients per estats) o la tasca inicial que s'ha completat en iniciar
+				tipus = Tipus.INICI;
+				etiqueta = canvi != null ? canvi.getAccioParams() : operacio.getTascaInicial();
+			} else if (canvi != null && !operacio.isResultatError()) {
+				tipus = Tipus.ESTAT;
+				etiqueta = canvi.getAccioParams();
+			} else if (esCompletar(operacio)) {
+				tipus = Tipus.TASCA;
+				etiqueta = nomTascaCompletada(operacio);
+			} else if ("EXPEDIENT_FINALITZAR".equals(accio)) {
+				tipus = Tipus.FI;
+			} else if (RETROCEDIR.equals(accio) || REFER.equals(accio) || "EXPEDIENT_RETROCEDIR_TASQUES".equals(accio)) {
+				tipus = Tipus.RETROCES;
+			} else {
+				tipus = Tipus.OPERACIO;
+			}
+			return new Passa(
+					tipus,
+					etiqueta,
+					operacio.getId(),
+					String.valueOf(operacio.getId()),
+					false,
+					RETROCEDIT.equals(operacio.getRetrocesEstat()),
+					operacio.isResultatError());
+		}
+
+		private static String nomTascaCompletada(ExpedientLogDto operacio) {
+			if ("TASCA_COMPLETAR".equals(operacio.getAccioTipus()) && operacio.getDescripcio() != null) {
+				return operacio.getDescripcio();
+			}
+			for (ExpedientLogDto fill : operacio.getFills()) {
+				if ("TASCA_COMPLETAR".equals(fill.getAccioTipus()) && fill.getDescripcio() != null) {
+					return fill.getDescripcio();
+				}
+			}
+			return operacio.isTargetTasca() ? operacio.getDescripcio() : null;
+		}
+
+		public Tipus getTipus() { return tipus; }
+		public String getEtiqueta() { return etiqueta; }
+		public Long getObertura() { return obertura; }
+		/** Ids de les operacions arrel que representa, separats per comes. */
+		public String getOps() { return ops; }
+		/** Tasca activa (no completada) o estat actual de l'expedient. */
+		public boolean isActual() { return actual; }
+		public boolean isRetrocedida() { return retrocedida; }
+		public boolean isError() { return error; }
 	}
 
 	/**
@@ -266,6 +424,8 @@ public class RegistreVista {
 		private boolean perEstat;
 		/** Estada en l'estat actual (la darrera). */
 		private boolean actual;
+		/** Operació que obre l'estada (el canvi d'estat o el desfer/refer que hi torna); null abans del primer. */
+		private ExpedientLogDto obertura;
 		private final Map<String, Integer> categories = new java.util.TreeMap<String, Integer>();
 		private String nom;
 		private Date dataInici;
@@ -330,6 +490,8 @@ public class RegistreVista {
 		public boolean isActual() { return actual; }
 		/** Nom de l'estat de l'estada (null si les operacions són d'abans del primer canvi d'estat). */
 		public String getNomEstat() { return nom; }
+		/** Operació que obre l'estada (vista per estats). */
+		public ExpedientLogDto getObertura() { return obertura; }
 		/** Operacions per categoria (vistes per usuaris i per estats). */
 		public Map<String, Integer> getCategories() { return categories; }
 		public String getNom() { return nom != null ? nom : id; }

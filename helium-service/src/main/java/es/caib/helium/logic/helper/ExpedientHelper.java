@@ -1863,10 +1863,11 @@ public class ExpedientHelper {
 			expedientPerRetornar = expedientRepository.saveAndFlush(expedientPerRetornar);
 
 			// Si la definició de procés té tasca inicial completa la primera tasca
+			String tascaInicialId = null;
 			if (definicioProces != null &&
 				definicioProces.isHasStartTask() &&
 				definicioProces.getStartTaskName() != null) {
-				workflowEngineApi.completeTask(
+				tascaInicialId = workflowEngineApi.completeTask(
 					processInstance.getId(),
 					definicioProces.getStartTaskName(),
 					variables);
@@ -1900,6 +1901,16 @@ public class ExpedientHelper {
 						null);
 			}
 			logIniciar.setEstat(ExpedientLogEstat.IGNORAR);
+			if (tascaInicialId != null) {
+				// La tasca inicial es completa dins l'operació d'iniciar: en queda una acció inclosa amb la tasca (i el
+				// seu nom), perquè el registre la mostri. Va després de la fila d'iniciar, que és l'arrel de l'operació
+				expedientLoggerHelper.afegirLogExpedientPerTasca(
+						tascaInicialId,
+						expedient.getId(),
+						ExpedientLogAccioTipus.TASCA_COMPLETAR,
+						null,
+						null);
+			}
 			mesuresTemporalsHelper.mesuraCalcular("Iniciar", "expedient", expedientTipus.getNom(), null, "Afegir log");
 
 			mesuresTemporalsHelper.mesuraIniciar("Iniciar", "expedient", expedientTipus.getNom(), null, "Crear registre i convertir expedient");

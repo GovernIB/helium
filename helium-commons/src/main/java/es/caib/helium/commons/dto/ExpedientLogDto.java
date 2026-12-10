@@ -58,6 +58,8 @@ public class ExpedientLogDto {
 	private boolean retrocesTemporal;
 	/** Té efectes que no es poden desfer. */
 	private boolean retrocesBloquejant;
+	/** Operació de retrocés que l'ha desfet (si està retrocedida). */
+	private Long retrocesLogId;
 
 
 
@@ -165,6 +167,24 @@ public class ExpedientLogDto {
 	public void setRetrocesTemporal(boolean retrocesTemporal) { this.retrocesTemporal = retrocesTemporal; }
 	public boolean isRetrocesBloquejant() { return retrocesBloquejant; }
 	public void setRetrocesBloquejant(boolean retrocesBloquejant) { this.retrocesBloquejant = retrocesBloquejant; }
+	/**
+	 * Nom de la tasca inicial de la definició de procés, si l'operació d'iniciar l'expedient l'ha completada (acció
+	 * inclosa {@code TASCA_COMPLETAR}).
+	 */
+	public String getTascaInicial() {
+		if (!"EXPEDIENT_INICIAR".equals(accioTipus)) {
+			return null;
+		}
+		for (ExpedientLogDto fill : fills) {
+			if ("TASCA_COMPLETAR".equals(fill.getAccioTipus())) {
+				return fill.getDescripcio() != null ? fill.getDescripcio() : fill.getTargetId();
+			}
+		}
+		return null;
+	}
+
+	public Long getRetrocesLogId() { return retrocesLogId; }
+	public void setRetrocesLogId(Long retrocesLogId) { this.retrocesLogId = retrocesLogId; }
 	public boolean isResultatError() { return "ERROR".equals(resultat); }
 	public Long getExpedientId() { return expedientId; }
 	public void setExpedientId(Long expedientId) { this.expedientId = expedientId; }

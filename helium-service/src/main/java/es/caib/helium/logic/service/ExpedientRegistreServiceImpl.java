@@ -142,11 +142,19 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 			Long expedientId,
 			boolean detall) throws NoTrobatException {
 
+		if (!detall) {
+			// Operacions arrel (amb les accions incloses i l'estat de retrocés), de la més recent a la més antiga: el
+			// client en calcula les estades en cada estat, que tenen en compte els retrocessos i els intents fallits
+			Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+					expedientId,
+					new Permission[] {
+							ExtendedPermission.READ,
+							ExtendedPermission.ADMINISTRATION});
+			return operacions(expedient);
+		}
 		List<ExpedientLogDto> logs = new ArrayList<ExpedientLogDto>();
 		for (ExpedientLog log : expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedientId)) {
-			if (detall || log.getAccioTipus().equals(ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR)) {
-				logs.add(conversioTipusHelper.convertir(log, ExpedientLogDto.class));
-			}
+			logs.add(conversioTipusHelper.convertir(log, ExpedientLogDto.class));
 		}
 		return logs;
 	}
@@ -168,6 +176,20 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 						ExtendedPermission.LOG_READ,
 						ExtendedPermission.ADMINISTRATION});
 		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.REGISTRE, null, null);
+		List<ExpedientLogDto> resposta = new ArrayList<ExpedientLogDto>();
+		for (ExpedientLogDto dto : operacions(expedient)) {
+			if (compleixFiltre(dto, filtre)) {
+				resposta.add(dto);
+			}
+		}
+		return resposta;
+	}
+
+	/**
+	 * Operacions arrel de l'expedient (també les de l'auditoria arxivada), amb les accions incloses a {@code fills} i
+	 * l'estat de retrocés, de la més recent a la més antiga.
+	 */
+	private List<ExpedientLogDto> operacions(Expedient expedient) {
 		List<ExpedientLog> logs = new ArrayList<ExpedientLog>(auditoriaArxiuHelper.logsArxivats(expedient));
 		logs.addAll(expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId()));
 		Map<Long, ExpedientLogDto> arrels = new LinkedHashMap<Long, ExpedientLogDto>();
@@ -192,17 +214,13 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 				dto.setRetrocesEstat(retroces.getEstat().name());
 				dto.setRetrocesTemporal(retroces.isTemporal());
 				dto.setRetrocesBloquejant(retroces.isBloquejant());
+				dto.setRetrocesLogId(retroces.getRetrocesLogId());
 			}
 		}
 		for (ExpedientLog fill : fills) {
 			arrels.get(fill.getOperacioPareId()).getFills().add(RetrocesExecucioHelper.toDto(fill, null));
 		}
-		List<ExpedientLogDto> resposta = new ArrayList<ExpedientLogDto>();
-		for (ExpedientLogDto dto : arrels.values()) {
-			if (compleixFiltre(dto, filtre)) {
-				resposta.add(dto);
-			}
-		}
+		List<ExpedientLogDto> resposta = new ArrayList<ExpedientLogDto>(arrels.values());
 		Collections.reverse(resposta);
 		return resposta;
 	}

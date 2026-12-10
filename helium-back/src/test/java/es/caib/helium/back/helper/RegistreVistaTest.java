@@ -57,6 +57,111 @@ public class RegistreVistaTest {
 	}
 
 	@Test
+	void lesPassesDeLesEstadesPortenLObertura() {
+		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, "Expedient: estat");
+		iniciar.getFills().add(log(2, "EXPEDIENT_ESTAT_CANVIAR", "Inici", null));
+		ExpedientLogDto revisio = log(3, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", "Expedient: estat");
+		revisio.setRetrocesEstat("RETROCEDIT");
+		ExpedientLogDto modificar = log(4, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
+		ExpedientLogDto desfer = log(5, "EXPEDIENT_RETROCEDIR", "3", "Expedient: estat");
+
+		List<RegistreVista.Fila> files = RegistreVista.perEstats(mesRecentPrimer(iniciar, revisio, modificar, desfer));
+
+		RegistreVista.Passa actual = files.get(0).getPassa();
+		assertEquals(RegistreVista.Passa.Tipus.ESTAT, actual.getTipus());
+		assertEquals("Inici", actual.getEtiqueta());
+		assertEquals(5L, actual.getObertura());
+		assertTrue(actual.isActual());
+		// L'estada a Revisió desapareix perquè se'n va desfer el canvi d'estat, encara que en quedi una modificació
+		RegistreVista.Passa desfeta = files.get(1).getPassa();
+		assertEquals(3L, desfeta.getObertura());
+		assertEquals("4,3", desfeta.getOps());
+		assertTrue(desfeta.isRetrocedida());
+		assertFalse(desfeta.isActual());
+		assertEquals(1L, files.get(2).getPassa().getObertura());
+	}
+
+	@Test
+	void lesPassesDeLaVistaDetalladaSegonsLOperacio() {
+		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, null);
+		iniciar.getFills().add(log(2, "EXPEDIENT_ESTAT_CANVIAR", "Inici", null));
+		ExpedientLogDto completar = log(3, "TASCA_COMPLETAR", null, null);
+		completar.setDescripcio("Revisar");
+		ExpedientLogDto fallit = log(4, "EXPEDIENT_ESTAT_CANVIAR", "Tancat", null);
+		fallit.setResultat("ERROR");
+
+		List<RegistreVista.Grup> grups = RegistreVista.agrupar(
+				mesRecentPrimer(iniciar, completar, fallit),
+				Collections.emptyList(),
+				"p1",
+				RegistreVista.Vista.UNICA,
+				RegistreVista.Agrupacio.DETALL);
+
+		List<RegistreVista.Fila> files = grups.get(0).getFiles();
+		assertEquals(RegistreVista.Passa.Tipus.OPERACIO, files.get(0).getPassa().getTipus());
+		assertTrue(files.get(0).getPassa().isError());
+		assertEquals(RegistreVista.Passa.Tipus.TASCA, files.get(1).getPassa().getTipus());
+		assertEquals("Revisar", files.get(1).getPassa().getEtiqueta());
+		assertEquals(3L, files.get(1).getPassa().getObertura());
+		assertEquals(RegistreVista.Passa.Tipus.INICI, files.get(2).getPassa().getTipus());
+		assertEquals("Inici", files.get(2).getPassa().getEtiqueta());
+	}
+
+	@Test
+	void lOrdreAscendentGiraLesFilesILesOperacionsDeCadaFila() {
+		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, null);
+		iniciar.getFills().add(log(2, "EXPEDIENT_ESTAT_CANVIAR", "Inici", null));
+		ExpedientLogDto modificar = log(3, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
+		ExpedientLogDto revisio = log(4, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", null);
+
+		List<RegistreVista.Fila> files = RegistreVista.ordenarFiles(
+				RegistreVista.perEstats(mesRecentPrimer(iniciar, modificar, revisio)),
+				RegistreVista.Ordre.ASC);
+
+		assertEquals("Inici", files.get(0).getTasca().getNomEstat());
+		assertEquals(1L, files.get(0).getTasca().getOperacions().get(0).getId());
+		assertEquals(3L, files.get(0).getTasca().getOperacions().get(1).getId());
+		assertEquals("Revisió", files.get(1).getTasca().getNomEstat());
+		// Els fills de l'operació conserven el seu ordre
+		assertEquals(2L, files.get(0).getTasca().getOperacions().get(0).getFills().get(0).getId());
+	}
+
+	@Test
+	void laTascaInicialCompletadaEnIniciarEsMostraComATasca() {
+		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, "Dades: a");
+		ExpedientLogDto completarInicial = log(2, "TASCA_COMPLETAR", null, null);
+		completarInicial.setTargetTasca(true);
+		completarInicial.setTargetId("t1");
+		completarInicial.setDescripcio("Sol·licitud");
+		iniciar.getFills().add(completarInicial);
+		ExpedientLogDto modificar = log(3, "PROCES_VARIABLE_MODIFICAR", null, "Dades: b");
+
+		assertEquals("Sol·licitud", iniciar.getTascaInicial());
+		assertNull(modificar.getTascaInicial());
+
+		List<RegistreVista.Grup> perTasques = RegistreVista.agrupar(
+				mesRecentPrimer(iniciar, modificar),
+				Collections.emptyList(),
+				"p1",
+				RegistreVista.Vista.UNICA,
+				RegistreVista.Agrupacio.TASQUES);
+		RegistreVista.Tasca tasca = perTasques.get(0).getFiles().get(1).getTasca();
+		assertEquals("Sol·licitud", tasca.getNom());
+		assertTrue(tasca.isCompletada());
+		assertEquals(1L, tasca.getOperacions().get(0).getId());
+
+		List<RegistreVista.Grup> detall = RegistreVista.agrupar(
+				mesRecentPrimer(iniciar, modificar),
+				Collections.emptyList(),
+				"p1",
+				RegistreVista.Vista.UNICA,
+				RegistreVista.Agrupacio.DETALL);
+		RegistreVista.Passa inici = detall.get(0).getFiles().get(1).getPassa();
+		assertEquals(RegistreVista.Passa.Tipus.INICI, inici.getTipus());
+		assertEquals("Sol·licitud", inici.getEtiqueta());
+	}
+
+	@Test
 	void senseOperacionsNoHiHaFiles() {
 		assertTrue(RegistreVista.perEstats(Collections.<ExpedientLogDto>emptyList()).isEmpty());
 	}

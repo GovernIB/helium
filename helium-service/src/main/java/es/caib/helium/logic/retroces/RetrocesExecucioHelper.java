@@ -862,6 +862,7 @@ public class RetrocesExecucioHelper {
 			dto.setRetrocesEstat(retroces.getEstat().name());
 			dto.setRetrocesTemporal(retroces.isTemporal());
 			dto.setRetrocesBloquejant(retroces.isBloquejant());
+			dto.setRetrocesLogId(retroces.getRetrocesLogId());
 		}
 		return dto;
 	}
