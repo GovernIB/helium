@@ -34,6 +34,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import es.caib.helium.bpmn.engine.WProcessInstance;
 import es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible;
 import es.caib.helium.bpmn.handler.HeliumRetroces;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
@@ -271,6 +272,26 @@ public class RetrocesHelper {
 				: null;
 	}
 
+	/**
+	 * Canvi de la data de fi que el retrocés temporal pot desfer: la finalització perquè el procés principal ha
+	 * arribat al seu event de fi (no la manual, que suspèn les instàncies) i la reactivació que en fa el retrocés.
+	 */
+	private boolean finalitzacioReversible(OperacioExpedient operacio, String abans, String despres) {
+		if (abans == null && despres != null) {
+			if (operacio.getProcessInstanceId() == null) {
+				// Tipus per estats: no hi ha procés al motor
+				return false;
+			}
+			WProcessInstance principal = workflowEngineApi.getRootProcessInstance(operacio.getProcessInstanceId());
+			return principal != null && principal.getEndTime() != null;
+		}
+		if (abans != null && despres == null) {
+			ExpedientLog arrel = operacio.getArrel();
+			return arrel != null && arrel.getAccioTipus() == ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES;
+		}
+		return false;
+	}
+
 	/** Marca l'operació com a bloquejant (té efectes que no es poden desfer). */
 	public void marcarBloquejant(Expedient expedient) {
 		OperacioExpedient operacio = operacio(expedient);
@@ -385,8 +406,12 @@ public class RetrocesHelper {
 				}
 				campsModificats.add(camp.getKey());
 				if (CAMP_DATA_FI.equals(camp.getKey())) {
-					// Finalitzar l'expedient no es pot desfer restaurant un camp: s'ha de desfinalitzar
-					operacio.setBloquejant(true);
+					// Finalitzar l'expedient no es pot desfer restaurant un camp: s'ha de desfinalitzar. Excepte quan
+					// el procés principal arriba al seu event de fi: el retrocés temporal el reactiva i desfà la data
+					// de fi (RetrocesExecucioHelper), i aquesta reactivació tampoc no bloqueja
+					if (!finalitzacioReversible(operacio, abans, despres)) {
+						operacio.setBloquejant(true);
+					}
 				} else if (operacio.isRetrocesActiu()) {
 					RetrocesDelta delta = new RetrocesDelta(RetrocesDelta.Tipus.EXPEDIENT, null, null, camp.getKey());
 					delta.setE(true);

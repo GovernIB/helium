@@ -16,10 +16,12 @@ import org.flowable.bpmn.model.EventSubProcess;
 import org.flowable.bpmn.model.FlowElement;
 import org.flowable.bpmn.model.FlowElementsContainer;
 import org.flowable.bpmn.model.Process;
+import org.flowable.bpmn.model.StartEvent;
 import org.flowable.bpmn.model.SubProcess;
 import org.flowable.common.engine.impl.identity.Authentication;
 import org.flowable.common.engine.impl.interceptor.CommandContext;
 import org.flowable.engine.ProcessEngine;
+import org.flowable.engine.history.HistoricProcessInstance;
 import org.flowable.engine.impl.persistence.CountingExecutionEntity;
 import org.flowable.engine.impl.persistence.entity.ActivityInstanceEntity;
 import org.flowable.engine.impl.persistence.entity.ExecutionEntity;
@@ -35,13 +37,17 @@ import org.flowable.variable.service.impl.persistence.entity.HistoricVariableIns
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 
 /**
- * Reactivació, per al retrocés, d'un subprocés (activitat de crida) que ja ha arribat al seu event de fi.
+ * Reactivació, per al retrocés, d'un subprocés (activitat de crida) o del procés principal de l'expedient que ja ha
+ * arribat al seu event de fi.
  *
  * <p>Flowable esborra les dades d'execució d'una instància acabada i no té cap API per reobrir-la. Aquí es torna a
  * crear la instància amb el <b>mateix</b> {@code processInstanceId} (Flowable el respecta si ja ve informat en
- * inserir-la), penjada de l'execució de l'activitat de crida, i s'hi posen els fluxos directament a les activitats de
- * la foto, sense executar l'inici del subprocés ni les activitats anteriors. Com que l'identificador és el mateix, les
- * dades de l'expedient, els documents, les fotos i el registre del subprocés hi continuen lligats.</p>
+ * inserir-la), penjada de l'execució de l'activitat de crida (si és un subprocés), i s'hi posen els fluxos directament a
+ * les activitats de la foto, sense executar l'inici del procés ni les activitats anteriors. Com que l'identificador és
+ * el mateix, les dades de l'expedient, els documents, les fotos i el registre del procés hi continuen lligats (el del
+ * procés principal és {@code Expedient.processInstanceId}).</p>
+ *
+ * <p>Desfer la finalització de l'expedient (data de fi, arxiu) és cosa de Helium ({@code RetrocesExecucioHelper}).</p>
  *
  * <ul>
  * <li>Historial: la instància històrica es torna a obrir (sense data de fi) en lloc de crear-ne una altra, que
@@ -54,31 +60,43 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
-class ReactivacioSubprocessosFlowable {
+class ReactivacioProcessosFlowable {
 
 	private final ProcessEngine processEngine;
 
-	ReactivacioSubprocessosFlowable(ProcessEngine processEngine) {
+	ReactivacioProcessosFlowable(ProcessEngine processEngine) {
 		this.processEngine = processEngine;
 	}
 
 	/**
-	 * Comprova si es pot reactivar un subprocés de la foto que ara no és en curs.
+	 * Comprova si es pot reactivar un procés de la foto que ara no és en curs: el principal (sense pare) o un
+	 * subprocés.
 	 *
 	 * @param disponibles instàncies de la foto que són en curs o que es reactivaran (les anteriors de la llista)
 	 * @return el motiu pel qual no es pot, o null
 	 */
 	String comprovar(EstatMotorDto estat, EstatMotorDto.Instancia foto, Set<String> disponibles, BpmnModel modelPare) {
-		String prefix = "El subprocés " + foto.getProcessInstanceId() + " ha finalitzat i no es pot reactivar: ";
-		if (foto.getPareProcessInstanceId() == null) {
-			return "El procés de l'expedient ha finalitzat: el motor no permet reactivar-lo.";
-		}
-		if (!disponibles.contains(foto.getPareProcessInstanceId()) || modelPare == null) {
-			return prefix + "el procés que el va cridar tampoc no és en curs.";
-		}
-		FlowElement crida = foto.getPareActivitatId() != null ? modelPare.getFlowElement(foto.getPareActivitatId()) : null;
-		if (!(crida instanceof CallActivity)) {
-			return prefix + "no se sap des de quina activitat de crida es va iniciar.";
+		boolean principal = foto.getPareProcessInstanceId() == null;
+		String prefix = principal
+				? "El procés de l'expedient ha finalitzat i no es pot reactivar: "
+				: "El subprocés " + foto.getProcessInstanceId() + " ha finalitzat i no es pot reactivar: ";
+		HistoricProcessInstance historica = processEngine.getHistoryService()
+			.createHistoricProcessInstanceQuery()
+			.processInstanceId(foto.getProcessInstanceId())
+			.singleResult();
+		if (principal) {
+			// Només si ha arribat al seu event de fi: si s'ha esborrat (o no n'hi ha historial) no és el mateix cas
+			if (historica == null || historica.getEndTime() == null || historica.getDeleteReason() != null) {
+				return prefix + "no consta que hagi arribat al seu event de fi.";
+			}
+		} else {
+			if (!disponibles.contains(foto.getPareProcessInstanceId()) || modelPare == null) {
+				return prefix + "el procés que el va cridar tampoc no és en curs.";
+			}
+			FlowElement crida = foto.getPareActivitatId() != null ? modelPare.getFlowElement(foto.getPareActivitatId()) : null;
+			if (!(crida instanceof CallActivity)) {
+				return prefix + "no se sap des de quina activitat de crida es va iniciar.";
+			}
 		}
 		if (processEngine.getRepositoryService()
 				.createProcessDefinitionQuery()
@@ -117,8 +135,9 @@ class ReactivacioSubprocessosFlowable {
 	}
 
 	/**
-	 * Reactiva el subprocés de la foto penjat de l'execució de l'activitat de crida, amb els fluxos de la foto. S'ha de
-	 * cridar dins una comanda de Flowable; les activitats s'executen en acabar la comanda.
+	 * Reactiva el procés de la foto amb els fluxos de la foto: el principal ({@code execucioCrida} null) o un subprocés,
+	 * penjat de l'execució de l'activitat de crida. S'ha de cridar dins una comanda de Flowable; les activitats
+	 * s'executen en acabar la comanda.
 	 */
 	void reactivar(CommandContext commandContext, ExecutionEntity execucioCrida, EstatMotorDto.Instancia foto, EstatMotorDto estat) {
 		ProcessDefinition definicio = ProcessDefinitionUtil.getProcessDefinition(foto.getProcessDefinitionId());
@@ -131,9 +150,15 @@ class ReactivacioSubprocessosFlowable {
 		ExecutionEntity instancia = execucions.create();
 		// Amb l'id ja informat, Flowable no en genera cap de nou en inserir-la
 		instancia.setId(foto.getProcessInstanceId());
-		instancia.setTenantId(execucioCrida.getTenantId());
-		if (execucioCrida instanceof CountingExecutionEntity
-				&& ((CountingExecutionEntity) execucioCrida).isCountEnabled()) {
+		if (execucioCrida != null) {
+			instancia.setTenantId(execucioCrida.getTenantId());
+		} else if (historica != null) {
+			instancia.setTenantId(historica.getTenantId());
+		}
+		boolean comptadors = execucioCrida != null
+				? execucioCrida instanceof CountingExecutionEntity && ((CountingExecutionEntity) execucioCrida).isCountEnabled()
+				: org.flowable.engine.impl.util.CountingEntityUtil.isExecutionRelatedEntityCountEnabledGlobally();
+		if (comptadors) {
 			((CountingExecutionEntity) instancia).setCountEnabled(true);
 		}
 		instancia.setProcessDefinitionId(definicio.getId());
@@ -141,8 +166,12 @@ class ReactivacioSubprocessosFlowable {
 		instancia.setProcessDefinitionName(definicio.getName());
 		instancia.setProcessDefinitionVersion(definicio.getVersion());
 		instancia.setDeploymentId(definicio.getDeploymentId());
-		instancia.setSuperExecution(execucioCrida);
-		instancia.setRootProcessInstanceId(execucioCrida.getRootProcessInstanceId());
+		if (execucioCrida != null) {
+			instancia.setSuperExecution(execucioCrida);
+			instancia.setRootProcessInstanceId(execucioCrida.getRootProcessInstanceId());
+		} else {
+			instancia.setRootProcessInstanceId(foto.getProcessInstanceId());
+		}
 		instancia.setScope(true);
 		instancia.setStartActivityId(historica != null ? historica.getStartActivityId() : null);
 		instancia.setStartUserId(historica != null ? historica.getStartUserId() : Authentication.getAuthenticatedUserId());
@@ -151,7 +180,9 @@ class ReactivacioSubprocessosFlowable {
 		instancia.setName(historica != null ? historica.getName() : null);
 		execucions.insert(instancia, false);
 		instancia.setProcessInstanceId(instancia.getId());
-		execucioCrida.setSubProcessInstance(instancia);
+		if (execucioCrida != null) {
+			execucioCrida.setSubProcessInstance(instancia);
+		}
 
 		if (historica != null) {
 			historica.setEndTime(null);
@@ -159,15 +190,16 @@ class ReactivacioSubprocessosFlowable {
 			historica.setDeleteReason(null);
 			historica.setEndActivityId(null);
 		}
-		ActivityInstanceEntity activitatCrida = CommandContextUtil.getActivityInstanceEntityManager(commandContext)
-			.findUnfinishedActivityInstance(execucioCrida);
+		ActivityInstanceEntity activitatCrida = execucioCrida != null
+				? CommandContextUtil.getActivityInstanceEntityManager(commandContext).findUnfinishedActivityInstance(execucioCrida)
+				: null;
 		if (activitatCrida != null) {
 			activitatCrida.setCalledProcessInstanceId(instancia.getId());
 			CommandContextUtil.getProcessEngineConfiguration(commandContext)
 				.getHistoryManager()
 				.updateHistoricActivityInstance(activitatCrida);
 		}
-		restaurarVariables(commandContext, instancia);
+		restaurarIniciador(commandContext, instancia, proces);
 		ExecucionsFlowable.processarEventSubprocessos(commandContext, instancia, proces);
 
 		// Fluxos a les activitats de la foto
@@ -209,28 +241,36 @@ class ReactivacioSubprocessosFlowable {
 	}
 
 	/**
-	 * Variables del motor del procés (no les locals d'execucions ni de tasques) amb el darrer valor de l'historial. Se
-	 * n'esborra l'entrada històrica perquè en tornar-les a crear se'n crea una de nova amb un altre id.
+	 * Recupera de l'historial només la variable de l'iniciador ({@code initiator} dels events d'inici del procés), que
+	 * el motor posa en iniciar-lo i que no canvia. Cap altra variable del motor no es recupera: les dades de l'expedient
+	 * es llegeixen sempre de Helium ({@code ExpedientDades}, que el retrocés ja ha deixat com eren al punt de retorn), i
+	 * una variable del motor amb el valor del final les amagaria en les expressions. Se n'esborra l'entrada històrica
+	 * perquè en tornar-la a crear se'n crea una de nova amb un altre id.
 	 */
-	private void restaurarVariables(CommandContext commandContext, ExecutionEntity instancia) {
-		List<HistoricVariableInstance> variables = processEngine.getHistoryService()
-			.createHistoricVariableInstanceQuery()
-			.processInstanceId(instancia.getId())
-			.list();
+	private void restaurarIniciador(CommandContext commandContext, ExecutionEntity instancia, Process proces) {
+		Set<String> noms = proces.findFlowElementsOfType(StartEvent.class, false)
+			.stream()
+			.map(StartEvent::getInitiator)
+			.filter(nom -> nom != null && !nom.isBlank())
+			.collect(Collectors.toSet());
+		if (noms.isEmpty()) {
+			return;
+		}
 		HistoricVariableService historic = CommandContextUtil.getHistoricVariableService(commandContext);
-		Map<String, Object> valors = new HashMap<>();
-		for (HistoricVariableInstance variable : variables) {
+		for (HistoricVariableInstance variable : processEngine.getHistoryService()
+				.createHistoricVariableInstanceQuery()
+				.processInstanceId(instancia.getId())
+				.list()) {
 			boolean delProces = instancia.getId().equals(((HistoricVariableInstanceEntity) variable).getExecutionId())
 					&& variable.getTaskId() == null;
-			if (delProces) {
-				valors.put(variable.getVariableName(), variable.getValue());
+			if (delProces && noms.contains(variable.getVariableName())) {
 				HistoricVariableInstanceEntity entitat = historic.getHistoricVariableInstance(variable.getId());
 				if (entitat != null) {
 					historic.deleteHistoricVariableInstance(entitat);
 				}
+				instancia.setVariableLocal(variable.getVariableName(), variable.getValue());
 			}
 		}
-		valors.forEach(instancia::setVariableLocal);
 	}
 
 }

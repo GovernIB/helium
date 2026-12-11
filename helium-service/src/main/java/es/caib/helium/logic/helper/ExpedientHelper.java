@@ -755,6 +755,22 @@ public class ExpedientHelper {
 		}
 	}
 
+	/**
+	 * Estat de l'expedient a l'Arxiu si no s'hi pot tornar a obrir (qualsevol estat que no sigui obert, p. ex. tancat
+	 * o en índex de remissió), o null si no hi és, no en té o hi és obert.
+	 */
+	public String estatArxiuNoObert(Expedient expedient) {
+		if (!expedient.isArxiuActiu()
+				|| expedient.getArxiuUuid() == null
+				|| !pluginHelper.arxiuExisteixExpedient(expedient.getArxiuUuid())) {
+			return null;
+		}
+		es.caib.pluginsib.arxiu.api.ExpedientEstat estat = pluginHelper.arxiuExpedientInfo(expedient.getArxiuUuid())
+			.getExpedientMetadades()
+			.getEstat();
+		return estat == es.caib.pluginsib.arxiu.api.ExpedientEstat.OBERT ? null : String.valueOf(estat);
+	}
+
 	@Transactional
 	public void desfinalitzar(
 			Expedient expedient,

@@ -10,6 +10,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -17,6 +18,7 @@ import org.flowable.engine.ProcessEngine;
 import org.flowable.engine.ProcessEngineConfiguration;
 import org.flowable.engine.delegate.DelegateExecution;
 import org.flowable.engine.delegate.JavaDelegate;
+import org.flowable.common.engine.impl.identity.Authentication;
 import org.flowable.engine.history.HistoricProcessInstance;
 import org.flowable.engine.impl.cfg.ProcessEngineConfigurationImpl;
 import org.flowable.engine.runtime.ProcessInstance;
@@ -28,10 +30,11 @@ import org.junit.jupiter.api.Test;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 
 /**
- * Reactivació de subprocessos acabats en el retrocés del motor ({@link ReactivacioSubprocessosFlowable}): el
- * subprocés es torna a crear amb el mateix identificador, a les activitats de la foto, sense executar-ne l'inici.
+ * Reactivació de processos acabats en el retrocés del motor ({@link ReactivacioProcessosFlowable}): el subprocés o el
+ * procés principal es torna a crear amb el mateix identificador, a les activitats de la foto, sense executar-ne
+ * l'inici.
  */
-public class HeliumReactivacioSubprocessosFlowableTest {
+public class HeliumReactivacioProcessosFlowableTest {
 
 	private static final String CAP =
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
@@ -43,7 +46,7 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 		"  <process id=\"fill\" isExecutable=\"true\">" +
 		"    <startEvent id=\"iniciFill\"/>" +
 		"    <sequenceFlow id=\"g0\" sourceRef=\"iniciFill\" targetRef=\"comptar\"/>" +
-		"    <serviceTask id=\"comptar\" flowable:class=\"" + HeliumReactivacioSubprocessosFlowableTest.Comptador.class.getName() + "\"/>" +
+		"    <serviceTask id=\"comptar\" flowable:class=\"" + HeliumReactivacioProcessosFlowableTest.Comptador.class.getName() + "\"/>" +
 		"    <sequenceFlow id=\"g1\" sourceRef=\"comptar\" targetRef=\"t1\"/>" +
 		"    <userTask id=\"t1\" name=\"T1\" flowable:assignee=\"${nom}\"/>" +
 		"    <sequenceFlow id=\"g2\" sourceRef=\"t1\" targetRef=\"sp\"/>" +
@@ -62,7 +65,7 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 	/** Procés que crida {@code fill}; després de b pot tornar a la crida ({@code tornar}). */
 	private static final String BPMN_PARE = CAP +
 		"  <process id=\"pare\" isExecutable=\"true\">" +
-		"    <startEvent id=\"inici\"/>" +
+		"    <startEvent id=\"inici\" flowable:initiator=\"iniciador\"/>" +
 		"    <sequenceFlow id=\"f1\" sourceRef=\"inici\" targetRef=\"a\"/>" +
 		"    <userTask id=\"a\" name=\"A\"/>" +
 		"    <sequenceFlow id=\"f2\" sourceRef=\"a\" targetRef=\"crida\"/>" +
@@ -128,14 +131,30 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 		"  </process>" +
 		"</definitions>";
 
-	/** Compta les execucions del pas automàtic de l'inici de {@code fill}: la reactivació no l'ha de repetir. */
+	/**
+	 * Pas automàtic de l'inici de {@code fill}: en compta les execucions (la reactivació no l'ha de repetir) i converteix
+	 * la variable d'entrada {@code nom} en una dada de Helium de la instància, com les entrades del subprocés: les
+	 * tasques la llegeixen ({@code ${nom}}) de les dades de Helium, no del motor.
+	 */
 	public static class Comptador implements JavaDelegate {
 		static final AtomicInteger EXECUCIONS = new AtomicInteger();
 
 		@Override
 		public void execute(DelegateExecution execution) {
 			EXECUCIONS.incrementAndGet();
+			Object nom = execution.getVariable("nom");
+			if (nom != null) {
+				dades(execution.getProcessInstanceId()).put("nom", nom);
+				execution.removeVariable("nom");
+			}
 		}
+	}
+
+	/** Dades de Helium ({@code ExpedientDades}) per instància de procés. */
+	private static final Map<String, Map<String, Object>> DADES = new ConcurrentHashMap<>();
+
+	private static Map<String, Object> dades(String processInstanceId) {
+		return DADES.computeIfAbsent(processInstanceId, k -> new ConcurrentHashMap<>());
 	}
 
 	private static ProcessEngine processEngine;
@@ -147,6 +166,7 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 			.createStandaloneInMemProcessEngineConfiguration()
 			.setJdbcUrl("jdbc:h2:mem:helium-retroces-reactivacio;DB_CLOSE_DELAY=-1");
 		FlowableConfig.afegirAgendaHelium(configuration);
+		FlowableConfig.afegirResolutorDadesHelium(configuration, HeliumReactivacioProcessosFlowableTest::dades);
 		processEngine = configuration.buildProcessEngine();
 		processEngine.getRepositoryService()
 			.createDeployment()
@@ -188,7 +208,8 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 		assertEquals(List.of(fill), subprocessos(pi));
 		assertEquals(List.of(), tasques(pi.getId()));
 		assertEquals(List.of("t2"), tasques(fill));
-		assertEquals("anna", tasca(fill, "t2").getAssignee(), "Les variables del motor es recuperen");
+		assertEquals("anna", tasca(fill, "t2").getAssignee(), "Les dades de Helium del subprocés es conserven");
+		assertNull(processEngine.getRuntimeService().getVariable(fill, "nom"), "No hi ha variable del motor");
 		assertEquals(execucions, Comptador.EXECUCIONS.get(), "No es torna a executar l'inici del subprocés");
 		assertEquals(tasca(fill, "t2").getId(), tasquesNoves.get(t2.getId()));
 		HistoricProcessInstance historica = processEngine.getHistoryService()
@@ -205,9 +226,7 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 		// I es pot tornar a reactivar
 		engine.restaurarEstatMotor(pi.getId(), foto);
 		assertEquals(List.of("t2"), tasques(fill));
-		assertEquals("anna", processEngine.getRuntimeService().getVariable(fill, "nom"));
-		assertEquals(1, processEngine.getHistoryService().createHistoricVariableInstanceQuery()
-			.processInstanceId(fill).variableName("nom").count(), "Sense variables històriques duplicades");
+		assertEquals("anna", tasca(fill, "t2").getAssignee());
 	}
 
 	@Test
@@ -299,7 +318,7 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 	}
 
 	@Test
-	void elProcesDeLExpedientAcabatNoEsReactiva() {
+	void reactivaElProcesPrincipalAcabatIElSubprocesOnEsperava() {
 		ProcessInstance pi = iniciar("pare", Map.of("nom", "cesc"));
 		completar(pi, "a");
 		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
@@ -307,15 +326,76 @@ public class HeliumReactivacioSubprocessosFlowableTest {
 		completar(tasca(fill, "t1"));
 		completar(tasca(fill, "t2"));
 		processEngine.getTaskService().complete(tasca(pi.getId(), "b").getId(), Map.of("tornar", false));
+		assertNull(enCurs(pi.getId()), "El procés principal ha arribat al seu event de fi");
+		assertNull(engine.getEstatMotor(pi.getId()));
+
+		int execucions = Comptador.EXECUCIONS.get();
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty(),
+				engine.comprovarRestauracioEstatMotor(pi.getId(), foto).toString());
+		Map<String, String> tasquesNoves = engine.restaurarEstatMotor(pi.getId(), foto);
+
+		assertNotNull(enCurs(pi.getId()), "Es reactiva amb el mateix id");
+		assertEquals(List.of(fill), subprocessos(pi), "I el subprocés on esperava, també");
+		assertEquals(List.of("t1"), tasques(fill));
+		assertEquals("cesc", tasca(fill, "t1").getAssignee());
+		assertEquals("usuari", processEngine.getRuntimeService().getVariable(pi.getId(), "iniciador"),
+				"L'iniciador es recupera");
+		assertEquals(1, processEngine.getHistoryService().createHistoricVariableInstanceQuery()
+			.processInstanceId(pi.getId()).variableName("iniciador").count(), "Sense variables històriques duplicades");
+		assertNull(processEngine.getRuntimeService().getVariable(pi.getId(), "nom"),
+				"Cap altra variable del motor no es recupera: les dades es llegeixen de Helium");
+		assertEquals(execucions, Comptador.EXECUCIONS.get());
+		assertEquals(1, tasquesNoves.size());
+		assertNull(processEngine.getHistoryService().createHistoricProcessInstanceQuery()
+			.processInstanceId(pi.getId()).singleResult().getEndTime(), "L'historial torna a estar obert");
+		assertNotNull(engine.getEstatMotor(pi.getId()));
+
+		// Continua fins al final una altra vegada
+		completar(tasca(fill, "t1"));
+		completar(tasca(fill, "t2"));
+		processEngine.getTaskService().complete(tasca(pi.getId(), "b").getId(), Map.of("tornar", false));
 		assertNull(enCurs(pi.getId()));
+		assertNotNull(processEngine.getHistoryService().createHistoricProcessInstanceQuery()
+			.processInstanceId(pi.getId()).singleResult().getEndTime());
+	}
+
+	@Test
+	void reactivaElProcesPrincipalAUnaTasca() {
+		ProcessInstance pi = iniciar("pare", Map.of("nom", "dani"));
+		completar(pi, "a");
+		String fill = subprocessos(pi).get(0);
+		completar(tasca(fill, "t1"));
+		completar(tasca(fill, "t2"));
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		assertEquals(List.of("b"), tasques(pi.getId()));
+		processEngine.getTaskService().complete(tasca(pi.getId(), "b").getId(), Map.of("tornar", false));
+		assertNull(enCurs(pi.getId()));
+
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("b"), tasques(pi.getId()));
+		assertEquals(List.of(), subprocessos(pi), "El subprocés acabat abans de la foto no es reactiva");
+		processEngine.getTaskService().complete(tasca(pi.getId(), "b").getId(), Map.of("tornar", true));
+		assertEquals(1, subprocessos(pi).size(), "El procés reactivat continua tramitant-se");
+	}
+
+	@Test
+	void unProcesPrincipalEsborratNoEsReactiva() {
+		ProcessInstance pi = iniciar("pare", Map.of("nom", "eva"));
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		processEngine.getRuntimeService().deleteProcessInstance(pi.getId(), "esborrat");
 
 		List<String> errors = engine.comprovarRestauracioEstatMotor(pi.getId(), foto);
 		assertFalse(errors.isEmpty());
-		assertTrue(errors.get(0).contains("El procés de l'expedient ha finalitzat"), errors.get(0));
+		assertTrue(errors.get(0).contains("no consta que hagi arribat al seu event de fi"), errors.get(0));
 	}
 
 	private ProcessInstance iniciar(String clau, Map<String, Object> variables) {
-		return processEngine.getRuntimeService().startProcessInstanceByKey(clau, variables);
+		Authentication.setAuthenticatedUserId("usuari");
+		try {
+			return processEngine.getRuntimeService().startProcessInstanceByKey(clau, variables);
+		} finally {
+			Authentication.setAuthenticatedUserId(null);
+		}
 	}
 
 	private void completar(ProcessInstance pi, String clau) {

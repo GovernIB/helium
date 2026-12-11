@@ -50,6 +50,7 @@ import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.bpmn.engine.WProcessInstance;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.Estat;
@@ -313,6 +314,78 @@ public class RetrocesExecucioHelperTest {
 				() -> helper.executar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false, false));
 		verify(expedientDadaHelper, never()).restaurarDadaJson(any(), any(), any(), any(), any());
 		verify(expedientLoggerHelper, never()).afegirLogExpedient(any(), any(), any());
+	}
+
+	@Test
+	void temporalReactivaElProcesPrincipalFinalitzatIDesfaLaFinalitzacio() {
+		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "1", "2"));
+		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId())).thenReturn(List.of(tasca));
+		expedient.setDataFi(new java.util.Date());
+		when(workflowEngineApi.getRootProcessInstance(PROCES_ID)).thenReturn(procesAcabat());
+		when(expedientHelper.estatArxiuNoObert(expedient)).thenReturn(null);
+		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any())).thenReturn(List.of());
+		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(null);
+		when(workflowEngineApi.restaurarEstatMotor(eq(PROCES_ID), any())).thenReturn(Map.of("t1", "t2"));
+		when(expedientLoggerHelper.afegirLogExpedient(any(), eq(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES), any()))
+				.thenReturn(logRetroces);
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false);
+		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
+		assertTrue(prev.getAvisos().stream().anyMatch(a -> a.contains("el retrocés el reactivarà")), String.valueOf(prev.getAvisos()));
+		assertTrue(prev.getMotorDesti().get(0).startsWith("Procés de l'expedient (finalitzat: es reactiva)"),
+				String.valueOf(prev.getMotorDesti()));
+
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false, false);
+
+		verify(workflowEngineApi).restaurarEstatMotor(eq(PROCES_ID), any());
+		assertNull(expedient.getDataFi(), "Es desfà la finalització");
+	}
+
+	@Test
+	void unExpedientTancatALArxiuNoEsReactiva() {
+		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"));
+		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId())).thenReturn(List.of(tasca));
+		expedient.setDataFi(new java.util.Date());
+		when(workflowEngineApi.getRootProcessInstance(PROCES_ID)).thenReturn(procesAcabat());
+		when(expedientHelper.estatArxiuNoObert(expedient)).thenReturn("TANCAT");
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false);
+		assertFalse(prev.isPossible());
+		assertTrue(prev.getErrors().stream().anyMatch(e -> e.contains("tancat a l'Arxiu (TANCAT)")), String.valueOf(prev.getErrors()));
+	}
+
+	@Test
+	void unExpedientFinalitzatManualmentCalDesfinalitzarlo() {
+		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"));
+		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId())).thenReturn(List.of(tasca));
+		expedient.setDataFi(new java.util.Date());
+		// Finalització manual: les instàncies estan suspeses, no acabades
+		when(workflowEngineApi.getRootProcessInstance(PROCES_ID)).thenReturn(new WProcessInstance());
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false);
+		assertFalse(prev.isPossible());
+		assertTrue(prev.getErrors().stream().anyMatch(e -> e.contains("cal desfinalitzar-lo")), String.valueOf(prev.getErrors()));
+		verify(expedientHelper, never()).estatArxiuNoObert(any());
+	}
+
+	@Test
+	void unRetrocesQueVaReactivarElProcesNoEsPotRefer() {
+		RetrocesDades dadesRetroces = new RetrocesDades();
+		dadesRetroces.setMouMotor(true);
+		// La foto del motor d'abans del retrocés és nul·la: el procés havia finalitzat
+		RetrocesOperacio retroces = operacio(7L, ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES, true, null);
+		retroces.setDades(RetrocesHelper.comprimir(dadesRetroces));
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 7L, RetrocesModeEnumDto.REFER, false);
+		assertFalse(prev.isPossible());
+		assertTrue(prev.getErrors().stream().anyMatch(e -> e.contains("no es pot refer")), String.valueOf(prev.getErrors()));
+	}
+
+	private static WProcessInstance procesAcabat() {
+		WProcessInstance proces = new WProcessInstance();
+		proces.setId(PROCES_ID);
+		proces.setEndTime(new java.util.Date());
+		return proces;
 	}
 
 	@Test

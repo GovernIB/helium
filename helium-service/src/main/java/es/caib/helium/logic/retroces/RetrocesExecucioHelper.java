@@ -43,6 +43,7 @@ import es.caib.helium.commons.dto.RetrocesModeEnumDto;
 import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
 import es.caib.helium.commons.exception.ValidacioException;
 import es.caib.helium.commons.utils.ResumCanvis;
+import es.caib.helium.bpmn.engine.WProcessInstance;
 import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.logic.helper.AlertaHelper;
 import es.caib.helium.logic.helper.DocumentHelperV3;
@@ -215,6 +216,10 @@ public class RetrocesExecucioHelper {
 			}
 			extra.setMouMotor(true);
 			extra.setTasquesNoves(tasquesNoves);
+			if (pla.reactivaProces) {
+				// El procés principal torna a estar en curs: es desfà la finalització (l'arxiu és obert, s'ha comprovat)
+				expedient.setDataFi(null);
+			}
 		}
 		// 3. Estat de les operacions
 		if (mode == RetrocesModeEnumDto.REFER) {
@@ -272,7 +277,7 @@ public class RetrocesExecucioHelper {
 			return pla;
 		}
 		if (expedient.getDataFi() != null) {
-			prev.getErrors().add("L'expedient està finalitzat: cal desfinalitzar-lo abans de retrocedir.");
+			comprovarFinalitzacio(expedient, mode, pla);
 		}
 		pla.dadesArrel = RetrocesHelper.descomprimir(retroces.getDades());
 		boolean esRetroces = RETROCESSOS.contains(arrel.getAccioTipus());
@@ -313,6 +318,12 @@ public class RetrocesExecucioHelper {
 				}
 				if (pla.dadesArrel.isMouMotor()) {
 					pla.motor = pla.dadesArrel.getMotor();
+					if (pla.motor == null) {
+						// Abans del retrocés el procés principal havia finalitzat: el motor no el pot tornar a acabar
+						prev.getErrors().add("Aquest retrocés va reactivar el procés de l'expedient, que havia finalitzat: "
+								+ "no es pot refer, perquè el motor no pot tornar a finalitzar el procés. Cal tramitar-lo "
+								+ "de nou.");
+					}
 					if (retrocesOperacioRepository.countTemporalsPosteriors(expedient.getId(), retroces.getData(), APLICADES) > 0) {
 						prev.getErrors().add("Després del retrocés s'han tramitat tasques: retrocediu-les primer.");
 					}
@@ -407,9 +418,45 @@ public class RetrocesExecucioHelper {
 			prev.getErrors().addAll(workflowEngineApi.comprovarRestauracioEstatMotor(expedient.getProcessInstanceId(), pla.motor));
 			EstatMotorDto actual = workflowEngineApi.getEstatMotor(expedient.getProcessInstanceId());
 			prev.setMotorActual(descripcioMotor(actual, null));
-			prev.setMotorDesti(descripcioMotor(pla.motor, actual));
+			// Si el procés principal ha finalitzat, totes les instàncies de la foto es reactiven
+			prev.setMotorDesti(descripcioMotor(pla.motor, actual != null ? actual : new EstatMotorDto()));
 		}
 		return pla;
+	}
+
+	/**
+	 * Expedient finalitzat. Si el procés principal ha arribat al seu event de fi, el retrocés temporal el reactiva i
+	 * desfà la finalització, sempre que l'expedient no estigui tancat a l'Arxiu. Si s'ha finalitzat manualment (les
+	 * instàncies estan suspeses, no acabades), cal desfinalitzar-lo primer.
+	 */
+	private void comprovarFinalitzacio(Expedient expedient, RetrocesModeEnumDto mode, Pla pla) {
+		RetrocesPrevisualitzacioDto prev = pla.previsualitzacio;
+		WProcessInstance principal = expedient.getProcessInstanceId() != null
+				? workflowEngineApi.getRootProcessInstance(expedient.getProcessInstanceId())
+				: null;
+		if (principal == null || principal.getEndTime() == null) {
+			prev.getErrors().add("L'expedient està finalitzat: cal desfinalitzar-lo abans de retrocedir.");
+			return;
+		}
+		if (mode == RetrocesModeEnumDto.SELECTIU) {
+			prev.getErrors().add("El procés de l'expedient ha finalitzat: només es pot reactivar retrocedint fins a la "
+					+ "tramitació d'una tasca («Retrocedir fins aquí»).");
+			return;
+		}
+		String estatArxiu;
+		try {
+			estatArxiu = expedientHelper.estatArxiuNoObert(expedient);
+		} catch (Exception ex) {
+			prev.getErrors().add("No s'ha pogut consultar l'estat de l'expedient a l'Arxiu: " + ex.getMessage());
+			return;
+		}
+		if (estatArxiu != null) {
+			prev.getErrors().add("L'expedient està tancat a l'Arxiu (" + estatArxiu + "): no es pot reactivar el procés.");
+			return;
+		}
+		pla.reactivaProces = true;
+		prev.getAvisos().add("El procés de l'expedient ha finalitzat: el retrocés el reactivarà i desfarà la "
+				+ "finalització de l'expedient. Els terminis que es van cancel·lar en finalitzar no es reprenen.");
 	}
 
 	private void comprovarLimits(Expedient expedient, RetrocesOperacio retroces, RetrocesPrevisualitzacioDto prev) {
@@ -967,10 +1014,12 @@ public class RetrocesExecucioHelper {
 			if (!tasques.isEmpty()) {
 				text += " — tasques: " + String.join(", ", tasques);
 			}
+			boolean reactivat = enCurs != null && !enCurs.contains(instancia.getProcessInstanceId());
 			if (instancia.getPareProcessInstanceId() != null) {
-				boolean reactivat = enCurs != null && !enCurs.contains(instancia.getProcessInstanceId());
 				text = "Subprocés (" + instancia.getPareActivitatId() + (reactivat ? ", finalitzat: es reactiva" : "")
 						+ "): " + text;
+			} else if (reactivat) {
+				text = "Procés de l'expedient (finalitzat: es reactiva): " + text;
 			}
 			descripcio.add(text);
 		}
@@ -1134,6 +1183,8 @@ public class RetrocesExecucioHelper {
 		private final List<RetrocesOperacio> operacions = new ArrayList<>();
 		private final List<CanviPla> canvis = new ArrayList<>();
 		private EstatMotorDto motor;
+		/** El procés principal ha finalitzat i el retrocés el reactiva (i desfà la finalització de l'expedient). */
+		private boolean reactivaProces;
 	}
 
 	private static class CanviPla {

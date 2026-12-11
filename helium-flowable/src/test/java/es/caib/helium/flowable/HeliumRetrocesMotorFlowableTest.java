@@ -398,7 +398,7 @@ public class HeliumRetrocesMotorFlowableTest {
 		processEngine.getTaskService().complete(tasca(fill, "s").getId());
 		assertEquals(List.of("q"), activitats(pi));
 
-		// Es reactiva amb el mateix id (HeliumReactivacioSubprocessosFlowableTest en prova els detalls)
+		// Es reactiva amb el mateix id (HeliumReactivacioProcessosFlowableTest en prova els detalls)
 		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
 		engine.restaurarEstatMotor(pi.getId(), foto);
 		assertEquals(List.of(), activitats(pi), "El pare torna a esperar a la crida");
@@ -408,13 +408,17 @@ public class HeliumRetrocesMotorFlowableTest {
 	}
 
 	@Test
-	void noEsPotReactivarUnProcesFinalitzat() {
+	void esPotReactivarUnProcesFinalitzat() {
 		ProcessInstance pi = iniciar("lineal");
 		processEngine.getTaskService().complete(tasca(pi, "a").getId());
 		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
 		processEngine.getTaskService().complete(tasca(pi, "b").getId());
 		assertNull(engine.getEstatMotor(pi.getId()));
-		assertFalse(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+
+		// Es reactiva amb el mateix id (HeliumReactivacioProcessosFlowableTest en prova els detalls)
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("b"), activitats(pi));
 	}
 
 	private ProcessInstance iniciar(String clau) {

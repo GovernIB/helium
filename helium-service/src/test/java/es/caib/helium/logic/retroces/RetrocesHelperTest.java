@@ -283,6 +283,21 @@ public class RetrocesHelperTest {
 	}
 
 	@Test
+	void laFinalitzacioPerLEventDeFiDelProcesNoEsBloquejant() {
+		helper.desarLog(log(ExpedientLogAccioTipus.TASCA_COMPLETAR));
+		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
+		expedient.setDataFi(new java.util.Date());
+		// El procés principal ha arribat al seu event de fi: el retrocés temporal el pot reactivar
+		es.caib.helium.bpmn.engine.WProcessInstance principal = new es.caib.helium.bpmn.engine.WProcessInstance();
+		principal.setEndTime(new java.util.Date());
+		when(workflowEngineApi.getRootProcessInstance(PROCES_ID)).thenReturn(principal);
+
+		confirmar();
+
+		assertFalse(retrocesDesat().isBloquejant());
+	}
+
+	@Test
 	void unValorMassaGranEsMarcaComNoRestaurable() {
 		String gran = json("x".repeat(2000));
 		helper.desarLog(log(ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR));

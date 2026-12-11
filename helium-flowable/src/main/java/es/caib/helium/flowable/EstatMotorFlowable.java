@@ -39,7 +39,7 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
  * tasca, en crea una de nova (amb un id nou), que s'enllaça amb la de la foto pel seu {@code taskDefinitionKey}.</p>
  *
  * <p>Un subprocés de la foto que ja ha arribat al seu event de fi es reactiva amb el mateix identificador quan el flux
- * del procés pare torna a l'activitat de crida ({@link ReactivacioSubprocessosFlowable}).</p>
+ * del procés pare torna a l'activitat de crida ({@link ReactivacioProcessosFlowable}).</p>
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
@@ -47,11 +47,11 @@ class EstatMotorFlowable {
 
 	private final ProcessEngine processEngine;
 	private final MultiInstanciaFlowable multiinstancia;
-	private final ReactivacioSubprocessosFlowable reactivacio;
+	private final ReactivacioProcessosFlowable reactivacio;
 
 	EstatMotorFlowable(ProcessEngine processEngine) {
 		this.processEngine = processEngine;
-		this.reactivacio = new ReactivacioSubprocessosFlowable(processEngine);
+		this.reactivacio = new ReactivacioProcessosFlowable(processEngine);
 		this.multiinstancia = new MultiInstanciaFlowable(processEngine, reactivacio);
 	}
 
@@ -72,12 +72,13 @@ class EstatMotorFlowable {
 			errors.add("No hi ha foto del procés per a aquesta operació.");
 			return errors;
 		}
-		if (instanciaEnCurs(rootProcessInstanceId) == null) {
-			errors.add("El procés de l'expedient ha finalitzat: el motor no permet reactivar-lo.");
+		if (!rootProcessInstanceId.equals(estat.getInstancies().get(0).getProcessInstanceId())) {
+			errors.add("La foto del motor no és d'aquest procés.");
 			return errors;
 		}
 		Map<String, BpmnModel> models = new HashMap<>();
-		// Instàncies de la foto que són en curs o que es reactivaran (la llista va de pares a fills)
+		// Instàncies de la foto que són en curs o que es reactivaran (la llista va de pares a fills; el procés principal,
+		// si ha arribat al seu event de fi, també es reactiva)
 		Set<String> disponibles = new HashSet<>();
 		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
 			ProcessInstance actual = instanciaEnCurs(instancia.getProcessInstanceId());
@@ -116,12 +117,21 @@ class EstatMotorFlowable {
 			throw new IllegalStateException(String.join(" ", errors));
 		}
 		Map<String, BpmnModel> models = new HashMap<>();
+		// El procés principal acabat es reactiva primer, directament a les activitats de la foto (i, si hi esperava cap
+		// activitat de crida, també el subprocés)
+		if (instanciaEnCurs(rootProcessInstanceId) == null) {
+			EstatMotorDto.Instancia principal = estat.getInstancies().get(0);
+			processEngine.getManagementService().executeCommand(commandContext -> {
+				reactivacio.reactivar(commandContext, null, principal, estat);
+				return null;
+			});
+		}
 		// L'arrel primer: si surt d'una activitat de crida, el subprocés desapareix
 		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
-			// Un subprocés acabat ja s'ha reactivat en restaurar el seu pare (va abans a la llista)
+			// Un procés acabat ja s'ha reactivat en restaurar el seu pare (va abans a la llista)
 			ProcessInstance actual = instanciaEnCurs(instancia.getProcessInstanceId());
 			if (actual == null) {
-				throw new IllegalStateException("No s'ha pogut reactivar el subprocés " + instancia.getProcessInstanceId() + ".");
+				throw new IllegalStateException("No s'ha pogut reactivar el procés " + instancia.getProcessInstanceId() + ".");
 			}
 			Moviment moviment = calcularMoviment(actual, instancia, estat, models);
 			if (moviment.error != null) {
@@ -624,7 +634,7 @@ class EstatMotorFlowable {
 				ProcessEngine processEngine,
 				String processInstanceId,
 				BpmnModel model,
-				ReactivacioSubprocessosFlowable reactivacio,
+				ReactivacioProcessosFlowable reactivacio,
 				EstatMotorDto estat) {
 			if (grups.isEmpty()) {
 				return;

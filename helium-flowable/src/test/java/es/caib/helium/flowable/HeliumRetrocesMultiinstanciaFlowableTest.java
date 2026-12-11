@@ -7,12 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import org.flowable.engine.ProcessEngine;
 import org.flowable.engine.ProcessEngineConfiguration;
 import org.flowable.engine.delegate.DelegateExecution;
+import org.flowable.engine.delegate.ExecutionListener;
 import org.flowable.engine.delegate.JavaDelegate;
 import org.flowable.engine.impl.cfg.ProcessEngineConfigurationImpl;
 import org.flowable.engine.runtime.ProcessInstance;
@@ -109,7 +111,9 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 		"    <endEvent id=\"fi\"/>" +
 		"  </process>" +
 		"  <process id=\"miFill\" isExecutable=\"true\">" +
-		"    <startEvent id=\"iniciFill\"/>" +
+		"    <startEvent id=\"iniciFill\">" +
+		"      <extensionElements><flowable:executionListener event=\"end\" class=\"" + EntradaDades.class.getName() + "\"/></extensionElements>" +
+		"    </startEvent>" +
 		"    <sequenceFlow id=\"g1\" sourceRef=\"iniciFill\" targetRef=\"t1\"/>" +
 		"    <userTask id=\"t1\" name=\"T1\" flowable:assignee=\"${revisor}\"/>" +
 		"    <sequenceFlow id=\"g2\" sourceRef=\"t1\" targetRef=\"t2\"/>" +
@@ -129,6 +133,28 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 		}
 	}
 
+	/**
+	 * Converteix la variable d'entrada {@code revisor} de {@code miFill} en una dada de Helium de la instància, com les
+	 * entrades del subprocés: les tasques la llegeixen ({@code ${revisor}}) de les dades de Helium, no del motor.
+	 */
+	public static class EntradaDades implements ExecutionListener {
+		@Override
+		public void notify(DelegateExecution execution) {
+			Object revisor = execution.getVariable("revisor");
+			if (revisor != null) {
+				dades(execution.getProcessInstanceId()).put("revisor", revisor);
+				execution.removeVariable("revisor");
+			}
+		}
+	}
+
+	/** Dades de Helium ({@code ExpedientDades}) per instància de procés. */
+	private static final Map<String, Map<String, Object>> DADES = new ConcurrentHashMap<>();
+
+	private static Map<String, Object> dades(String processInstanceId) {
+		return DADES.computeIfAbsent(processInstanceId, k -> new ConcurrentHashMap<>());
+	}
+
 	private static ProcessEngine processEngine;
 	private static FlowableEngineImpl engine;
 
@@ -138,6 +164,7 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 			.createStandaloneInMemProcessEngineConfiguration()
 			.setJdbcUrl("jdbc:h2:mem:helium-retroces-mi;DB_CLOSE_DELAY=-1");
 		FlowableConfig.afegirAgendaHelium(configuration);
+		FlowableConfig.afegirResolutorDadesHelium(configuration, HeliumRetrocesMultiinstanciaFlowableTest::dades);
 		processEngine = configuration.buildProcessEngine();
 		processEngine.getRepositoryService()
 			.createDeployment()
@@ -421,7 +448,8 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 		completar(pas(pi, "anna", "t2"));
 		assertEquals(List.of("biel:t1", "cesc:t1"), passos(pi));
 
-		// El subprocés d'anna es reactiva (ReactivacioSubprocessosFlowable)
+		// El subprocés d'anna es reactiva (ReactivacioProcessosFlowable); el responsable surt de les seves dades de
+		// Helium, no d'una variable del motor
 		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
 		engine.restaurarEstatMotor(pi.getId(), foto);
 		assertEquals(List.of("anna:t1", "biel:t1", "cesc:t1"), passos(pi));

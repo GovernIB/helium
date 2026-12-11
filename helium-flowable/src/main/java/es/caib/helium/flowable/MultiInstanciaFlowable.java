@@ -57,7 +57,7 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
  *
  * <p>En una activitat de crida, una instància es conserva si el seu subprocés és el de la foto i és en curs. Si no,
  * se'n torna a crear l'execució i el subprocés de la foto es reactiva amb el mateix identificador
- * ({@link ReactivacioSubprocessosFlowable}).</p>
+ * ({@link ReactivacioProcessosFlowable}).</p>
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
@@ -70,9 +70,9 @@ class MultiInstanciaFlowable {
 	private static final String MOTIU = "Retrocés de l'expedient";
 
 	private final ProcessEngine processEngine;
-	private final ReactivacioSubprocessosFlowable reactivacio;
+	private final ReactivacioProcessosFlowable reactivacio;
 
-	MultiInstanciaFlowable(ProcessEngine processEngine, ReactivacioSubprocessosFlowable reactivacio) {
+	MultiInstanciaFlowable(ProcessEngine processEngine, ReactivacioProcessosFlowable reactivacio) {
 		this.processEngine = processEngine;
 		this.reactivacio = reactivacio;
 	}
