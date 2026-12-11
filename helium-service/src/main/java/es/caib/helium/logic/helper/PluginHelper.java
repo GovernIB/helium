@@ -3079,7 +3079,8 @@ public class PluginHelper {
 					firma.setContingut(documentContingut);
 				}
 				firma.setDetalls(detalls);
-				firma.setPerfil(ArxiuFirmaPerfilEnumDto.valueOf(validateSignatureResponse.getSignProfile()));
+				firma.setPerfil(toArxiuFirmaPerfilEnum(
+					validateSignatureResponse.getSignProfile()));
 				firma.setTipus(toArxiuFirmaTipusEnum(
 					validateSignatureResponse.getSignType(),
 					validateSignatureResponse.getSignFormat()));

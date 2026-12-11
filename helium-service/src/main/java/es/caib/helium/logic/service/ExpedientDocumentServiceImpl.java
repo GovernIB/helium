@@ -605,8 +605,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				processInstanceId);
 		DocumentStore documentStore = documentStoreRepository.getReferenceById(documentStoreId);
 		documentHelperV3.esborrarDocument(
-				null, 
-				processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId(), 
+				null,
+				processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId(),
 				documentStoreId);
 		String user = SecurityContextHolder.getContext().getAuthentication().getName();
 		if (!documentStore.isAdjunt()) {
@@ -2658,6 +2658,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			// https://github.com/GovernIB/helium/issues/1899
 			dto.setPortafirmesActiu(true);
 		}
+
+		dto.setSignat(documentStore.isSignat());
 		if (documentStore.isSignat()) {
 			this.setSignautraUrlVerificacio(dto, documentStore, arxiuActiu);
 		}
