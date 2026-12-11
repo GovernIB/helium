@@ -39,6 +39,11 @@ public class EstatMotorDto implements Serializable {
 		private boolean suspesa;
 		/** Activitats on esperen els fluxos (amb repeticions si n'hi ha més d'un a la mateixa activitat). */
 		private List<String> activitats = new ArrayList<>();
+		/**
+		 * Execució (flux) de cada activitat, en el mateix ordre que {@link #activitats}. Serveix per aparellar fluxos i
+		 * activitats en restaurar (moviments N→M). Buida a les fotos anteriors.
+		 */
+		private List<String> execucions = new ArrayList<>();
 		private List<Tasca> tasques = new ArrayList<>();
 		private static final long serialVersionUID = 1L;
 	}

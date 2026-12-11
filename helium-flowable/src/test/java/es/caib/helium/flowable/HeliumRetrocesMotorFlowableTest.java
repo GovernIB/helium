@@ -73,6 +73,75 @@ public class HeliumRetrocesMotorFlowableTest {
 		"  </process>" +
 		"</definitions>";
 
+	/** Dues branques paral·leles de dues passes; la primera es torna a bifurcar (x i y) abans de b2. */
+	private static final String BPMN_NIAT =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+		"<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" targetNamespace=\"http://www.caib.es/helium/test\">" +
+		"  <process id=\"niat\" isExecutable=\"true\">" +
+		"    <startEvent id=\"inici\"/>" +
+		"    <sequenceFlow id=\"n1\" sourceRef=\"inici\" targetRef=\"a\"/>" +
+		"    <userTask id=\"a\" name=\"A\"/>" +
+		"    <sequenceFlow id=\"n2\" sourceRef=\"a\" targetRef=\"fork\"/>" +
+		"    <parallelGateway id=\"fork\"/>" +
+		"    <sequenceFlow id=\"n3\" sourceRef=\"fork\" targetRef=\"b1\"/>" +
+		"    <sequenceFlow id=\"n4\" sourceRef=\"fork\" targetRef=\"c1\"/>" +
+		"    <userTask id=\"b1\" name=\"B1\"/>" +
+		"    <sequenceFlow id=\"n5\" sourceRef=\"b1\" targetRef=\"forkB\"/>" +
+		"    <parallelGateway id=\"forkB\"/>" +
+		"    <sequenceFlow id=\"n6\" sourceRef=\"forkB\" targetRef=\"x\"/>" +
+		"    <sequenceFlow id=\"n7\" sourceRef=\"forkB\" targetRef=\"y\"/>" +
+		"    <userTask id=\"x\" name=\"X\"/>" +
+		"    <userTask id=\"y\" name=\"Y\"/>" +
+		"    <sequenceFlow id=\"n8\" sourceRef=\"x\" targetRef=\"joinB\"/>" +
+		"    <sequenceFlow id=\"n9\" sourceRef=\"y\" targetRef=\"joinB\"/>" +
+		"    <parallelGateway id=\"joinB\"/>" +
+		"    <sequenceFlow id=\"n10\" sourceRef=\"joinB\" targetRef=\"b2\"/>" +
+		"    <userTask id=\"b2\" name=\"B2\"/>" +
+		"    <sequenceFlow id=\"n11\" sourceRef=\"b2\" targetRef=\"join\"/>" +
+		"    <userTask id=\"c1\" name=\"C1\"/>" +
+		"    <sequenceFlow id=\"n12\" sourceRef=\"c1\" targetRef=\"c2\"/>" +
+		"    <userTask id=\"c2\" name=\"C2\"/>" +
+		"    <sequenceFlow id=\"n13\" sourceRef=\"c2\" targetRef=\"join\"/>" +
+		"    <parallelGateway id=\"join\"/>" +
+		"    <sequenceFlow id=\"n14\" sourceRef=\"join\" targetRef=\"d\"/>" +
+		"    <userTask id=\"d\" name=\"D\"/>" +
+		"    <sequenceFlow id=\"n15\" sourceRef=\"d\" targetRef=\"fi\"/>" +
+		"    <endEvent id=\"fi\"/>" +
+		"  </process>" +
+		"</definitions>";
+
+	/** Una branca dins un subprocés incrustat (s1 → s2) i una altra fora (c1 → c2). */
+	private static final String BPMN_AMBIT =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+		"<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" targetNamespace=\"http://www.caib.es/helium/test\">" +
+		"  <process id=\"ambit\" isExecutable=\"true\">" +
+		"    <startEvent id=\"inici\"/>" +
+		"    <sequenceFlow id=\"m1\" sourceRef=\"inici\" targetRef=\"fork\"/>" +
+		"    <parallelGateway id=\"fork\"/>" +
+		"    <sequenceFlow id=\"m2\" sourceRef=\"fork\" targetRef=\"sp\"/>" +
+		"    <sequenceFlow id=\"m3\" sourceRef=\"fork\" targetRef=\"c1\"/>" +
+		"    <subProcess id=\"sp\">" +
+		"      <startEvent id=\"iniciSp\"/>" +
+		"      <sequenceFlow id=\"k1\" sourceRef=\"iniciSp\" targetRef=\"s1\"/>" +
+		"      <userTask id=\"s1\" name=\"S1\"/>" +
+		"      <sequenceFlow id=\"k2\" sourceRef=\"s1\" targetRef=\"s2\"/>" +
+		"      <userTask id=\"s2\" name=\"S2\"/>" +
+		"      <sequenceFlow id=\"k3\" sourceRef=\"s2\" targetRef=\"fiSp\"/>" +
+		"      <endEvent id=\"fiSp\"/>" +
+		"    </subProcess>" +
+		"    <sequenceFlow id=\"m4\" sourceRef=\"sp\" targetRef=\"join\"/>" +
+		"    <userTask id=\"c1\" name=\"C1\"/>" +
+		"    <sequenceFlow id=\"m5\" sourceRef=\"c1\" targetRef=\"c2\"/>" +
+		"    <userTask id=\"c2\" name=\"C2\"/>" +
+		"    <sequenceFlow id=\"m6\" sourceRef=\"c2\" targetRef=\"join\"/>" +
+		"    <parallelGateway id=\"join\"/>" +
+		"    <sequenceFlow id=\"m7\" sourceRef=\"join\" targetRef=\"d\"/>" +
+		"    <userTask id=\"d\" name=\"D\"/>" +
+		"    <sequenceFlow id=\"m8\" sourceRef=\"d\" targetRef=\"fi\"/>" +
+		"    <endEvent id=\"fi\"/>" +
+		"  </process>" +
+		"</definitions>";
+
 	private static final String BPMN_PARE =
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
 		"<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" targetNamespace=\"http://www.caib.es/helium/test\">" +
@@ -115,6 +184,8 @@ public class HeliumRetrocesMotorFlowableTest {
 			.createDeployment()
 			.addString("lineal.bpmn20.xml", BPMN_LINEAL)
 			.addString("paralel.bpmn20.xml", BPMN_PARALEL)
+			.addString("niat.bpmn20.xml", BPMN_NIAT)
+			.addString("ambit.bpmn20.xml", BPMN_AMBIT)
 			.addString("pare.bpmn20.xml", BPMN_PARE)
 			.addString("fill.bpmn20.xml", BPMN_FILL)
 			.deploy();
@@ -212,6 +283,95 @@ public class HeliumRetrocesMotorFlowableTest {
 	}
 
 	@Test
+	void duesBranquesQueHanAvancatTornenCadaUnaASaPassa() {
+		// 2→2: c2 i un flux que espera al join tornen a b2 i c1
+		ProcessInstance pi = iniciar("niat");
+		completar(pi, "a", "b1", "x", "y");
+		assertEquals(List.of("b2", "c1"), activitats(pi));
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		completar(pi, "b2", "c1");
+		assertEquals(List.of("c2", "join"), engine.getEstatMotor(pi.getId()).getInstancies().get(0).getActivitats());
+
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("b2", "c1"), activitats(pi));
+
+		// El join compta bé les arribades: cal completar les dues branques
+		completar(pi, "b2", "c1");
+		assertEquals(List.of("c2"), activitats(pi));
+		completar(pi, "c2");
+		assertEquals(List.of("d"), activitats(pi));
+	}
+
+	@Test
+	void tresFluxosTornenADuesActivitatsIRefer() {
+		ProcessInstance pi = iniciar("niat");
+		completar(pi, "a");
+		EstatMotorDto fotoB1C1 = engine.getEstatMotor(pi.getId());
+		completar(pi, "b1", "c1");
+		assertEquals(List.of("c2", "x", "y"), activitats(pi));
+		EstatMotorDto fotoXYC2 = engine.getEstatMotor(pi.getId());
+
+		// 3→2: x i y s'ajunten a b1, c2 torna a c1
+		engine.restaurarEstatMotor(pi.getId(), fotoB1C1);
+		assertEquals(List.of("b1", "c1"), activitats(pi));
+
+		// 2→3 (com en refer): b1 es bifurca a x i y, c1 avança a c2. Ja no són les execucions de la foto
+		engine.restaurarEstatMotor(pi.getId(), fotoXYC2);
+		assertEquals(List.of("c2", "x", "y"), activitats(pi));
+
+		// joinB espera x i y, i el join espera b2 i c2
+		completar(pi, "x");
+		assertEquals(List.of("c2", "y"), activitats(pi));
+		completar(pi, "y", "b2");
+		assertEquals(List.of("c2"), activitats(pi));
+		completar(pi, "c2");
+		assertEquals(List.of("d"), activitats(pi));
+	}
+
+	@Test
+	void unaFotoSenseExecucionsTambeSAparella() {
+		// Fotos d'abans de desar les execucions: s'aparellen per l'historial i el graf
+		ProcessInstance pi = iniciar("niat");
+		completar(pi, "a", "b1", "x", "y");
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		foto.getInstancies().forEach(i -> i.getExecucions().clear());
+		completar(pi, "b2", "c1");
+
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("b2", "c1"), activitats(pi));
+		completar(pi, "b2", "c1", "c2");
+		assertEquals(List.of("d"), activitats(pi));
+	}
+
+	@Test
+	void cadaFluxTornaDinsElSeuAmbitSenseTancarElSubprocesIncrustat() {
+		ProcessInstance pi = iniciar("ambit");
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		assertEquals(List.of("c1", "s1"), activitats(pi));
+		String subproces = execucioSubproces(pi);
+		completar(pi, "s1", "c1");
+		assertEquals(List.of("c2", "s2"), activitats(pi));
+
+		// Fotos antigues i noves: sense les execucions, l'àmbit i el graf també aparellen s2 → s1 i c2 → c1
+		for (boolean ambExecucions : new boolean[] {true, false}) {
+			EstatMotorDto copia = engine.getEstatMotor(pi.getId());
+			if (!ambExecucions) {
+				foto.getInstancies().forEach(i -> i.getExecucions().clear());
+			}
+			engine.restaurarEstatMotor(pi.getId(), foto);
+			assertEquals(List.of("c1", "s1"), activitats(pi));
+			assertEquals(subproces, execucioSubproces(pi), "El subprocés incrustat no s'ha tancat i tornat a obrir");
+			engine.restaurarEstatMotor(pi.getId(), copia);
+			assertEquals(List.of("c2", "s2"), activitats(pi));
+			assertEquals(subproces, execucioSubproces(pi));
+		}
+
+		completar(pi, "s2", "c2");
+		assertEquals(List.of("d"), activitats(pi));
+	}
+
+	@Test
 	void eliminaElSubprocesIniciatDespres() {
 		ProcessInstance pi = iniciar("pare");
 		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
@@ -257,6 +417,24 @@ public class HeliumRetrocesMotorFlowableTest {
 
 	private ProcessInstance iniciar(String clau) {
 		return processEngine.getRuntimeService().startProcessInstanceByKey(clau);
+	}
+
+	private String execucioSubproces(ProcessInstance pi) {
+		return processEngine.getRuntimeService().createExecutionQuery()
+			.processInstanceId(pi.getId())
+			.activityId("sp")
+			.list()
+			.stream()
+			.filter(e -> !e.isEnded())
+			.map(org.flowable.engine.runtime.Execution::getId)
+			.findFirst()
+			.orElse(null);
+	}
+
+	private void completar(ProcessInstance pi, String... claus) {
+		for (String clau : claus) {
+			processEngine.getTaskService().complete(tasca(pi, clau).getId());
+		}
 	}
 
 	private Task tasca(ProcessInstance pi, String clau) {

@@ -14,8 +14,12 @@ import org.flowable.bpmn.model.Activity;
 import org.flowable.bpmn.model.BoundaryEvent;
 import org.flowable.bpmn.model.BpmnModel;
 import org.flowable.bpmn.model.FlowElement;
+import org.flowable.bpmn.model.FlowElementsContainer;
+import org.flowable.bpmn.model.FlowNode;
 import org.flowable.bpmn.model.StartEvent;
+import org.flowable.bpmn.model.SubProcess;
 import org.flowable.engine.ProcessEngine;
+import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.runtime.ChangeActivityStateBuilder;
 import org.flowable.engine.runtime.Execution;
 import org.flowable.engine.runtime.ProcessInstance;
@@ -193,7 +197,10 @@ class EstatMotorFlowable {
 		instancia.setPareProcessInstanceId(pareProcessInstanceId);
 		instancia.setPareActivitatId(pareActivitatId);
 		instancia.setSuspesa(processInstance.isSuspended());
-		fluxosEnEspera(processInstance, models).forEach(e -> instancia.getActivitats().add(e.getActivityId()));
+		for (Execution flux : fluxosEnEspera(processInstance, models)) {
+			instancia.getActivitats().add(flux.getActivityId());
+			instancia.getExecucions().add(flux.getId());
+		}
 		List<Task> tasques = processEngine.getTaskService()
 			.createTaskQuery()
 			.processInstanceId(processInstance.getId())
@@ -271,15 +278,23 @@ class EstatMotorFlowable {
 		Moviment moviment = new Moviment();
 		List<Execution> fluxos = fluxosEnEspera(actual, models);
 		List<String> desti = new ArrayList<>(instancia.getActivitats());
+		// Execució de cada activitat de destí a la foto (null a les fotos anteriors, que no la desaven)
+		List<String> execucionsFoto = instancia.getExecucions() != null ? instancia.getExecucions() : List.of();
+		List<String> execucionsDesti = new ArrayList<>();
+		for (int i = 0; i < desti.size(); i++) {
+			execucionsDesti.add(i < execucionsFoto.size() ? execucionsFoto.get(i) : null);
+		}
 		// Diferència de multiconjunts: els fluxos que ja són on han de ser no es toquen
 		List<Execution> sobrants = new ArrayList<>();
 		for (Execution flux : fluxos) {
-			if (!desti.remove(flux.getActivityId())) {
+			int index = desti.indexOf(flux.getActivityId());
+			if (index >= 0) {
+				desti.remove(index);
+				execucionsDesti.remove(index);
+			} else {
 				sobrants.add(flux);
 			}
 		}
-		moviment.execucions = sobrants.stream().map(Execution::getId).collect(Collectors.toList());
-		moviment.activitats = desti;
 		if (sobrants.isEmpty() && desti.isEmpty()) {
 			return moviment;
 		}
@@ -288,12 +303,6 @@ class EstatMotorFlowable {
 			moviment.error = "El procés " + proces + " no es pot tornar a l'estat de l'operació: caldria "
 					+ (sobrants.isEmpty() ? "crear fluxos nous" : "eliminar fluxos") + " (" + descripcio(fluxos)
 					+ " → " + instancia.getActivitats() + ").";
-			return moviment;
-		}
-		if (sobrants.size() > 1 && desti.size() > 1) {
-			moviment.error = "El procés " + proces + " no es pot tornar a l'estat de l'operació: el motor no permet "
-					+ "moure diversos fluxos a diverses activitats alhora (" + descripcio(sobrants) + " → " + desti
-					+ ").";
 			return moviment;
 		}
 		BpmnModel model = model(actual.getProcessDefinitionId(), models);
@@ -305,7 +314,179 @@ class EstatMotorFlowable {
 				return moviment;
 			}
 		}
+		if (sobrants.size() == 1 || desti.size() == 1) {
+			moviment.grups.add(new Grup(
+					sobrants.stream().map(Execution::getId).collect(Collectors.toList()),
+					desti));
+		} else {
+			moviment.grups.addAll(aparellar(sobrants, desti, execucionsDesti, model));
+		}
 		return moviment;
+	}
+
+	/**
+	 * Moviment N→M (N > 1 fluxos cap a M > 1 activitats): Flowable no el fa en un sol pas, es descompon en grups 1→1,
+	 * 1→k i k→1 que s'apliquen junts. Cada flux s'aparella amb l'activitat de destí que li correspon, per ordre de
+	 * preferència:
+	 * <ol>
+	 * <li>la mateixa execució que hi havia a la foto (és el mateix flux);</li>
+	 * <li>l'historial del motor: l'execució del flux ha passat per l'activitat de destí;</li>
+	 * <li>el graf: són al mateix àmbit (procés o subprocés incrustat) i una activitat porta a l'altra;</li>
+	 * <li>el mateix àmbit;</li>
+	 * <li>qualsevol (dins un mateix àmbit, els fluxos són intercanviables: l'estat final és el mateix).</li>
+	 * </ol>
+	 * Aparellar dins el mateix àmbit evita que Flowable tanqui i torni a obrir un subprocés incrustat. Els que sobren
+	 * (si N ≠ M) s'afegeixen al grup amb què tenen més relació: k fluxos → 1 activitat o 1 flux → k activitats.
+	 */
+	private List<Grup> aparellar(
+			List<Execution> sobrants,
+			List<String> desti,
+			List<String> execucionsDesti,
+			BpmnModel model) {
+		int n = sobrants.size();
+		int m = desti.size();
+		int[][] puntuacio = new int[n][m];
+		Map<String, Set<String>> abast = new HashMap<>();
+		for (int i = 0; i < n; i++) {
+			Execution flux = sobrants.get(i);
+			Set<String> historial = activitatsExecutades(flux);
+			for (int j = 0; j < m; j++) {
+				String activitat = desti.get(j);
+				int p = 0;
+				if (ambit(model, flux.getActivityId()).equals(ambit(model, activitat))) {
+					p = 1;
+					if (abast(model, activitat, abast).contains(flux.getActivityId())
+							|| abast(model, flux.getActivityId(), abast).contains(activitat)) {
+						p = 2;
+					}
+				}
+				if (historial.contains(activitat)) {
+					p = Math.max(p, 3);
+				}
+				if (flux.getId().equals(execucionsDesti.get(j))) {
+					p = 4;
+				}
+				puntuacio[i][j] = p;
+			}
+		}
+		// Aparellament voraç per nivells: primer les relacions més fortes
+		int[] parellaFlux = new int[n];
+		int[] parellaDesti = new int[m];
+		java.util.Arrays.fill(parellaFlux, -1);
+		java.util.Arrays.fill(parellaDesti, -1);
+		for (int nivell = 4; nivell >= 0; nivell--) {
+			for (int i = 0; i < n; i++) {
+				if (parellaFlux[i] >= 0) {
+					continue;
+				}
+				for (int j = 0; j < m; j++) {
+					if (parellaDesti[j] < 0 && puntuacio[i][j] >= nivell) {
+						parellaFlux[i] = j;
+						parellaDesti[j] = i;
+						break;
+					}
+				}
+			}
+		}
+		List<Grup> grups = new ArrayList<>();
+		if (n >= m) {
+			// Un grup per activitat de destí; els fluxos que sobren s'hi ajunten (k→1)
+			Map<Integer, Grup> perDesti = new LinkedHashMap<>();
+			for (int j = 0; j < m; j++) {
+				Grup grup = new Grup(new ArrayList<>(), new ArrayList<>(List.of(desti.get(j))));
+				grup.execucions.add(sobrants.get(parellaDesti[j]).getId());
+				perDesti.put(j, grup);
+			}
+			for (int i = 0; i < n; i++) {
+				if (parellaFlux[i] < 0) {
+					perDesti.get(millor(puntuacio[i])).execucions.add(sobrants.get(i).getId());
+				}
+			}
+			grups.addAll(perDesti.values());
+		} else {
+			// Un grup per flux; les activitats que sobren s'hi afegeixen (1→k)
+			Map<Integer, Grup> perFlux = new LinkedHashMap<>();
+			for (int i = 0; i < n; i++) {
+				Grup grup = new Grup(new ArrayList<>(List.of(sobrants.get(i).getId())), new ArrayList<>());
+				grup.activitats.add(desti.get(parellaFlux[i]));
+				perFlux.put(i, grup);
+			}
+			for (int j = 0; j < m; j++) {
+				if (parellaDesti[j] < 0) {
+					int[] columna = new int[n];
+					for (int i = 0; i < n; i++) {
+						columna[i] = puntuacio[i][j];
+					}
+					perFlux.get(millor(columna)).activitats.add(desti.get(j));
+				}
+			}
+			grups.addAll(perFlux.values());
+		}
+		return grups;
+	}
+
+	private static int millor(int[] puntuacions) {
+		int millor = 0;
+		for (int k = 1; k < puntuacions.length; k++) {
+			if (puntuacions[k] > puntuacions[millor]) {
+				millor = k;
+			}
+		}
+		return millor;
+	}
+
+	/** Activitats per on ha passat l'execució (historial del motor). */
+	private Set<String> activitatsExecutades(Execution execucio) {
+		return processEngine.getHistoryService()
+			.createHistoricActivityInstanceQuery()
+			.executionId(execucio.getId())
+			.list()
+			.stream()
+			.map(HistoricActivityInstance::getActivityId)
+			.collect(Collectors.toSet());
+	}
+
+	/** Àmbit de l'activitat: el subprocés incrustat que la conté o, si és al nivell del procés, cadena buida. */
+	private static String ambit(BpmnModel model, String activitat) {
+		FlowElement element = model.getFlowElement(activitat);
+		FlowElementsContainer contenidor = element != null ? element.getParentContainer() : null;
+		return contenidor instanceof SubProcess ? ((SubProcess) contenidor).getId() : "";
+	}
+
+	/** Elements als quals es pot arribar des de l'activitat seguint el graf (fluxos, events de frontera, subprocessos). */
+	private static Set<String> abast(BpmnModel model, String activitat, Map<String, Set<String>> cache) {
+		return cache.computeIfAbsent(activitat, id -> {
+			Set<String> visitats = new HashSet<>();
+			java.util.Deque<String> pendents = new java.util.ArrayDeque<>();
+			pendents.add(id);
+			while (!pendents.isEmpty()) {
+				FlowElement element = model.getFlowElement(pendents.poll());
+				if (!(element instanceof FlowNode)) {
+					continue;
+				}
+				List<String> seguents = new ArrayList<>();
+				FlowNode node = (FlowNode) element;
+				node.getOutgoingFlows().forEach(f -> seguents.add(f.getTargetRef()));
+				if (node instanceof Activity) {
+					((Activity) node).getBoundaryEvents().forEach(b -> seguents.add(b.getId()));
+				}
+				if (node instanceof SubProcess) {
+					((SubProcess) node).getFlowElements().stream()
+						.filter(e -> e instanceof StartEvent)
+						.forEach(e -> seguents.add(e.getId()));
+				}
+				if (node.getOutgoingFlows().isEmpty() && node.getParentContainer() instanceof SubProcess) {
+					// Final d'un subprocés incrustat: continua per les sortides del subprocés
+					((SubProcess) node.getParentContainer()).getOutgoingFlows().forEach(f -> seguents.add(f.getTargetRef()));
+				}
+				for (String seguent : seguents) {
+					if (visitats.add(seguent)) {
+						pendents.add(seguent);
+					}
+				}
+			}
+			return visitats;
+		});
 	}
 
 	private static List<String> concatenar(List<String> a, List<String> b) {
@@ -331,25 +512,37 @@ class EstatMotorFlowable {
 			.singleResult();
 	}
 
-	/** Fluxos que s'han de moure i activitats on han d'anar. */
+	/** Grup d'un moviment: un flux cap a una o més activitats, o diversos fluxos cap a una activitat. */
+	private static class Grup {
+		private final List<String> execucions;
+		private final List<String> activitats;
+
+		private Grup(List<String> execucions, List<String> activitats) {
+			this.execucions = execucions;
+			this.activitats = activitats;
+		}
+	}
+
+	/** Fluxos que s'han de moure i activitats on han d'anar, en grups que s'apliquen en un sol canvi d'estat. */
 	private static class Moviment {
-		private List<String> execucions = new ArrayList<>();
-		private List<String> activitats = new ArrayList<>();
+		private final List<Grup> grups = new ArrayList<>();
 		private String error;
 
 		private void aplicar(ProcessEngine processEngine, String processInstanceId) {
-			if (execucions.isEmpty() && activitats.isEmpty()) {
+			if (grups.isEmpty()) {
 				return;
 			}
 			ChangeActivityStateBuilder builder = processEngine.getRuntimeService()
 				.createChangeActivityStateBuilder()
 				.processInstanceId(processInstanceId);
-			if (execucions.size() == 1 && activitats.size() == 1) {
-				builder.moveExecutionToActivityId(execucions.get(0), activitats.get(0));
-			} else if (execucions.size() == 1) {
-				builder.moveSingleExecutionToActivityIds(execucions.get(0), activitats);
-			} else {
-				builder.moveExecutionsToSingleActivityId(execucions, activitats.get(0));
+			for (Grup grup : grups) {
+				if (grup.execucions.size() == 1 && grup.activitats.size() == 1) {
+					builder.moveExecutionToActivityId(grup.execucions.get(0), grup.activitats.get(0));
+				} else if (grup.execucions.size() == 1) {
+					builder.moveSingleExecutionToActivityIds(grup.execucions.get(0), grup.activitats);
+				} else {
+					builder.moveExecutionsToSingleActivityId(grup.execucions, grup.activitats.get(0));
+				}
 			}
 			builder.changeState();
 		}
