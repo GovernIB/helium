@@ -41,9 +41,11 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 class EstatMotorFlowable {
 
 	private final ProcessEngine processEngine;
+	private final MultiInstanciaFlowable multiinstancia;
 
 	EstatMotorFlowable(ProcessEngine processEngine) {
 		this.processEngine = processEngine;
+		this.multiinstancia = new MultiInstanciaFlowable(processEngine);
 	}
 
 	EstatMotorDto foto(String rootProcessInstanceId) {
@@ -52,6 +54,7 @@ class EstatMotorFlowable {
 			return null;
 		}
 		EstatMotorDto estat = new EstatMotorDto();
+		estat.setVersio(EstatMotorDto.VERSIO_ACTUAL);
 		afegirInstancia(estat, arrel, null, null, new HashMap<>());
 		return estat;
 	}
@@ -74,7 +77,7 @@ class EstatMotorFlowable {
 						+ "l'estat que tenia.");
 				continue;
 			}
-			Moviment moviment = calcularMoviment(actual, instancia, models);
+			Moviment moviment = calcularMoviment(actual, instancia, estat.getVersio(), models);
 			if (moviment.error != null) {
 				errors.add(moviment.error);
 			}
@@ -94,11 +97,15 @@ class EstatMotorFlowable {
 			if (actual == null) {
 				continue;
 			}
-			Moviment moviment = calcularMoviment(actual, instancia, models);
+			Moviment moviment = calcularMoviment(actual, instancia, estat.getVersio(), models);
 			if (moviment.error != null) {
 				throw new IllegalStateException(moviment.error);
 			}
 			moviment.aplicar(processEngine, actual.getId());
+			// Les instàncies de les multiinstàncies, com eren a la foto (també si el flux no s'ha mogut)
+			for (EstatMotorDto.MultiInstancia mi : instancia.getMultiinstancies()) {
+				multiinstancia.restaurar(actual.getId(), mi);
+			}
 			ProcessInstance despres = instanciaEnCurs(instancia.getProcessInstanceId());
 			if (despres != null && despres.isSuspended() != instancia.isSuspesa()) {
 				if (instancia.isSuspesa()) {
@@ -108,11 +115,14 @@ class EstatMotorFlowable {
 				}
 			}
 		}
-		return restaurarTasques(estat);
+		return restaurarTasques(estat, models);
 	}
 
-	/** Enllaça les tasques de la foto amb les actuals i en restaura l'assignació. */
-	private Map<String, String> restaurarTasques(EstatMotorDto estat) {
+	/**
+	 * Enllaça les tasques de la foto amb les actuals (pel {@code taskDefinitionKey} i, en les multiinstàncies, per
+	 * l'índex de la instància) i en restaura l'assignació.
+	 */
+	private Map<String, String> restaurarTasques(EstatMotorDto estat, Map<String, BpmnModel> models) {
 		Map<String, String> tasquesNoves = new LinkedHashMap<>();
 		Set<String> ids = new HashSet<>();
 		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
@@ -126,6 +136,9 @@ class EstatMotorFlowable {
 				.createTaskQuery()
 				.processInstanceId(instancia.getProcessInstanceId())
 				.list();
+			BpmnModel model = model(instancia.getProcessDefinitionId(), models);
+			Map<String, Integer> indexos = new HashMap<>();
+			actuals.forEach(t -> indexos.put(t.getId(), multiinstancia.index(t, model)));
 			Set<String> usades = new HashSet<>();
 			for (EstatMotorDto.Tasca tasca : instancia.getTasques()) {
 				Task actual = actuals.stream()
@@ -135,6 +148,7 @@ class EstatMotorFlowable {
 				if (actual == null) {
 					actual = actuals.stream()
 						.filter(t -> Objects.equals(t.getTaskDefinitionKey(), tasca.getTaskDefinitionKey()))
+						.filter(t -> Objects.equals(indexos.get(t.getId()), tasca.getIndex()))
 						.filter(t -> !ids.contains(t.getId()) && !usades.contains(t.getId()))
 						.findFirst()
 						.orElse(null);
@@ -197,9 +211,14 @@ class EstatMotorFlowable {
 		instancia.setPareProcessInstanceId(pareProcessInstanceId);
 		instancia.setPareActivitatId(pareActivitatId);
 		instancia.setSuspesa(processInstance.isSuspended());
-		for (Execution flux : fluxosEnEspera(processInstance, models)) {
+		BpmnModel model = model(processInstance.getProcessDefinitionId(), models);
+		List<Execution> totes = execucions(processInstance);
+		for (Execution flux : fluxosEnEspera(processInstance, totes, model)) {
 			instancia.getActivitats().add(flux.getActivityId());
 			instancia.getExecucions().add(flux.getId());
+			if (MultiInstanciaFlowable.esArrel(flux)) {
+				instancia.getMultiinstancies().add(multiinstancia.foto(flux, totes, model));
+			}
 		}
 		List<Task> tasques = processEngine.getTaskService()
 			.createTaskQuery()
@@ -209,6 +228,7 @@ class EstatMotorFlowable {
 			EstatMotorDto.Tasca tasca = new EstatMotorDto.Tasca();
 			tasca.setTaskId(task.getId());
 			tasca.setTaskDefinitionKey(task.getTaskDefinitionKey());
+			tasca.setIndex(multiinstancia.index(task, model));
 			tasca.setNom(task.getName());
 			tasca.setAssignee(task.getAssignee());
 			for (IdentityLink link : processEngine.getTaskService().getIdentityLinksForTask(task.getId())) {
@@ -241,19 +261,30 @@ class EstatMotorFlowable {
 		}
 	}
 
+	private List<Execution> execucions(ProcessInstance processInstance) {
+		return processEngine.getRuntimeService()
+			.createExecutionQuery()
+			.processInstanceId(processInstance.getId())
+			.list();
+	}
+
 	/**
 	 * Execucions on espera el procés: les fulles de l'arbre d'execucions que són en una activitat. No compten les
 	 * dels events de frontera ni les d'inici dels subprocessos d'event (Flowable les torna a crear en entrar a
-	 * l'activitat). Les d'una passarel·la paral·lela que espera les altres branques sí que hi són.
+	 * l'activitat). Les d'una passarel·la paral·lela que espera les altres branques sí que hi són. Una multiinstància
+	 * compta com un sol flux, la seva execució arrel (l'estat de les instàncies va a part: {@link MultiInstanciaFlowable}).
 	 */
-	private List<Execution> fluxosEnEspera(ProcessInstance processInstance, Map<String, BpmnModel> models) {
-		BpmnModel model = model(processInstance.getProcessDefinitionId(), models);
+	private List<Execution> fluxosEnEspera(ProcessInstance processInstance, List<Execution> totes, BpmnModel model) {
+		Map<String, Execution> perId = new HashMap<>();
+		totes.forEach(e -> perId.put(e.getId(), e));
+		Set<String> arrelsMultiinstancia = totes.stream()
+			.filter(MultiInstanciaFlowable::esArrel)
+			.map(Execution::getId)
+			.collect(Collectors.toSet());
 		// Les execucions dels events de frontera pengen de la de l'activitat: no compten per saber si és una fulla
-		List<Execution> execucions = processEngine.getRuntimeService()
-			.createExecutionQuery()
-			.processInstanceId(processInstance.getId())
-			.list()
+		List<Execution> execucions = totes
 			.stream()
+			.filter(e -> arrelsMultiinstancia.stream().noneMatch(arrel -> MultiInstanciaFlowable.descendeix(e, arrel, perId)))
 			.filter(e -> {
 				FlowElement element = e.getActivityId() != null ? model.getFlowElement(e.getActivityId()) : null;
 				return !(element instanceof BoundaryEvent) && !(element instanceof StartEvent);
@@ -266,7 +297,7 @@ class EstatMotorFlowable {
 		return execucions.stream()
 			.filter(e -> !e.getId().equals(e.getProcessInstanceId()))
 			.filter(e -> e.getActivityId() != null)
-			.filter(e -> !pares.contains(e.getId()))
+			.filter(e -> !pares.contains(e.getId()) || arrelsMultiinstancia.contains(e.getId()))
 			.sorted((e1, e2) -> e1.getActivityId().compareTo(e2.getActivityId()))
 			.collect(Collectors.toList());
 	}
@@ -274,9 +305,12 @@ class EstatMotorFlowable {
 	private Moviment calcularMoviment(
 			ProcessInstance actual,
 			EstatMotorDto.Instancia instancia,
+			int versio,
 			Map<String, BpmnModel> models) {
 		Moviment moviment = new Moviment();
-		List<Execution> fluxos = fluxosEnEspera(actual, models);
+		BpmnModel model = model(actual.getProcessDefinitionId(), models);
+		List<Execution> totes = execucions(actual);
+		List<Execution> fluxos = fluxosEnEspera(actual, totes, model);
 		List<String> desti = new ArrayList<>(instancia.getActivitats());
 		// Execució de cada activitat de destí a la foto (null a les fotos anteriors, que no la desaven)
 		List<String> execucionsFoto = instancia.getExecucions() != null ? instancia.getExecucions() : List.of();
@@ -295,24 +329,17 @@ class EstatMotorFlowable {
 				sobrants.add(flux);
 			}
 		}
-		if (sobrants.isEmpty() && desti.isEmpty()) {
+		String proces = actual.getProcessDefinitionKey() != null ? actual.getProcessDefinitionKey() : actual.getId();
+		// Multiinstàncies: es comprova encara que no s'hagi de moure cap flux (pot haver canviat l'estat de les instàncies)
+		moviment.error = multiinstancia.comprovar(versio, instancia, desti, totes, model, proces);
+		if (moviment.error != null || (sobrants.isEmpty() && desti.isEmpty())) {
 			return moviment;
 		}
-		String proces = actual.getProcessDefinitionKey() != null ? actual.getProcessDefinitionKey() : actual.getId();
 		if (sobrants.isEmpty() || desti.isEmpty()) {
 			moviment.error = "El procés " + proces + " no es pot tornar a l'estat de l'operació: caldria "
 					+ (sobrants.isEmpty() ? "crear fluxos nous" : "eliminar fluxos") + " (" + descripcio(fluxos)
 					+ " → " + instancia.getActivitats() + ").";
 			return moviment;
-		}
-		BpmnModel model = model(actual.getProcessDefinitionId(), models);
-		for (String activitat : concatenar(sobrants.stream().map(Execution::getActivityId).collect(Collectors.toList()), desti)) {
-			FlowElement element = model.getFlowElement(activitat);
-			if (element instanceof Activity && ((Activity) element).getLoopCharacteristics() != null) {
-				moviment.error = "El procés " + proces + " no es pot tornar a l'estat de l'operació: l'activitat "
-						+ activitat + " és multiinstància.";
-				return moviment;
-			}
 		}
 		if (sobrants.size() == 1 || desti.size() == 1) {
 			moviment.grups.add(new Grup(
@@ -487,12 +514,6 @@ class EstatMotorFlowable {
 			}
 			return visitats;
 		});
-	}
-
-	private static List<String> concatenar(List<String> a, List<String> b) {
-		List<String> resultat = new ArrayList<>(a);
-		resultat.addAll(b);
-		return resultat;
 	}
 
 	private static String descripcio(List<Execution> fluxos) {

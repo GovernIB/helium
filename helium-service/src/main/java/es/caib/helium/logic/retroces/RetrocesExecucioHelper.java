@@ -947,7 +947,15 @@ public class RetrocesExecucioHelper {
 			List<String> tasques = instancia.getTasques().stream()
 					.map(t -> t.getNom() != null ? t.getNom() : t.getTaskDefinitionKey())
 					.collect(Collectors.toList());
-			String text = String.join(", ", instancia.getActivitats());
+			List<String> activitats = new ArrayList<>();
+			for (String activitat : instancia.getActivitats()) {
+				EstatMotorDto.MultiInstancia mi = instancia.getMultiinstancies().stream()
+						.filter(m -> activitat.equals(m.getActivitatId()))
+						.findFirst()
+						.orElse(null);
+				activitats.add(mi != null ? activitat + " (" + descripcioMultiinstancia(mi) + ")" : activitat);
+			}
+			String text = String.join(", ", activitats);
 			if (!tasques.isEmpty()) {
 				text += " — tasques: " + String.join(", ", tasques);
 			}
@@ -957,6 +965,15 @@ public class RetrocesExecucioHelper {
 			descripcio.add(text);
 		}
 		return descripcio;
+	}
+
+	private static String descripcioMultiinstancia(EstatMotorDto.MultiInstancia mi) {
+		int acabades = mi.isSequencial()
+				? (mi.getNrCompletades() != null ? mi.getNrCompletades() : 0)
+				: (int) mi.getInstancies().stream().filter(i -> !i.isActiva()).count();
+		int total = mi.getNrInstancies() != null ? mi.getNrInstancies() : mi.getInstancies().size();
+		return "multiinstància" + (mi.isSequencial() ? " seqüencial" : "") + ": " + acabades + " de " + total
+				+ " acabades";
 	}
 
 	private static String processDeTasca(EstatMotorDto estat, String taskId) {

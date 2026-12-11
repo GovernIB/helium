@@ -18,6 +18,10 @@ import lombok.Setter;
 @Setter
 public class EstatMotorDto implements Serializable {
 
+	/** Versió de la foto que la fa servir el retrocés: 2 = amb l'estat de les multiinstàncies. 0 a les anteriors. */
+	public static final int VERSIO_ACTUAL = 2;
+
+	private int versio;
 	private List<Instancia> instancies = new ArrayList<>();
 
 	public Instancia getInstancia(String processInstanceId) {
@@ -44,7 +48,45 @@ public class EstatMotorDto implements Serializable {
 		 * activitats en restaurar (moviments N→M). Buida a les fotos anteriors.
 		 */
 		private List<String> execucions = new ArrayList<>();
+		/**
+		 * Activitats multiinstància en curs: a {@link #activitats} hi compten com un sol flux (l'execució arrel), i aquí
+		 * es desa l'estat de les seves instàncies.
+		 */
+		private List<MultiInstancia> multiinstancies = new ArrayList<>();
 		private List<Tasca> tasques = new ArrayList<>();
+		private static final long serialVersionUID = 1L;
+	}
+
+	/** Estat d'una activitat multiinstància: quantes instàncies té i quines estan acabades. */
+	@Getter
+	@Setter
+	public static class MultiInstancia implements Serializable {
+		private String activitatId;
+		/** Execució arrel de la multiinstància. */
+		private String execucioId;
+		private boolean sequencial;
+		/** Subprocés incrustat o activitat de crida: no se'n pot recrear l'estat de les instàncies. */
+		private boolean ambit;
+		private Integer nrInstancies;
+		/** Instàncies acabades (només les seqüencials: en les paral·leles es compten a {@link #instancies}). */
+		private Integer nrCompletades;
+		private List<InstanciaMultiinstancia> instancies = new ArrayList<>();
+		/** Activitats on esperen els fluxos de dins (només si {@link #ambit}), per detectar-ne els canvis. */
+		private List<String> fluxosInterns = new ArrayList<>();
+		private static final long serialVersionUID = 1L;
+	}
+
+	/** Una instància d'una multiinstància. */
+	@Getter
+	@Setter
+	public static class InstanciaMultiinstancia implements Serializable {
+		private int index;
+		private boolean activa;
+		private String execucioId;
+		/** Element de la col·lecció (variable d'element), si és un valor simple (text, número o booleà). */
+		private Object element;
+		/** Fals si l'element no és un valor simple i no s'ha pogut desar. */
+		private boolean elementDesat = true;
 		private static final long serialVersionUID = 1L;
 	}
 
@@ -56,6 +98,8 @@ public class EstatMotorDto implements Serializable {
 		private String taskDefinitionKey;
 		private String nom;
 		private String assignee;
+		/** Índex de la instància, si la tasca és d'una activitat multiinstància. */
+		private Integer index;
 		private List<String> candidatsUsuaris = new ArrayList<>();
 		private List<String> candidatsGrups = new ArrayList<>();
 		private static final long serialVersionUID = 1L;
