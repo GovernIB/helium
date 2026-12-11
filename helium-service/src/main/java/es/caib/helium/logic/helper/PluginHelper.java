@@ -360,7 +360,7 @@ public class PluginHelper {
 
 		// Consulta les peticions pendents
 		List<Portasignatures> psignas = portasignaturesRepository.findPerProcessInstanceId(processInstanceId);
-		// Agafa només les darreres peticions
+		// Agafa només les darreres peticion
 		// Map<documentStoreId, Portasignatures> per retornar només la darrera petició.
 		Map<Long, Portasignatures> peticionsDocuments = new HashMap<Long, Portasignatures>();
 		for (Portasignatures peticio : psignas) {
@@ -382,7 +382,7 @@ public class PluginHelper {
 		}
 		return peticionsPendents;
 	}
-
+	
 	public PersonaDto personaFindAmbCodi(String codi) {
 		Cache personaCache = cacheManager.getCache(CACHE_PERSONA_ID);
 		if (personaCache.get(codi) == null) {
@@ -1347,6 +1347,7 @@ public class PluginHelper {
 		return pluginClass != null && !pluginClass.isEmpty();
 	}
 
+	/** Envia un document a firmar al portasignatures. ES poden indicar els blocs de firma o el flux. */
 	public Integer portasignaturesEnviar(
 			DocumentDto document,
 			List<DocumentDto> annexos,
@@ -1505,6 +1506,56 @@ public class PluginHelper {
 					ex);
 		}
 	}
+	
+	/** Un cop firmat es pot recuperar el document firmat. */
+	public List<byte[]> portasignaturesObtenirSignaturesDocument(Expedient expedient, Integer portafirmesId) {
+
+		List<byte[]> signaturesDocument = null;
+		String accio = "Consultar signatures document petició " + portafirmesId;
+		List<IntegracioParametreDto> parametresList = new ArrayList<IntegracioParametreDto>();
+		long t0 = System.currentTimeMillis();
+		try {
+			parametresList.add(new IntegracioParametreDto(
+					"portafirmesId",
+					portafirmesId));
+			// Recupera les firmes
+			signaturesDocument = getPortasignaturesPlugin().obtenirSignaturesDocument(portafirmesId);
+			monitorIntegracioHelper.addAccioOk(
+					MonitorIntegracioHelper.INTCODI_PFIRMA,
+					accio,
+					IntegracioAccioTipusEnumDto.ENVIAMENT,
+					System.currentTimeMillis() - t0,
+					parametresList.toArray(new IntegracioParametreDto[parametresList.size()]));
+		} catch (PortasignaturesPluginException ex) {
+			String errorDescripcio = "Error consultant les signatures de la petició " + portafirmesId;
+			monitorIntegracioHelper.addAccioError(
+					MonitorIntegracioHelper.INTCODI_PFIRMA,
+					accio,
+					IntegracioAccioTipusEnumDto.ENVIAMENT,
+					System.currentTimeMillis() - t0,
+					errorDescripcio,
+					ex,
+					parametresList.toArray(new IntegracioParametreDto[parametresList.size()]));
+			logger.error(
+					errorDescripcio,
+					ex);
+			throw SistemaExternException.tractarSistemaExternException(
+					expedient.getEntorn().getId(),
+					expedient.getEntorn().getCodi(),
+					expedient.getEntorn().getNom(),
+					expedient.getId(),
+					expedient.getTitol(),
+					expedient.getNumero(),
+					expedient.getTipus().getId(),
+					expedient.getTipus().getCodi(),
+					expedient.getTipus().getNom(),
+					MonitorIntegracioHelper.INTCODI_PFIRMA,
+					"(PORTASIGNATURES. Consultar signatures: " + errorDescripcio + ")",
+					ex);
+		}
+		return signaturesDocument;
+	}
+
 
 	/** Llargada màxima acceptada pel WS del Portasignatures pel camp del remitent. */
 	private static final int PORTASIGNATURES_REMITENT_MAX_LENGTH = 100;
@@ -4042,7 +4093,7 @@ public class PluginHelper {
 							ex);
 				}
 			} else {
-				logger.error("XXX No està configurada la classe per al plugin de persones");
+				logger.error("No està configurada la classe per al plugin de persones");
 				throw tractarExcepcioEnSistemaExtern(
 						MonitorIntegracioHelper.INTCODI_PERSONA,
 						"No està configurada la classe per al plugin de persones",

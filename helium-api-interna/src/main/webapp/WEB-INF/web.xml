@@ -76,6 +76,10 @@
 			<url-pattern>/v1/salut</url-pattern>
 			<url-pattern>/v1/salut/performance</url-pattern>
 			<url-pattern>/swagger/*</url-pattern>
+			<!-- Callback del portafib -->
+			<url-pattern>/rest/portafib/callback</url-pattern>
+			<url-pattern>/rest/portafib/callback/event</url-pattern>
+			<url-pattern>/rest/portafib/callback/versio</url-pattern>
 		</web-resource-collection>
 	</security-constraint>
 

@@ -3,6 +3,7 @@ package es.caib.helium.api.controller.rest;
 import es.caib.helium.commons.dto.*;
 import es.caib.helium.logic.intf.service.AdminService;
 import es.caib.helium.logic.intf.service.ExpedientDocumentService;
+import es.caib.helium.logic.intf.service.PortasignaturesService;
 import es.caib.portafib.callback.beans.v1.PortaFIBEvent;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,8 @@ public class PortaFIBCallbackRest {
 	private AdminService adminService;
 	@Autowired
 	private ExpedientDocumentService expedientDocumentService;
+	@Autowired
+	private PortasignaturesService portasignaturesService;
 
 	@GetMapping
 	public String get() {
@@ -96,14 +99,14 @@ public class PortaFIBCallbackRest {
 						break;
 					case SIGNAT:
 						accio = "Signat";
-						runnable = new ProcessDocumentPortafibRunnable(Long.valueOf(documentId).intValue(), false, null, usuariCodi);
+						runnable = new ProcessDocumentPortafibRunnable(Long.valueOf(documentId).intValue(), false, null, usuariCodi, portasignaturesService);
 						break;
 					case REBUTJAT:
 						accio = "Rebutjat";
 						String motiu = null;
 						if (event.getSigningRequest() != null)
 							motiu = event.getSigningRequest().getRejectionReason();
-						runnable = new ProcessDocumentPortafibRunnable(Long.valueOf(documentId).intValue(), true, motiu, usuariCodi);
+						runnable = new ProcessDocumentPortafibRunnable(Long.valueOf(documentId).intValue(), true, motiu, usuariCodi, portasignaturesService);
 						break;
 					default:
 						break;

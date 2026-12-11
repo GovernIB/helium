@@ -46,6 +46,9 @@ public class BaseWebSecurityConfig {
 				new AntPathRequestMatcher("/rest/distribucio/*"),
 				new AntPathRequestMatcher("/rest/notib"),
 				new AntPathRequestMatcher("/rest/notib/*"),
+				new AntPathRequestMatcher("/rest/portafib/callback"),
+				new AntPathRequestMatcher("/rest/portafib/callback/event"),
+				new AntPathRequestMatcher("/rest/portafib/callback/versio"),
 		};
 	}
 
