@@ -1,14 +1,20 @@
 package es.caib.helium.flowable;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import org.flowable.bpmn.model.Activity;
+import org.flowable.bpmn.model.BoundaryEvent;
 import org.flowable.bpmn.model.FlowElement;
 import org.flowable.bpmn.model.FlowNode;
 import org.flowable.bpmn.model.SequenceFlow;
+import org.flowable.common.engine.impl.util.CollectionUtil;
 import org.flowable.common.engine.impl.interceptor.CommandContext;
 import org.flowable.engine.FlowableEngineAgenda;
 import org.flowable.engine.FlowableEngineAgendaFactory;
+import org.flowable.engine.impl.agenda.ContinueProcessOperation;
 import org.flowable.engine.impl.agenda.DefaultFlowableEngineAgenda;
 import org.flowable.engine.impl.agenda.TakeOutgoingSequenceFlowsOperation;
 import org.flowable.engine.impl.persistence.entity.ExecutionEntity;
@@ -26,14 +32,50 @@ import org.flowable.engine.impl.persistence.entity.ExecutionEntity;
  * <p>La resta del comportament de sortida és el de Flowable: s'executen els <i>listeners</i> de fi
  * d'activitat, es registra la fi a l'historial, s'eliminen els esdeveniments de frontera i es respecta
  * l'<i>asynchronous leave</i>.</p>
+ *
+ * <p>També permet que el retrocés entri a una activitat multiinstància creant-ne només l'execució arrel
+ * ({@link #crearNomesArrelMultiinstancia}): les instàncies les crea el retrocés tal com eren a la foto, sense executar
+ * les activitats que hi hagi abans de la primera espera (p. ex. handlers a l'inici d'un subprocés).</p>
  */
 public class HeliumFlowableEngineAgenda extends DefaultFlowableEngineAgenda {
 
 	/** Atribut del context de la comanda amb el mapa {@code executionId → SequenceFlow} triat. */
 	static final String ATRIBUT_TRANSICIONS = "helium.transicionsSeleccionades";
 
+	/** Atribut del context de la comanda amb les activitats multiinstància de les quals només s'ha de crear l'arrel. */
+	static final String ATRIBUT_ARRELS_MULTIINSTANCIA = "helium.arrelsMultiinstancia";
+
 	public HeliumFlowableEngineAgenda(CommandContext commandContext) {
 		super(commandContext);
+	}
+
+	/**
+	 * Dins la mateixa comanda, quan una execució entri a una d'aquestes activitats multiinstància (un cop per
+	 * aparició a la llista), només se'n crea l'execució arrel amb els seus events de frontera, sense instàncies.
+	 */
+	@SuppressWarnings("unchecked")
+	public static void crearNomesArrelMultiinstancia(CommandContext commandContext, Collection<String> activitats) {
+		List<String> pendents = (List<String>) commandContext.getAttribute(ATRIBUT_ARRELS_MULTIINSTANCIA);
+		if (pendents == null) {
+			pendents = new java.util.ArrayList<>();
+			commandContext.addAttribute(ATRIBUT_ARRELS_MULTIINSTANCIA, pendents);
+		}
+		pendents.addAll(activitats);
+	}
+
+	@Override
+	@SuppressWarnings("unchecked")
+	public void planContinueProcessOperation(ExecutionEntity execution) {
+		List<String> pendents = (List<String>) commandContext.getAttribute(ATRIBUT_ARRELS_MULTIINSTANCIA);
+		FlowElement element = execution != null ? execution.getCurrentFlowElement() : null;
+		if (pendents != null
+				&& element instanceof Activity
+				&& ((Activity) element).hasMultiInstanceLoopCharacteristics()
+				&& pendents.remove(element.getId())) {
+			planOperation(new CrearArrelMultiinstanciaOperation(commandContext, execution), execution);
+		} else {
+			super.planContinueProcessOperation(execution);
+		}
 	}
 
 	/**
@@ -94,6 +136,30 @@ public class HeliumFlowableEngineAgenda extends DefaultFlowableEngineAgenda {
 		@Override
 		public FlowableEngineAgenda createAgenda(CommandContext commandContext) {
 			return new HeliumFlowableEngineAgenda(commandContext);
+		}
+	}
+
+	/**
+	 * Entrada a una activitat multiinstància que només en crea l'execució arrel i els events de frontera, com
+	 * {@code ContinueProcessOperation}, però sense executar-ne el comportament (que crearia i iniciaria les instàncies).
+	 */
+	static class CrearArrelMultiinstanciaOperation extends ContinueProcessOperation {
+
+		CrearArrelMultiinstanciaOperation(CommandContext commandContext, ExecutionEntity execution) {
+			super(commandContext, execution);
+		}
+
+		@Override
+		protected void continueThroughFlowNode(FlowNode flowNode) {
+			execution.setActive(true);
+			if (!hasMultiInstanceRootExecution(execution, flowNode)) {
+				execution = createMultiInstanceRootExecution(execution);
+			}
+			List<BoundaryEvent> boundaryEvents = ((Activity) flowNode).getBoundaryEvents();
+			if (CollectionUtil.isNotEmpty(boundaryEvents)) {
+				List<ExecutionEntity> boundaryEventExecutions = createBoundaryEvents(boundaryEvents, execution);
+				executeBoundaryEvents(boundaryEvents, boundaryEventExecutions);
+			}
 		}
 	}
 

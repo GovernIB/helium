@@ -101,7 +101,7 @@ class EstatMotorFlowable {
 			if (moviment.error != null) {
 				throw new IllegalStateException(moviment.error);
 			}
-			moviment.aplicar(processEngine, actual.getId());
+			moviment.aplicar(processEngine, actual.getId(), model(actual.getProcessDefinitionId(), models));
 			// Les instàncies de les multiinstàncies, com eren a la foto (també si el flux no s'ha mogut)
 			for (EstatMotorDto.MultiInstancia mi : instancia.getMultiinstancies()) {
 				multiinstancia.restaurar(actual.getId(), mi);
@@ -137,8 +137,9 @@ class EstatMotorFlowable {
 				.processInstanceId(instancia.getProcessInstanceId())
 				.list();
 			BpmnModel model = model(instancia.getProcessDefinitionId(), models);
+			List<Execution> totes = execucions(instanciaEnCurs(instancia.getProcessInstanceId()));
 			Map<String, Integer> indexos = new HashMap<>();
-			actuals.forEach(t -> indexos.put(t.getId(), multiinstancia.index(t, model)));
+			actuals.forEach(t -> indexos.put(t.getId(), multiinstancia.index(t, totes, model)));
 			Set<String> usades = new HashSet<>();
 			for (EstatMotorDto.Tasca tasca : instancia.getTasques()) {
 				Task actual = actuals.stream()
@@ -228,7 +229,7 @@ class EstatMotorFlowable {
 			EstatMotorDto.Tasca tasca = new EstatMotorDto.Tasca();
 			tasca.setTaskId(task.getId());
 			tasca.setTaskDefinitionKey(task.getTaskDefinitionKey());
-			tasca.setIndex(multiinstancia.index(task, model));
+			tasca.setIndex(multiinstancia.index(task, totes, model));
 			tasca.setNom(task.getName());
 			tasca.setAssignee(task.getAssignee());
 			for (IdentityLink link : processEngine.getTaskService().getIdentityLinksForTask(task.getId())) {
@@ -549,10 +550,15 @@ class EstatMotorFlowable {
 		private final List<Grup> grups = new ArrayList<>();
 		private String error;
 
-		private void aplicar(ProcessEngine processEngine, String processInstanceId) {
+		private void aplicar(ProcessEngine processEngine, String processInstanceId, BpmnModel model) {
 			if (grups.isEmpty()) {
 				return;
 			}
+			// De les multiinstàncies on s'entra només se'n crea l'arrel: les instàncies les crea MultiInstanciaFlowable
+			List<String> multiinstancies = grups.stream()
+				.flatMap(g -> g.activitats.stream())
+				.filter(a -> MultiInstanciaFlowable.esMultiinstancia(model, a))
+				.collect(Collectors.toList());
 			ChangeActivityStateBuilder builder = processEngine.getRuntimeService()
 				.createChangeActivityStateBuilder()
 				.processInstanceId(processInstanceId);
@@ -565,7 +571,11 @@ class EstatMotorFlowable {
 					builder.moveExecutionsToSingleActivityId(grup.execucions, grup.activitats.get(0));
 				}
 			}
-			builder.changeState();
+			processEngine.getManagementService().executeCommand(commandContext -> {
+				HeliumFlowableEngineAgenda.crearNomesArrelMultiinstancia(commandContext, multiinstancies);
+				builder.changeState();
+				return null;
+			});
 		}
 	}
 

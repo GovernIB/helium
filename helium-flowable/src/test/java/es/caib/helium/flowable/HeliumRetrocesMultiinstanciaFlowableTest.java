@@ -7,10 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import org.flowable.engine.ProcessEngine;
 import org.flowable.engine.ProcessEngineConfiguration;
+import org.flowable.engine.delegate.DelegateExecution;
+import org.flowable.engine.delegate.JavaDelegate;
 import org.flowable.engine.impl.cfg.ProcessEngineConfigurationImpl;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.task.api.Task;
@@ -22,8 +25,9 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 
 /**
  * Retrocés del motor amb activitats multiinstància ({@link MultiInstanciaFlowable}): es torna a l'estat de les
- * instàncies de la foto (quines estaven acabades i quines en curs, amb el seu element), també dins la mateixa
- * activitat, entrant-hi i sortint-ne.
+ * instàncies de la foto (quines estaven acabades i quines en curs, amb el seu element i, en els subprocessos
+ * incrustats, el seu recorregut intern), també dins la mateixa activitat, entrant-hi i sortint-ne. En les activitats de
+ * crida, cada subprocés es restaura com a instància pròpia.
  */
 public class HeliumRetrocesMultiinstanciaFlowableTest {
 
@@ -50,32 +54,80 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 			"</definitions>";
 	}
 
-	/** Subprocés incrustat multiinstància (dues instàncies) amb dues tasques. */
-	private static final String BPMN_SUBPROCES =
+	/**
+	 * Subprocés incrustat multiinstància (una instància per revisor) amb un pas automàtic que compta les execucions
+	 * ({@link Comptador}) i dues tasques.
+	 */
+	private static String bpmnSubproces(String id, boolean sequencial) {
+		return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+			"<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\"" +
+			" xmlns:flowable=\"http://flowable.org/bpmn\" targetNamespace=\"http://www.caib.es/helium/test\">" +
+			"  <process id=\"" + id + "\" isExecutable=\"true\">" +
+			"    <startEvent id=\"inici\"/>" +
+			"    <sequenceFlow id=\"f1\" sourceRef=\"inici\" targetRef=\"a\"/>" +
+			"    <userTask id=\"a\" name=\"A\"/>" +
+			"    <sequenceFlow id=\"f2\" sourceRef=\"a\" targetRef=\"sp\"/>" +
+			"    <subProcess id=\"sp\">" +
+			"      <multiInstanceLoopCharacteristics isSequential=\"" + sequencial + "\"" +
+			"          flowable:collection=\"revisors\" flowable:elementVariable=\"revisor\"/>" +
+			"      <startEvent id=\"iniciSp\"/>" +
+			"      <sequenceFlow id=\"k0\" sourceRef=\"iniciSp\" targetRef=\"comptar\"/>" +
+			"      <serviceTask id=\"comptar\" flowable:class=\"" + Comptador.class.getName() + "\"/>" +
+			"      <sequenceFlow id=\"k1\" sourceRef=\"comptar\" targetRef=\"s1\"/>" +
+			"      <userTask id=\"s1\" name=\"S1\" flowable:assignee=\"${revisor}\"/>" +
+			"      <sequenceFlow id=\"k2\" sourceRef=\"s1\" targetRef=\"s2\"/>" +
+			"      <userTask id=\"s2\" name=\"S2\" flowable:assignee=\"${revisor}\"/>" +
+			"      <sequenceFlow id=\"k3\" sourceRef=\"s2\" targetRef=\"fiSp\"/>" +
+			"      <endEvent id=\"fiSp\"/>" +
+			"    </subProcess>" +
+			"    <sequenceFlow id=\"f3\" sourceRef=\"sp\" targetRef=\"b\"/>" +
+			"    <userTask id=\"b\" name=\"B\"/>" +
+			"    <sequenceFlow id=\"f4\" sourceRef=\"b\" targetRef=\"fi\"/>" +
+			"    <endEvent id=\"fi\"/>" +
+			"  </process>" +
+			"</definitions>";
+	}
+
+	/** Activitat de crida multiinstància (un subprocés {@code miFill} per revisor). */
+	private static final String BPMN_CRIDA =
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
 		"<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\"" +
 		" xmlns:flowable=\"http://flowable.org/bpmn\" targetNamespace=\"http://www.caib.es/helium/test\">" +
-		"  <process id=\"miSubproces\" isExecutable=\"true\">" +
+		"  <process id=\"miCrida\" isExecutable=\"true\">" +
 		"    <startEvent id=\"inici\"/>" +
 		"    <sequenceFlow id=\"f1\" sourceRef=\"inici\" targetRef=\"a\"/>" +
 		"    <userTask id=\"a\" name=\"A\"/>" +
-		"    <sequenceFlow id=\"f2\" sourceRef=\"a\" targetRef=\"sp\"/>" +
-		"    <subProcess id=\"sp\">" +
-		"      <multiInstanceLoopCharacteristics isSequential=\"false\"><loopCardinality>2</loopCardinality></multiInstanceLoopCharacteristics>" +
-		"      <startEvent id=\"iniciSp\"/>" +
-		"      <sequenceFlow id=\"k1\" sourceRef=\"iniciSp\" targetRef=\"s1\"/>" +
-		"      <userTask id=\"s1\" name=\"S1\"/>" +
-		"      <sequenceFlow id=\"k2\" sourceRef=\"s1\" targetRef=\"s2\"/>" +
-		"      <userTask id=\"s2\" name=\"S2\"/>" +
-		"      <sequenceFlow id=\"k3\" sourceRef=\"s2\" targetRef=\"fiSp\"/>" +
-		"      <endEvent id=\"fiSp\"/>" +
-		"    </subProcess>" +
-		"    <sequenceFlow id=\"f3\" sourceRef=\"sp\" targetRef=\"b\"/>" +
+		"    <sequenceFlow id=\"f2\" sourceRef=\"a\" targetRef=\"crida\"/>" +
+		"    <callActivity id=\"crida\" calledElement=\"miFill\">" +
+		"      <extensionElements><flowable:in source=\"revisor\" target=\"revisor\"/></extensionElements>" +
+		"      <multiInstanceLoopCharacteristics isSequential=\"false\"" +
+		"          flowable:collection=\"revisors\" flowable:elementVariable=\"revisor\"/>" +
+		"    </callActivity>" +
+		"    <sequenceFlow id=\"f3\" sourceRef=\"crida\" targetRef=\"b\"/>" +
 		"    <userTask id=\"b\" name=\"B\"/>" +
 		"    <sequenceFlow id=\"f4\" sourceRef=\"b\" targetRef=\"fi\"/>" +
 		"    <endEvent id=\"fi\"/>" +
 		"  </process>" +
+		"  <process id=\"miFill\" isExecutable=\"true\">" +
+		"    <startEvent id=\"iniciFill\"/>" +
+		"    <sequenceFlow id=\"g1\" sourceRef=\"iniciFill\" targetRef=\"t1\"/>" +
+		"    <userTask id=\"t1\" name=\"T1\" flowable:assignee=\"${revisor}\"/>" +
+		"    <sequenceFlow id=\"g2\" sourceRef=\"t1\" targetRef=\"t2\"/>" +
+		"    <userTask id=\"t2\" name=\"T2\" flowable:assignee=\"${revisor}\"/>" +
+		"    <sequenceFlow id=\"g3\" sourceRef=\"t2\" targetRef=\"fiFill\"/>" +
+		"    <endEvent id=\"fiFill\"/>" +
+		"  </process>" +
 		"</definitions>";
+
+	/** Compta les execucions del pas automàtic del subprocés: el retrocés no l'ha de tornar a executar. */
+	public static class Comptador implements JavaDelegate {
+		static final AtomicInteger EXECUCIONS = new AtomicInteger();
+
+		@Override
+		public void execute(DelegateExecution execution) {
+			EXECUCIONS.incrementAndGet();
+		}
+	}
 
 	private static ProcessEngine processEngine;
 	private static FlowableEngineImpl engine;
@@ -91,7 +143,9 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 			.createDeployment()
 			.addString("miParalel.bpmn20.xml", bpmnRevisio("miParalel", false))
 			.addString("miSequencial.bpmn20.xml", bpmnRevisio("miSequencial", true))
-			.addString("miSubproces.bpmn20.xml", BPMN_SUBPROCES)
+			.addString("miSubproces.bpmn20.xml", bpmnSubproces("miSubproces", false))
+			.addString("miSubprocesSeq.bpmn20.xml", bpmnSubproces("miSubprocesSeq", true))
+			.addString("miCrida.bpmn20.xml", BPMN_CRIDA)
 			.deploy();
 		engine = new FlowableEngineImpl();
 		Field camp = FlowableEngineImpl.class.getDeclaredField("processEngine");
@@ -245,23 +299,195 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 	}
 
 	@Test
-	void unSubprocesMultiinstanciaNomesSAdmetSiNoHaCanviat() {
+	void subprocesParalelDesferUnPasDinsUnaInstancia() {
+		ProcessInstance pi = iniciar("miSubproces");
+		completar(pi, "a");
+		assertEquals(List.of("anna:s1", "biel:s1", "cesc:s1"), passos(pi));
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty(), "Sense canvis");
+		Task anna = pas(pi, "anna", "s1");
+		Task biel = pas(pi, "biel", "s1");
+		completar(anna);
+		assertEquals(List.of("anna:s2", "biel:s1", "cesc:s1"), passos(pi));
+
+		int execucions = Comptador.EXECUCIONS.get();
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+		Map<String, String> tasquesNoves = engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("anna:s1", "biel:s1", "cesc:s1"), passos(pi));
+		assertEquals(execucions, Comptador.EXECUCIONS.get(), "No s'executa el pas anterior a la tasca");
+		assertEquals(pas(pi, "anna", "s1").getId(), tasquesNoves.get(anna.getId()));
+		assertEquals(biel.getId(), pas(pi, "biel", "s1").getId(), "Les altres instàncies no es toquen");
+
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi));
+	}
+
+	@Test
+	void subprocesParalelTornarDinsDesDespres() {
+		ProcessInstance pi = iniciar("miSubproces");
+		completar(pi, "a");
+		completar(pas(pi, "anna", "s1"));
+		completar(pas(pi, "anna", "s2"));
+		completar(pas(pi, "biel", "s1"));
+		assertEquals(List.of("biel:s2", "cesc:s1"), passos(pi));
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi));
+
+		int execucions = Comptador.EXECUCIONS.get();
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("biel:s2", "cesc:s1"), passos(pi), "Anna ja havia acabat");
+		assertEquals(execucions, Comptador.EXECUCIONS.get());
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi), "Anna compta com a acabada");
+	}
+
+	@Test
+	void subprocesParalelReferMarcaAcabadaUnaInstancia() {
+		ProcessInstance pi = iniciar("miSubproces");
+		completar(pi, "a");
+		completar(pas(pi, "anna", "s1"));
+		EstatMotorDto fotoAnnaS2 = engine.getEstatMotor(pi.getId());
+		completar(pas(pi, "anna", "s2"));
+		EstatMotorDto fotoAnnaAcabada = engine.getEstatMotor(pi.getId());
+
+		engine.restaurarEstatMotor(pi.getId(), fotoAnnaS2);
+		assertEquals(List.of("anna:s2", "biel:s1", "cesc:s1"), passos(pi));
+		engine.restaurarEstatMotor(pi.getId(), fotoAnnaAcabada);
+		assertEquals(List.of("biel:s1", "cesc:s1"), passos(pi));
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi));
+	}
+
+	@Test
+	void subprocesSequencialTornarDinsDesDespres() {
+		ProcessInstance pi = iniciar("miSubprocesSeq");
+		completar(pi, "a");
+		completar(pas(pi, "anna", "s1"));
+		completar(pas(pi, "anna", "s2"));
+		completar(pas(pi, "biel", "s1"));
+		assertEquals(List.of("biel:s2"), passos(pi));
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi));
+
+		int execucions = Comptador.EXECUCIONS.get();
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("biel:s2"), passos(pi));
+		assertEquals(execucions, Comptador.EXECUCIONS.get());
+		completar(pas(pi, "biel", "s2"));
+		assertEquals(List.of("cesc:s1"), passos(pi));
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi));
+	}
+
+	@Test
+	void subprocesSortirCapALaTascaAnterior() {
 		ProcessInstance pi = iniciar("miSubproces");
 		EstatMotorDto fotoA = engine.getEstatMotor(pi.getId());
 		completar(pi, "a");
-		EstatMotorDto fotoDins = engine.getEstatMotor(pi.getId());
-		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), fotoDins).isEmpty(), "Sense canvis");
+		completar(pas(pi, "anna", "s1"));
 
-		// Una instància avança: no se'n pot recrear l'estat
-		completar(processEngine.getTaskService().createTaskQuery().processInstanceId(pi.getId())
-			.taskDefinitionKey("s1").list().get(0));
-		List<String> errors = engine.comprovarRestauracioEstatMotor(pi.getId(), fotoDins);
-		assertFalse(errors.isEmpty());
-		assertTrue(errors.get(0).contains("subprocés multiinstància"), errors.get(0));
-
-		// Sortir-ne sí que es pot
 		engine.restaurarEstatMotor(pi.getId(), fotoA);
 		assertEquals(List.of("a"), tasques(pi));
+		completar(pi, "a");
+		assertEquals(List.of("anna:s1", "biel:s1", "cesc:s1"), passos(pi));
+	}
+
+	@Test
+	void cridaDesferUnPasDinsUnSubproces() {
+		ProcessInstance pi = iniciar("miCrida");
+		completar(pi, "a");
+		assertEquals(List.of("anna:t1", "biel:t1", "cesc:t1"), passos(pi));
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		assertEquals(4, foto.getInstancies().size(), "El procés i un subprocés per instància");
+		completar(pas(pi, "anna", "t1"));
+		assertEquals(List.of("anna:t2", "biel:t1", "cesc:t1"), passos(pi));
+
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("anna:t1", "biel:t1", "cesc:t1"), passos(pi));
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi));
+	}
+
+	@Test
+	void cridaUnaInstanciaAmbElSubprocesAcabatNoEsPotReactivar() {
+		ProcessInstance pi = iniciar("miCrida");
+		completar(pi, "a");
+		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
+		completar(pas(pi, "anna", "t1"));
+		completar(pas(pi, "anna", "t2"));
+		assertEquals(List.of("biel:t1", "cesc:t1"), passos(pi));
+
+		List<String> errors = engine.comprovarRestauracioEstatMotor(pi.getId(), foto);
+		assertFalse(errors.isEmpty());
+		assertTrue(String.join(" ", errors).contains("activitat de crida"), errors.toString());
+
+		// Una foto posterior a la fi del subprocés sí que es pot restaurar
+		EstatMotorDto fotoAnnaAcabada = engine.getEstatMotor(pi.getId());
+		completar(pas(pi, "biel", "t1"));
+		engine.restaurarEstatMotor(pi.getId(), fotoAnnaAcabada);
+		assertEquals(List.of("biel:t1", "cesc:t1"), passos(pi));
+		acabarSubproces(pi);
+		assertEquals(List.of("b"), tasques(pi));
+	}
+
+	@Test
+	void cridaSortirCapALaTascaAnterior() {
+		ProcessInstance pi = iniciar("miCrida");
+		EstatMotorDto fotoA = engine.getEstatMotor(pi.getId());
+		completar(pi, "a");
+		completar(pas(pi, "anna", "t1"));
+
+		engine.restaurarEstatMotor(pi.getId(), fotoA);
+		assertEquals(List.of("a"), tasques(pi));
+		assertEquals(List.of(), passos(pi), "Els subprocessos s'han eliminat");
+		completar(pi, "a");
+		assertEquals(List.of("anna:t1", "biel:t1", "cesc:t1"), passos(pi));
+	}
+
+	/** Completa les tasques dels subprocessos (de dins el subprocés incrustat o dels cridats) fins que no en queda cap. */
+	private void acabarSubproces(ProcessInstance pi) {
+		List<Task> pendents = tasquesRevisors(pi);
+		while (!pendents.isEmpty()) {
+			pendents.forEach(this::completar);
+			pendents = tasquesRevisors(pi);
+		}
+	}
+
+	private List<Task> tasquesRevisors(ProcessInstance pi) {
+		List<String> instancies = processEngine.getRuntimeService()
+			.createProcessInstanceQuery()
+			.superProcessInstanceId(pi.getId())
+			.list()
+			.stream()
+			.map(ProcessInstance::getId)
+			.collect(Collectors.toList());
+		instancies.add(pi.getId());
+		return processEngine.getTaskService()
+			.createTaskQuery()
+			.processInstanceIdIn(instancies)
+			.list()
+			.stream()
+			.filter(t -> t.getAssignee() != null)
+			.collect(Collectors.toList());
+	}
+
+	/** Tasques assignades a un revisor, com a {@code revisor:tasca}. */
+	private List<String> passos(ProcessInstance pi) {
+		return tasquesRevisors(pi).stream()
+			.map(t -> t.getAssignee() + ":" + t.getTaskDefinitionKey())
+			.sorted()
+			.collect(Collectors.toList());
+	}
+
+	private Task pas(ProcessInstance pi, String revisor, String clau) {
+		return tasquesRevisors(pi).stream()
+			.filter(t -> revisor.equals(t.getAssignee()) && clau.equals(t.getTaskDefinitionKey()))
+			.findFirst()
+			.orElseThrow(() -> new AssertionError("No hi ha " + revisor + ":" + clau + " a " + passos(pi)));
 	}
 
 	private ProcessInstance iniciar(String clau) {
