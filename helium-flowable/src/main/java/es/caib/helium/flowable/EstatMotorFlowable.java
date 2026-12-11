@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import org.flowable.bpmn.model.Activity;
 import org.flowable.bpmn.model.BoundaryEvent;
 import org.flowable.bpmn.model.BpmnModel;
+import org.flowable.bpmn.model.CallActivity;
 import org.flowable.bpmn.model.FlowElement;
 import org.flowable.bpmn.model.FlowElementsContainer;
 import org.flowable.bpmn.model.FlowNode;
@@ -20,6 +21,7 @@ import org.flowable.bpmn.model.StartEvent;
 import org.flowable.bpmn.model.SubProcess;
 import org.flowable.engine.ProcessEngine;
 import org.flowable.engine.history.HistoricActivityInstance;
+import org.flowable.engine.impl.util.CommandContextUtil;
 import org.flowable.engine.runtime.ChangeActivityStateBuilder;
 import org.flowable.engine.runtime.Execution;
 import org.flowable.engine.runtime.ProcessInstance;
@@ -36,16 +38,21 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
  * activitats del mig. Quan un flux surt d'una activitat de crida, Flowable elimina el subprocés; quan entra a una
  * tasca, en crea una de nova (amb un id nou), que s'enllaça amb la de la foto pel seu {@code taskDefinitionKey}.</p>
  *
+ * <p>Un subprocés de la foto que ja ha arribat al seu event de fi es reactiva amb el mateix identificador quan el flux
+ * del procés pare torna a l'activitat de crida ({@link ReactivacioSubprocessosFlowable}).</p>
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 class EstatMotorFlowable {
 
 	private final ProcessEngine processEngine;
 	private final MultiInstanciaFlowable multiinstancia;
+	private final ReactivacioSubprocessosFlowable reactivacio;
 
 	EstatMotorFlowable(ProcessEngine processEngine) {
 		this.processEngine = processEngine;
-		this.multiinstancia = new MultiInstanciaFlowable(processEngine);
+		this.reactivacio = new ReactivacioSubprocessosFlowable(processEngine);
+		this.multiinstancia = new MultiInstanciaFlowable(processEngine, reactivacio);
 	}
 
 	EstatMotorDto foto(String rootProcessInstanceId) {
@@ -70,14 +77,32 @@ class EstatMotorFlowable {
 			return errors;
 		}
 		Map<String, BpmnModel> models = new HashMap<>();
+		// Instàncies de la foto que són en curs o que es reactivaran (la llista va de pares a fills)
+		Set<String> disponibles = new HashSet<>();
 		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
 			ProcessInstance actual = instanciaEnCurs(instancia.getProcessInstanceId());
 			if (actual == null) {
-				errors.add("El subprocés " + instancia.getProcessInstanceId() + " ha finalitzat: no es pot tornar a "
-						+ "l'estat que tenia.");
+				EstatMotorDto.Instancia pare = instanciaFoto(estat, instancia.getPareProcessInstanceId());
+				String motiu = reactivacio.comprovar(
+						estat,
+						instancia,
+						disponibles,
+						pare != null ? model(pare.getProcessDefinitionId(), models) : null);
+				if (motiu == null) {
+					// Es reactiva directament a les activitats de la foto: només cal comprovar-ne les multiinstàncies
+					BpmnModel model = model(instancia.getProcessDefinitionId(), models);
+					motiu = multiinstancia.comprovar(estat.getVersio(), instancia, instancia.getActivitats(), List.of(),
+							model, instancia.getProcessInstanceId(), estat);
+				}
+				if (motiu != null) {
+					errors.add(motiu);
+				} else {
+					disponibles.add(instancia.getProcessInstanceId());
+				}
 				continue;
 			}
-			Moviment moviment = calcularMoviment(actual, instancia, estat.getVersio(), models);
+			disponibles.add(instancia.getProcessInstanceId());
+			Moviment moviment = calcularMoviment(actual, instancia, estat, models);
 			if (moviment.error != null) {
 				errors.add(moviment.error);
 			}
@@ -93,18 +118,19 @@ class EstatMotorFlowable {
 		Map<String, BpmnModel> models = new HashMap<>();
 		// L'arrel primer: si surt d'una activitat de crida, el subprocés desapareix
 		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
+			// Un subprocés acabat ja s'ha reactivat en restaurar el seu pare (va abans a la llista)
 			ProcessInstance actual = instanciaEnCurs(instancia.getProcessInstanceId());
 			if (actual == null) {
-				continue;
+				throw new IllegalStateException("No s'ha pogut reactivar el subprocés " + instancia.getProcessInstanceId() + ".");
 			}
-			Moviment moviment = calcularMoviment(actual, instancia, estat.getVersio(), models);
+			Moviment moviment = calcularMoviment(actual, instancia, estat, models);
 			if (moviment.error != null) {
 				throw new IllegalStateException(moviment.error);
 			}
-			moviment.aplicar(processEngine, actual.getId(), model(actual.getProcessDefinitionId(), models));
+			moviment.aplicar(processEngine, actual.getId(), model(actual.getProcessDefinitionId(), models), reactivacio, estat);
 			// Les instàncies de les multiinstàncies, com eren a la foto (també si el flux no s'ha mogut)
 			for (EstatMotorDto.MultiInstancia mi : instancia.getMultiinstancies()) {
-				multiinstancia.restaurar(actual.getId(), mi);
+				multiinstancia.restaurar(actual.getId(), mi, estat);
 			}
 			ProcessInstance despres = instanciaEnCurs(instancia.getProcessInstanceId());
 			if (despres != null && despres.isSuspended() != instancia.isSuspesa()) {
@@ -306,12 +332,35 @@ class EstatMotorFlowable {
 	private Moviment calcularMoviment(
 			ProcessInstance actual,
 			EstatMotorDto.Instancia instancia,
-			int versio,
+			EstatMotorDto estat,
 			Map<String, BpmnModel> models) {
+		int versio = estat.getVersio();
 		Moviment moviment = new Moviment();
 		BpmnModel model = model(actual.getProcessDefinitionId(), models);
 		List<Execution> totes = execucions(actual);
 		List<Execution> fluxos = fluxosEnEspera(actual, totes, model);
+		// Subprocessos de la foto (d'activitats de crida no multiinstància) que ja no són en curs: s'hi ha de tornar a
+		// entrar per reactivar-los. Els fluxos que ara hi ha a l'activitat amb un altre subprocés no hi compten.
+		Set<String> idsFoto = estat.getInstancies().stream()
+			.map(EstatMotorDto.Instancia::getProcessInstanceId)
+			.collect(Collectors.toSet());
+		for (EstatMotorDto.Instancia fill : estat.getInstancies()) {
+			if (actual.getId().equals(fill.getPareProcessInstanceId())
+					&& model.getFlowElement(fill.getPareActivitatId()) instanceof CallActivity
+					&& !ExecucionsFlowable.esMultiinstancia(model.getFlowElement(fill.getPareActivitatId()))
+					&& instanciaEnCurs(fill.getProcessInstanceId()) == null) {
+				moviment.reactivacions.computeIfAbsent(fill.getPareActivitatId(), a -> new ArrayList<>()).add(fill);
+			}
+		}
+		Map<String, String> subprocessos = new HashMap<>();
+		if (!moviment.reactivacions.isEmpty()) {
+			for (ProcessInstance subproces : processEngine.getRuntimeService()
+					.createProcessInstanceQuery()
+					.superProcessInstanceId(actual.getId())
+					.list()) {
+				subprocessos.put(subproces.getSuperExecutionId(), subproces.getId());
+			}
+		}
 		List<String> desti = new ArrayList<>(instancia.getActivitats());
 		// Execució de cada activitat de destí a la foto (null a les fotos anteriors, que no la desaven)
 		List<String> execucionsFoto = instancia.getExecucions() != null ? instancia.getExecucions() : List.of();
@@ -323,7 +372,9 @@ class EstatMotorFlowable {
 		List<Execution> sobrants = new ArrayList<>();
 		for (Execution flux : fluxos) {
 			int index = desti.indexOf(flux.getActivityId());
-			if (index >= 0) {
+			boolean ambAltreSubproces = moviment.reactivacions.containsKey(flux.getActivityId())
+					&& !idsFoto.contains(subprocessos.get(flux.getId()));
+			if (index >= 0 && !ambAltreSubproces) {
 				desti.remove(index);
 				execucionsDesti.remove(index);
 			} else {
@@ -332,9 +383,17 @@ class EstatMotorFlowable {
 		}
 		String proces = actual.getProcessDefinitionKey() != null ? actual.getProcessDefinitionKey() : actual.getId();
 		// Multiinstàncies: es comprova encara que no s'hagi de moure cap flux (pot haver canviat l'estat de les instàncies)
-		moviment.error = multiinstancia.comprovar(versio, instancia, desti, totes, model, proces);
+		moviment.error = multiinstancia.comprovar(versio, instancia, desti, totes, model, proces, estat);
 		if (moviment.error != null || (sobrants.isEmpty() && desti.isEmpty())) {
 			return moviment;
+		}
+		for (Map.Entry<String, List<EstatMotorDto.Instancia>> reactivacio : moviment.reactivacions.entrySet()) {
+			long entrades = desti.stream().filter(reactivacio.getKey()::equals).count();
+			if (entrades != reactivacio.getValue().size()) {
+				moviment.error = "El procés " + proces + " no es pot tornar a l'estat de l'operació: no es pot saber "
+						+ "quin subprocés s'ha de reactivar a l'activitat de crida " + reactivacio.getKey() + ".";
+				return moviment;
+			}
 		}
 		if (sobrants.isEmpty() || desti.isEmpty()) {
 			moviment.error = "El procés " + proces + " no es pot tornar a l'estat de l'operació: caldria "
@@ -527,6 +586,15 @@ class EstatMotorFlowable {
 			id -> processEngine.getRepositoryService().getBpmnModel(id));
 	}
 
+	private static EstatMotorDto.Instancia instanciaFoto(EstatMotorDto estat, String processInstanceId) {
+		return processInstanceId == null
+				? null
+				: estat.getInstancies().stream()
+					.filter(i -> processInstanceId.equals(i.getProcessInstanceId()))
+					.findFirst()
+					.orElse(null);
+	}
+
 	private ProcessInstance instanciaEnCurs(String processInstanceId) {
 		return processEngine.getRuntimeService()
 			.createProcessInstanceQuery()
@@ -548,9 +616,16 @@ class EstatMotorFlowable {
 	/** Fluxos que s'han de moure i activitats on han d'anar, en grups que s'apliquen en un sol canvi d'estat. */
 	private static class Moviment {
 		private final List<Grup> grups = new ArrayList<>();
+		/** Subprocessos acabats de la foto per activitat de crida, que es reactiven quan el flux hi entra. */
+		private final Map<String, List<EstatMotorDto.Instancia>> reactivacions = new HashMap<>();
 		private String error;
 
-		private void aplicar(ProcessEngine processEngine, String processInstanceId, BpmnModel model) {
+		private void aplicar(
+				ProcessEngine processEngine,
+				String processInstanceId,
+				BpmnModel model,
+				ReactivacioSubprocessosFlowable reactivacio,
+				EstatMotorDto estat) {
 			if (grups.isEmpty()) {
 				return;
 			}
@@ -573,6 +648,9 @@ class EstatMotorFlowable {
 			}
 			processEngine.getManagementService().executeCommand(commandContext -> {
 				HeliumFlowableEngineAgenda.crearNomesArrelMultiinstancia(commandContext, multiinstancies);
+				reactivacions.forEach((activitat, subprocessos) -> subprocessos.forEach(subproces ->
+					HeliumFlowableEngineAgenda.substituirEntradaCrida(commandContext, activitat, execucio ->
+						reactivacio.reactivar(CommandContextUtil.getCommandContext(), execucio, subproces, estat))));
 				builder.changeState();
 				return null;
 			});

@@ -1,12 +1,16 @@
 package es.caib.helium.flowable;
 
+import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.flowable.bpmn.model.Activity;
 import org.flowable.bpmn.model.BoundaryEvent;
+import org.flowable.bpmn.model.CallActivity;
 import org.flowable.bpmn.model.FlowElement;
 import org.flowable.bpmn.model.FlowNode;
 import org.flowable.bpmn.model.SequenceFlow;
@@ -35,7 +39,9 @@ import org.flowable.engine.impl.persistence.entity.ExecutionEntity;
  *
  * <p>També permet que el retrocés entri a una activitat multiinstància creant-ne només l'execució arrel
  * ({@link #crearNomesArrelMultiinstancia}): les instàncies les crea el retrocés tal com eren a la foto, sense executar
- * les activitats que hi hagi abans de la primera espera (p. ex. handlers a l'inici d'un subprocés).</p>
+ * les activitats que hi hagi abans de la primera espera (p. ex. handlers a l'inici d'un subprocés). I que entri a una
+ * activitat de crida sense iniciar-ne un subprocés nou ({@link #substituirEntradaCrida}), per reactivar-hi el de la
+ * foto.</p>
  */
 public class HeliumFlowableEngineAgenda extends DefaultFlowableEngineAgenda {
 
@@ -44,6 +50,9 @@ public class HeliumFlowableEngineAgenda extends DefaultFlowableEngineAgenda {
 
 	/** Atribut del context de la comanda amb les activitats multiinstància de les quals només s'ha de crear l'arrel. */
 	static final String ATRIBUT_ARRELS_MULTIINSTANCIA = "helium.arrelsMultiinstancia";
+
+	/** Atribut del context de la comanda amb el que s'ha de fer en entrar a cada activitat de crida, en lloc d'executar-la. */
+	static final String ATRIBUT_ENTRADES_CRIDA = "helium.entradesCrida";
 
 	public HeliumFlowableEngineAgenda(CommandContext commandContext) {
 		super(commandContext);
@@ -63,12 +72,40 @@ public class HeliumFlowableEngineAgenda extends DefaultFlowableEngineAgenda {
 		pendents.addAll(activitats);
 	}
 
+	/**
+	 * Dins la mateixa comanda, quan una execució entri a aquesta activitat de crida (no multiinstància), no se n'inicia
+	 * cap subprocés: l'execució queda activa a l'activitat i es passa a l'acció (un cop per crida a aquest mètode).
+	 */
+	@SuppressWarnings("unchecked")
+	public static void substituirEntradaCrida(CommandContext commandContext, String activitat, Consumer<ExecutionEntity> accio) {
+		Map<String, Deque<Consumer<ExecutionEntity>>> entrades = (Map<String, Deque<Consumer<ExecutionEntity>>>) commandContext
+			.getAttribute(ATRIBUT_ENTRADES_CRIDA);
+		if (entrades == null) {
+			entrades = new HashMap<>();
+			commandContext.addAttribute(ATRIBUT_ENTRADES_CRIDA, entrades);
+		}
+		entrades.computeIfAbsent(activitat, a -> new ArrayDeque<>()).add(accio);
+	}
+
 	@Override
 	@SuppressWarnings("unchecked")
 	public void planContinueProcessOperation(ExecutionEntity execution) {
 		List<String> pendents = (List<String>) commandContext.getAttribute(ATRIBUT_ARRELS_MULTIINSTANCIA);
+		Map<String, Deque<Consumer<ExecutionEntity>>> entrades = (Map<String, Deque<Consumer<ExecutionEntity>>>) commandContext
+			.getAttribute(ATRIBUT_ENTRADES_CRIDA);
 		FlowElement element = execution != null ? execution.getCurrentFlowElement() : null;
-		if (pendents != null
+		Deque<Consumer<ExecutionEntity>> accions = entrades != null && element instanceof CallActivity
+				&& !((CallActivity) element).hasMultiInstanceLoopCharacteristics()
+				? entrades.get(element.getId())
+				: null;
+		if (accions != null && !accions.isEmpty()) {
+			// El canvi d'estat de Flowable ja n'ha registrat l'inici i n'ha creat els events de frontera
+			Consumer<ExecutionEntity> accio = accions.poll();
+			planOperation(() -> {
+				execution.setActive(true);
+				accio.accept(execution);
+			}, execution);
+		} else if (pendents != null
 				&& element instanceof Activity
 				&& ((Activity) element).hasMultiInstanceLoopCharacteristics()
 				&& pendents.remove(element.getId())) {

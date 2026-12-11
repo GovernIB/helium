@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
@@ -390,7 +389,7 @@ public class HeliumRetrocesMotorFlowableTest {
 	}
 
 	@Test
-	void noEsPotTornarAUnSubprocesFinalitzat() {
+	void esPotTornarAUnSubprocesFinalitzat() {
 		ProcessInstance pi = iniciar("pare");
 		processEngine.getTaskService().complete(tasca(pi, "p").getId());
 		ProcessInstance fill = processEngine.getRuntimeService().createProcessInstanceQuery()
@@ -399,10 +398,13 @@ public class HeliumRetrocesMotorFlowableTest {
 		processEngine.getTaskService().complete(tasca(fill, "s").getId());
 		assertEquals(List.of("q"), activitats(pi));
 
-		List<String> errors = engine.comprovarRestauracioEstatMotor(pi.getId(), foto);
-		assertFalse(errors.isEmpty());
-		assertThrows(IllegalStateException.class, () -> engine.restaurarEstatMotor(pi.getId(), foto));
-		assertEquals(List.of("q"), activitats(pi), "Si no es pot, no es toca res");
+		// Es reactiva amb el mateix id (HeliumReactivacioSubprocessosFlowableTest en prova els detalls)
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of(), activitats(pi), "El pare torna a esperar a la crida");
+		assertEquals(fill.getId(), processEngine.getRuntimeService().createProcessInstanceQuery()
+			.superProcessInstanceId(pi.getId()).singleResult().getId());
+		assertEquals(List.of("s"), activitats(fill));
 	}
 
 	@Test

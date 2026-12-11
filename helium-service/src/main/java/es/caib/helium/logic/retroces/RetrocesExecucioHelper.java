@@ -406,8 +406,8 @@ public class RetrocesExecucioHelper {
 		if (pla.motor != null) {
 			prev.getErrors().addAll(workflowEngineApi.comprovarRestauracioEstatMotor(expedient.getProcessInstanceId(), pla.motor));
 			EstatMotorDto actual = workflowEngineApi.getEstatMotor(expedient.getProcessInstanceId());
-			prev.setMotorActual(descripcioMotor(actual));
-			prev.setMotorDesti(descripcioMotor(pla.motor));
+			prev.setMotorActual(descripcioMotor(actual, null));
+			prev.setMotorDesti(descripcioMotor(pla.motor, actual));
 		}
 		return pla;
 	}
@@ -937,12 +937,20 @@ public class RetrocesExecucioHelper {
 		return noms.isEmpty() ? "" : String.join(" → ", noms);
 	}
 
-	private static List<String> descripcioMotor(EstatMotorDto estat) {
+	/**
+	 * Descripció de l'estat del motor per a la previsualització.
+	 *
+	 * @param actual si no és null, els subprocessos de l'estat que no hi són en curs es marquen com a reactivats
+	 */
+	private static List<String> descripcioMotor(EstatMotorDto estat, EstatMotorDto actual) {
 		List<String> descripcio = new ArrayList<>();
 		if (estat == null) {
 			descripcio.add("(procés finalitzat)");
 			return descripcio;
 		}
+		Set<String> enCurs = actual != null
+				? actual.getInstancies().stream().map(EstatMotorDto.Instancia::getProcessInstanceId).collect(Collectors.toSet())
+				: null;
 		for (EstatMotorDto.Instancia instancia : estat.getInstancies()) {
 			List<String> tasques = instancia.getTasques().stream()
 					.map(t -> t.getNom() != null ? t.getNom() : t.getTaskDefinitionKey())
@@ -960,7 +968,9 @@ public class RetrocesExecucioHelper {
 				text += " — tasques: " + String.join(", ", tasques);
 			}
 			if (instancia.getPareProcessInstanceId() != null) {
-				text = "Subprocés (" + instancia.getPareActivitatId() + "): " + text;
+				boolean reactivat = enCurs != null && !enCurs.contains(instancia.getProcessInstanceId());
+				text = "Subprocés (" + instancia.getPareActivitatId() + (reactivat ? ", finalitzat: es reactiva" : "")
+						+ "): " + text;
 			}
 			descripcio.add(text);
 		}

@@ -55,8 +55,9 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
  * element, sense tornar a avaluar la col·lecció. En els subprocessos incrustats, els fluxos interns es posen
  * directament a les activitats de la foto, sense executar les anteriors.</p>
  *
- * <p>Una instància d'una activitat de crida només es pot conservar si el seu subprocés encara és en curs: Flowable
- * no pot reactivar una instància de procés acabada.</p>
+ * <p>En una activitat de crida, una instància es conserva si el seu subprocés és el de la foto i és en curs. Si no,
+ * se'n torna a crear l'execució i el subprocés de la foto es reactiva amb el mateix identificador
+ * ({@link ReactivacioSubprocessosFlowable}).</p>
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
@@ -69,9 +70,11 @@ class MultiInstanciaFlowable {
 	private static final String MOTIU = "Retrocés de l'expedient";
 
 	private final ProcessEngine processEngine;
+	private final ReactivacioSubprocessosFlowable reactivacio;
 
-	MultiInstanciaFlowable(ProcessEngine processEngine) {
+	MultiInstanciaFlowable(ProcessEngine processEngine, ReactivacioSubprocessosFlowable reactivacio) {
 		this.processEngine = processEngine;
+		this.reactivacio = reactivacio;
 	}
 
 	static boolean esMultiinstancia(BpmnModel model, String activitatId) {
@@ -156,6 +159,7 @@ class MultiInstanciaFlowable {
 	 * @param versio versió de la foto ({@link EstatMotorDto#getVersio()})
 	 * @param desti activitats de la foto on ara no hi ha cap flux (el moviment hi crearà la multiinstància de nou)
 	 * @param totes execucions actuals de la instància
+	 * @param estat foto sencera (subprocessos de les activitats de crida)
 	 * @return el motiu pel qual no es pot, o null
 	 */
 	String comprovar(
@@ -164,7 +168,8 @@ class MultiInstanciaFlowable {
 			List<String> desti,
 			List<Execution> totes,
 			BpmnModel model,
-			String proces) {
+			String proces,
+			EstatMotorDto estat) {
 		String prefix = "El procés " + proces + " no es pot tornar a l'estat de l'operació: ";
 		if (versio < EstatMotorDto.VERSIO_MULTIINSTANCIA_TASQUES) {
 			for (String activitat : foto.getActivitats()) {
@@ -192,9 +197,12 @@ class MultiInstanciaFlowable {
 				Execution fill = arrel != null ? fill(arrel, totes, instancia.getIndex(), model) : null;
 				boolean enCurs = fill != null && ((ExecutionEntity) fill).isActive();
 				if (activitat instanceof CallActivity) {
-					if (!enCurs || !Objects.equals(subprocessos.get(fill.getId()), instancia.getSubprocesId())) {
-						return prefix + "la instància " + instancia.getIndex() + " de l'activitat de crida "
-								+ mi.getActivitatId() + " ja no és en curs: el motor no pot reactivar-ne el subprocés.";
+					boolean mateix = enCurs && Objects.equals(subprocessos.get(fill.getId()), instancia.getSubprocesId());
+					// Si no és el mateix subprocés, el de la foto s'ha de reactivar (la seva entrada de la foto ho comprova)
+					if (!mateix && estat.getInstancies().stream()
+							.noneMatch(i -> i.getProcessInstanceId().equals(instancia.getSubprocesId()))) {
+						return prefix + "no hi ha a la foto el subprocés de la instància " + instancia.getIndex()
+								+ " de l'activitat de crida " + mi.getActivitatId() + ".";
 					}
 					continue;
 				}
@@ -218,7 +226,7 @@ class MultiInstanciaFlowable {
 	}
 
 	/** Deixa les instàncies de la multiinstància com eren a la foto. Es crida després del moviment. */
-	void restaurar(String processInstanceId, EstatMotorDto.MultiInstancia mi) {
+	void restaurar(String processInstanceId, EstatMotorDto.MultiInstancia mi, EstatMotorDto estat) {
 		processEngine.getManagementService().executeCommand(commandContext -> {
 			ExecutionEntityManager execucions = CommandContextUtil.getExecutionEntityManager(commandContext);
 			List<ExecutionEntity> arrels = execucions.findChildExecutionsByProcessInstanceId(processInstanceId)
@@ -239,7 +247,7 @@ class MultiInstanciaFlowable {
 			Activity activitat = (Activity) model.getFlowElement(mi.getActivitatId());
 			MultiInstanceLoopCharacteristics caracteristiques = activitat.getLoopCharacteristics();
 			Context context = new Context(commandContext, model, arrel, activitat, variableIndex(caracteristiques),
-					caracteristiques.getElementVariable());
+					caracteristiques.getElementVariable(), estat);
 			if (caracteristiques.isSequential()) {
 				restaurarSequencial(context, mi);
 			} else {
@@ -311,20 +319,29 @@ class MultiInstanciaFlowable {
 		iniciar(context, activa);
 	}
 
-	/** Instància en curs que es conserva: en un subprocés incrustat, se'n refà el recorregut intern si ha canviat. */
+	/**
+	 * Instància en curs que es conserva: en un subprocés incrustat, se'n refà el recorregut intern si ha canviat; en
+	 * una activitat de crida, si el subprocés no és el de la foto, es torna a crear amb el de la foto.
+	 */
 	private void conservar(Context context, ExecutionEntity fill, EstatMotorDto.InstanciaMultiinstancia instancia) {
 		if (context.activitat instanceof SubProcess && !fluxosInterns(context, fill).equals(instancia.getFluxos())) {
 			context.execucions().deleteChildExecutions(fill, MOTIU, false);
-			processarEventSubprocessos(context, fill, (SubProcess) context.activitat);
+			ExecucionsFlowable.processarEventSubprocessos(context.commandContext, fill, (SubProcess) context.activitat);
 			crearInterior(context, fill, instancia.getFluxos());
+		} else if (context.activitat instanceof CallActivity) {
+			ExecutionEntity subproces = fill.getSubProcessInstance();
+			if (subproces == null || !subproces.getId().equals(instancia.getSubprocesId())) {
+				eliminar(context, fill);
+				iniciar(context, instancia);
+			}
 		}
 	}
 
 	/** Torna a crear la instància en curs amb el seu índex i el seu element (no torna a avaluar la col·lecció). */
 	private void iniciar(Context context, EstatMotorDto.InstanciaMultiinstancia instancia) {
 		if (context.activitat instanceof CallActivity) {
-			throw new IllegalStateException("No es pot tornar a crear la instància " + instancia.getIndex()
-					+ " de l'activitat de crida " + context.activitat.getId() + ".");
+			iniciarCrida(context, instancia);
+			return;
 		}
 		ExecutionEntity fill = context.execucions().createChildExecution(context.arrel);
 		fill.setCurrentFlowElement(context.activitat);
@@ -337,15 +354,37 @@ class MultiInstanciaFlowable {
 			SubProcess subproces = (SubProcess) context.activitat;
 			fill.setScope(true);
 			fill.setVariableLocal(context.variableIndex, instancia.getIndex());
-			fill.setVariablesLocal(objectesDades(subproces));
+			fill.setVariablesLocal(ExecucionsFlowable.objectesDades(subproces.getDataObjects()));
 			CommandContextUtil.getActivityInstanceEntityManager(context.commandContext).recordActivityStart(fill);
-			processarEventSubprocessos(context, fill, subproces);
+			ExecucionsFlowable.processarEventSubprocessos(context.commandContext, fill, subproces);
 			crearInterior(context, fill, instancia.getFluxos());
 		} else {
 			fill.setScope(false);
 			CommandContextUtil.getAgenda(context.commandContext)
 				.planContinueMultiInstanceOperation(fill, context.arrel, instancia.getIndex());
 		}
+	}
+
+	/**
+	 * Instància d'una activitat de crida: execució de la instància (amb l'índex i l'element) i el subprocés de la foto
+	 * reactivat amb el mateix identificador.
+	 */
+	private void iniciarCrida(Context context, EstatMotorDto.InstanciaMultiinstancia instancia) {
+		EstatMotorDto.Instancia subproces = context.estat.getInstancies().stream()
+			.filter(i -> i.getProcessInstanceId().equals(instancia.getSubprocesId()))
+			.findFirst()
+			.orElseThrow(() -> new IllegalStateException("No hi ha a la foto el subprocés de la instància "
+					+ instancia.getIndex() + " de l'activitat de crida " + context.activitat.getId() + "."));
+		ExecutionEntity fill = context.execucions().createChildExecution(context.arrel);
+		fill.setCurrentFlowElement(context.activitat);
+		fill.setActive(true);
+		fill.setScope(false);
+		fill.setVariableLocal(context.variableIndex, instancia.getIndex());
+		if (context.variableElement != null && !context.variableElement.isEmpty()) {
+			fill.setVariableLocal(context.variableElement, instancia.getElement());
+		}
+		CommandContextUtil.getActivityInstanceEntityManager(context.commandContext).recordActivityStart(fill);
+		reactivacio.reactivar(context.commandContext, fill, subproces, context.estat);
 	}
 
 	/**
@@ -356,47 +395,7 @@ class MultiInstanciaFlowable {
 	private void crearInterior(Context context, ExecutionEntity instancia, List<String> fluxos) {
 		Map<String, ExecutionEntity> ambits = new HashMap<>();
 		ambits.put(context.activitat.getId(), instancia);
-		for (String flux : fluxos) {
-			FlowElement element = context.model.getFlowElement(flux);
-			ExecutionEntity pare = ambit(context, element.getParentContainer(), ambits);
-			ExecutionEntity fulla = context.execucions().createChildExecution(pare);
-			fulla.setCurrentFlowElement(element);
-			CommandContextUtil.getAgenda(context.commandContext).planContinueProcessOperation(fulla);
-		}
-	}
-
-	private ExecutionEntity ambit(Context context, FlowElementsContainer contenidor, Map<String, ExecutionEntity> ambits) {
-		SubProcess subproces = (SubProcess) contenidor;
-		ExecutionEntity existent = ambits.get(subproces.getId());
-		if (existent != null) {
-			return existent;
-		}
-		ExecutionEntity pare = ambit(context, subproces.getParentContainer(), ambits);
-		ExecutionEntity ambit = context.execucions().createChildExecution(pare);
-		ambit.setCurrentFlowElement(subproces);
-		ambit.setScope(true);
-		ambit.setVariablesLocal(objectesDades(subproces));
-		CommandContextUtil.getActivityInstanceEntityManager(context.commandContext).recordActivityStart(ambit);
-		for (BoundaryEvent frontera : subproces.getBoundaryEvents()) {
-			if (frontera.getEventDefinitions().isEmpty()
-					|| frontera.getEventDefinitions().get(0) instanceof CompensateEventDefinition) {
-				continue;
-			}
-			ExecutionEntity execucio = context.execucions().createChildExecution(ambit);
-			execucio.setCurrentFlowElement(frontera);
-			execucio.setScope(false);
-			CommandContextUtil.getActivityInstanceEntityManager(context.commandContext).recordActivityStart(execucio);
-			((ActivityBehavior) frontera.getBehavior()).execute(execucio);
-		}
-		processarEventSubprocessos(context, ambit, subproces);
-		ambits.put(subproces.getId(), ambit);
-		return ambit;
-	}
-
-	private void processarEventSubprocessos(Context context, ExecutionEntity ambit, SubProcess subproces) {
-		CommandContextUtil.getProcessEngineConfiguration(context.commandContext)
-			.getProcessInstanceHelper()
-			.processAvailableEventSubProcesses(ambit, subproces, context.commandContext);
+		ExecucionsFlowable.crearFluxos(context.commandContext, context.model, ambits, fluxos, null);
 	}
 
 	/** Instància paral·lela acabada que ara no hi és: filla inactiva, com les que deixa Flowable. */
@@ -551,16 +550,6 @@ class MultiInstanciaFlowable {
 		return perId;
 	}
 
-	private static Map<String, Object> objectesDades(SubProcess subproces) {
-		Map<String, Object> variables = new HashMap<>();
-		if (subproces.getDataObjects() != null) {
-			for (ValuedDataObject objecte : subproces.getDataObjects()) {
-				variables.put(objecte.getName(), objecte.getValue());
-			}
-		}
-		return variables;
-	}
-
 	private static MultiInstanceLoopCharacteristics caracteristiques(BpmnModel model, String activitatId) {
 		FlowElement element = activitatId != null ? model.getFlowElement(activitatId) : null;
 		return element instanceof Activity ? ((Activity) element).getLoopCharacteristics() : null;
@@ -588,6 +577,7 @@ class MultiInstanciaFlowable {
 		private final Activity activitat;
 		private final String variableIndex;
 		private final String variableElement;
+		private final EstatMotorDto estat;
 
 		private Context(
 				CommandContext commandContext,
@@ -595,13 +585,15 @@ class MultiInstanciaFlowable {
 				ExecutionEntity arrel,
 				Activity activitat,
 				String variableIndex,
-				String variableElement) {
+				String variableElement,
+				EstatMotorDto estat) {
 			this.commandContext = commandContext;
 			this.model = model;
 			this.arrel = arrel;
 			this.activitat = activitat;
 			this.variableIndex = variableIndex;
 			this.variableElement = variableElement;
+			this.estat = estat;
 		}
 
 		private ExecutionEntityManager execucions() {

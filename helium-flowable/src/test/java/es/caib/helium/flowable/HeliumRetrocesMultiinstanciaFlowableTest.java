@@ -413,7 +413,7 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 	}
 
 	@Test
-	void cridaUnaInstanciaAmbElSubprocesAcabatNoEsPotReactivar() {
+	void cridaUnaInstanciaAmbElSubprocesAcabatEsReactiva() {
 		ProcessInstance pi = iniciar("miCrida");
 		completar(pi, "a");
 		EstatMotorDto foto = engine.getEstatMotor(pi.getId());
@@ -421,15 +421,10 @@ public class HeliumRetrocesMultiinstanciaFlowableTest {
 		completar(pas(pi, "anna", "t2"));
 		assertEquals(List.of("biel:t1", "cesc:t1"), passos(pi));
 
-		List<String> errors = engine.comprovarRestauracioEstatMotor(pi.getId(), foto);
-		assertFalse(errors.isEmpty());
-		assertTrue(String.join(" ", errors).contains("activitat de crida"), errors.toString());
-
-		// Una foto posterior a la fi del subprocés sí que es pot restaurar
-		EstatMotorDto fotoAnnaAcabada = engine.getEstatMotor(pi.getId());
-		completar(pas(pi, "biel", "t1"));
-		engine.restaurarEstatMotor(pi.getId(), fotoAnnaAcabada);
-		assertEquals(List.of("biel:t1", "cesc:t1"), passos(pi));
+		// El subprocés d'anna es reactiva (ReactivacioSubprocessosFlowable)
+		assertTrue(engine.comprovarRestauracioEstatMotor(pi.getId(), foto).isEmpty());
+		engine.restaurarEstatMotor(pi.getId(), foto);
+		assertEquals(List.of("anna:t1", "biel:t1", "cesc:t1"), passos(pi));
 		acabarSubproces(pi);
 		assertEquals(List.of("b"), tasques(pi));
 	}
