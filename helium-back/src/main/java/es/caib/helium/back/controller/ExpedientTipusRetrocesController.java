@@ -65,6 +65,7 @@ public class ExpedientTipusRetrocesController extends BaseExpedientTipusControll
 			model.addAttribute("globals", globals);
 			String actiu = globals.get(RetrocesParametreEnumDto.ACTIU.name());
 			model.addAttribute("retrocesGlobalActiu", Boolean.parseBoolean(actiu != null ? actiu : RetrocesParametreEnumDto.ACTIU.getDefecte()));
+			model.addAttribute("perfilsRetroces", es.caib.helium.commons.dto.RetrocesPerfilEnumDto.values());
 			model.addAttribute("parametresRetroces", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.RETROCES, true));
 			model.addAttribute("parametresAuditoria", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.AUDITORIA, true));
 		}

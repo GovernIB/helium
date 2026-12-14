@@ -87,10 +87,12 @@
 			</div>
 			<div id="parametres-retroces" class="tab-pane ${pestanya == 'retroces' ? 'active' : ''}">
 				<p class="text-muted"><spring:message code="configuracio.parametres.retroces.info"/></p>
+				<hel:retrocesPerfils perfils="${perfilsRetroces}"/>
 				<hel:retrocesParametres parametres="${parametresRetroces}" valors="${parametresCommand.valors}" errors="${errorsRetroces}"/>
 			</div>
 			<div id="parametres-auditoria" class="tab-pane ${pestanya == 'auditoria' ? 'active' : ''}">
 				<p class="text-muted"><spring:message code="configuracio.parametres.auditoria.info"/></p>
+				<hel:retrocesPerfils perfils="${perfilsRetroces}"/>
 				<hel:retrocesParametres parametres="${parametresAuditoria}" valors="${parametresCommand.valors}" errors="${errorsRetroces}"/>
 			</div>
 		</div>

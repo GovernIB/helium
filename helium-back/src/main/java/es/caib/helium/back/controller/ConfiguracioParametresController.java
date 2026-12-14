@@ -85,6 +85,7 @@ public class ConfiguracioParametresController extends BaseController {
 		model.addAttribute("parametresRetroces", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.RETROCES, false));
 		model.addAttribute("parametresAuditoria", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.AUDITORIA, false));
 		model.addAttribute("errorsRetroces", errorsRetroces);
+		model.addAttribute("perfilsRetroces", es.caib.helium.commons.dto.RetrocesPerfilEnumDto.values());
 	}
 
 	@RequestMapping(method = RequestMethod.POST)

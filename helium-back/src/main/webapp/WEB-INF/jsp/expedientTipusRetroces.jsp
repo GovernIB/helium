@@ -78,6 +78,7 @@ $(document).ready(function() {
 			<c:if test="${not retrocesGlobalActiu}">
 				<div class="alert alert-warning"><span class="fa fa-exclamation-triangle"></span> <spring:message code="expedient.tipus.retroces.inactiu.global"/></div>
 			</c:if>
+			<hel:retrocesPerfils perfils="${perfilsRetroces}" info="retroces.perfil.info.tipus"/>
 			<div class="row">
 				<div class="col-md-6">
 					<div class="panel panel-default retroces-apartat" data-interruptor="#ambRetroaccio">
