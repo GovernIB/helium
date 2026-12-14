@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.flowable.common.engine.impl.identity.Authentication;
 import org.flowable.engine.ProcessEngine;
 import org.flowable.engine.ProcessEngineConfiguration;
 import org.flowable.engine.impl.cfg.ProcessEngineConfigurationImpl;
@@ -77,6 +78,43 @@ public class HeliumSubprocessosFlowableTest {
 		"  </bpmn:process>\n" +
 		"</bpmn:definitions>";
 
+	/**
+	 * Iniciador en subprocessos cridats sense {@code inheritVariables}: {@code procesIniciador} crida
+	 * {@code fillIniciador} després d'una tasca, i aquest crida {@code netIniciador}, que assigna la tasca a
+	 * {@code ${iniciador}}.
+	 */
+	private static final String BPMN_INICIADOR =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+		"<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\"\n" +
+		"                  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n" +
+		"                  xmlns:helium=\"http://www.caib.es/helium/bpmn\" targetNamespace=\"http://www.caib.es/helium/test\">\n" +
+		"  <bpmn:process id=\"procesIniciador\" isExecutable=\"true\">\n" +
+		"    <bpmn:startEvent id=\"inici\" helium:initiator=\"iniciador\"/>\n" +
+		"    <bpmn:sequenceFlow id=\"f1\" sourceRef=\"inici\" targetRef=\"a\"/>\n" +
+		"    <bpmn:userTask id=\"a\"/>\n" +
+		"    <bpmn:sequenceFlow id=\"f2\" sourceRef=\"a\" targetRef=\"crida\"/>\n" +
+		"    <bpmn:callActivity id=\"crida\" calledElement=\"fillIniciador\"/>\n" +
+		"    <bpmn:sequenceFlow id=\"f3\" sourceRef=\"crida\" targetRef=\"fi\"/>\n" +
+		"    <bpmn:endEvent id=\"fi\"/>\n" +
+		"  </bpmn:process>\n" +
+		"  <bpmn:process id=\"fillIniciador\" isExecutable=\"true\">\n" +
+		"    <bpmn:startEvent id=\"iniciFill\" helium:initiator=\"iniciador\"/>\n" +
+		"    <bpmn:sequenceFlow id=\"g1\" sourceRef=\"iniciFill\" targetRef=\"cridaNet\"/>\n" +
+		"    <bpmn:callActivity id=\"cridaNet\" calledElement=\"netIniciador\"/>\n" +
+		"    <bpmn:sequenceFlow id=\"g2\" sourceRef=\"cridaNet\" targetRef=\"fiFill\"/>\n" +
+		"    <bpmn:endEvent id=\"fiFill\"/>\n" +
+		"  </bpmn:process>\n" +
+		"  <bpmn:process id=\"netIniciador\" isExecutable=\"true\">\n" +
+		"    <bpmn:startEvent id=\"iniciNet\" helium:initiator=\"qui\"/>\n" +
+		"    <bpmn:sequenceFlow id=\"h1\" sourceRef=\"iniciNet\" targetRef=\"t\"/>\n" +
+		"    <bpmn:userTask id=\"t\"><bpmn:humanPerformer><bpmn:resourceAssignmentExpression>" +
+		"<bpmn:expression xsi:type=\"bpmn:tFormalExpression\">${qui}</bpmn:expression>" +
+		"</bpmn:resourceAssignmentExpression></bpmn:humanPerformer></bpmn:userTask>\n" +
+		"    <bpmn:sequenceFlow id=\"h2\" sourceRef=\"t\" targetRef=\"fiNet\"/>\n" +
+		"    <bpmn:endEvent id=\"fiNet\"/>\n" +
+		"  </bpmn:process>\n" +
+		"</bpmn:definitions>";
+
 	/** Dades de l'expedient per instància de procés. */
 	private static final Map<String, Map<String, Object>> DADES = new ConcurrentHashMap<>();
 
@@ -102,6 +140,7 @@ public class HeliumSubprocessosFlowableTest {
 		processEngine.getRepositoryService().createDeployment()
 			.addString("pare.bpmn20.xml", BPMN_PARE)
 			.addString("fill.bpmn20.xml", BPMN_FILL)
+			.addString("iniciador.bpmn20.xml", BPMN_INICIADOR)
 			.deploy();
 	}
 
@@ -185,6 +224,35 @@ public class HeliumSubprocessosFlowableTest {
 			.map(es.caib.helium.commons.dto.FluxExpedientDto.Activitat::getActivityId).collect(java.util.stream.Collectors.toList()));
 		assertNotNull(sub.getActivitats().get(4).getTaskId());
 		assertEquals(0, engine.getRecorregut("inexistent").size());
+	}
+
+	@Test
+	void elsSubprocessosCridatsRebenLIniciadorDelProcesQueElsCrida() {
+		// L'expedient s'inicia amb l'usuari autenticat; la tasca es completa sense (com fa Helium)
+		ProcessInstance pare;
+		Authentication.setAuthenticatedUserId("usuari");
+		try {
+			pare = processEngine.getRuntimeService().startProcessInstanceByKey("procesIniciador");
+		} finally {
+			Authentication.setAuthenticatedUserId(null);
+		}
+		Task a = processEngine.getTaskService().createTaskQuery().processInstanceId(pare.getId()).singleResult();
+		processEngine.getTaskService().complete(a.getId());
+
+		ProcessInstance fill = processEngine.getRuntimeService().createProcessInstanceQuery()
+			.superProcessInstanceId(pare.getId()).singleResult();
+		ProcessInstance net = processEngine.getRuntimeService().createProcessInstanceQuery()
+			.superProcessInstanceId(fill.getId()).singleResult();
+		assertEquals("usuari", processEngine.getRuntimeService().getVariable(fill.getId(), "iniciador"));
+		assertEquals("usuari", processEngine.getRuntimeService().getVariable(net.getId(), "qui"),
+				"Es propaga als subprocessos niats, amb el nom de variable que declara cada un");
+		Task t = processEngine.getTaskService().createTaskQuery().processInstanceId(net.getId()).singleResult();
+		assertEquals("usuari", t.getAssignee());
+		assertEquals("usuari", net.getStartUserId());
+		assertEquals("usuari", processEngine.getHistoryService().createHistoricProcessInstanceQuery()
+			.processInstanceId(fill.getId()).singleResult().getStartUserId(), "L'usuari d'inici es desa a l'historial");
+		assertEquals(1, processEngine.getHistoryService().createHistoricVariableInstanceQuery()
+			.processInstanceId(net.getId()).variableName("qui").count());
 	}
 
 	private static Map<String, Object> dades(String processInstanceId) {
