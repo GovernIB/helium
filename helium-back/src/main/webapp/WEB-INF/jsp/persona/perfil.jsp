@@ -8,6 +8,8 @@
 <html>
 <head>
 	<title><spring:message code='perfil.info.meu_perfil' /></title>
+	<hel:modalHead/>
+
 	<meta name="capsaleraTipus" content="llistat"/>
 	<link href="<c:url value="/css/datepicker.css"/>" rel="stylesheet">
 	<script src="<c:url value="/js/bootstrap-datepicker.js"/>"></script>
@@ -30,7 +32,7 @@
 			$("select[name=expedientTipusDefecteId]").append($('<option value=""></option>'));
 			if ($(this).val()) {
 				$.ajax({
-				    url:'perfil/consulta/' + $(this).val(),
+				    url:'<c:url value="/perfil/consulta/"/>' + $(this).val(),
 				    type:'GET',
 				    dataType: 'json',
 				    success: function(json) {
@@ -52,7 +54,7 @@
 			$("select[name=consultaId]").append($('<option value=""></option>'));
 			if ($(this).val()) {
 				$.ajax({
-				    url:'perfil/consulta/' + $(this).val() + '/' + $('#entornCodi').val(),
+				    url:'<c:url value="/perfil/consulta/"/>' + $(this).val() + '/' + $('#entornCodi').val(),
 				    type:'GET',
 				    dataType: 'json',
 				    success: function(json) {
@@ -111,7 +113,6 @@
 </style>
 </head>
 <body>
-	<h3 class="capsalera"><spring:message code='perfil.info.meu_perfil'/></h3>
 
 	<div class="well well-white">
 		<div class="row-fluid">
@@ -239,7 +240,8 @@
 						</div>
 					</div>
 				</div>
-				<div class="pull-right">
+				<div id="modal-botons" class="pull-right">
+					<button type="button" class="btn btn-default" data-modal-cancel="true"><spring:message code="comu.boto.tancar"/></button>
 					<input class="btn btn-primary" type="submit" id="guardar" name="accio" value="<spring:message code="tasca.tramitacio.boto.guardar"/>" />
 				</div>
 			</form:form>

@@ -8,6 +8,8 @@ import java.util.List;
 import javax.annotation.Resource;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
+
+import es.caib.helium.back.helper.ModalHelper;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
@@ -312,6 +314,10 @@ public class PerfilesController extends BaseController {
         	}
     		SessionHelper.getSessionManager(request).setFiltreConsultaGeneral(null);
 			MissatgesHelper.success(request,getMessage(request, "info.perfil.guardat"));
+			if (ModalHelper.isModal(request)) {
+				// Tanca la modal i refresca la pàgina: les preferències (capçalera, llistat, etc.) i el nom hi afecten
+				return modalUrlTancar();
+			}
         } catch (Exception ex) {
         	MissatgesHelper.error(request, getMessage(request, "error.guardar.perfil"), ex);
         	logger.error("No s'ha pogut guardar el perfil", ex);

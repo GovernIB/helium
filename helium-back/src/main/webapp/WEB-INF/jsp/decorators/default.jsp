@@ -369,7 +369,7 @@
 								<b class="caret caret-white"></b>
 							</a>
 							<ul id="ul-perfil" class="dropdown-menu" role="menu" aria-labelledby="dLabel">
-								<li><a href="<c:url value="/perfil"/>"><spring:message code='perfil.info.meu_perfil' /></a></li>
+								<li><a data-toggle="modal" data-maximized="true" href="<c:url value="/modal/perfil"/>"><spring:message code='perfil.info.meu_perfil' /></a></li>
 								<li><a data-toggle="modal" data-maximized="true" href="<c:url value="/modal/execucionsMassives/user"/>"><spring:message code='comuns.massiu' /></a></li>
 			    				<li><a href="<c:url value="/usuari/logout"/>"><i class="fa fa-power-off"></i> <spring:message code='login.desconnectar' /></a></li>
 			    			</ul>
