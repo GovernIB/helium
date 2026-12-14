@@ -348,6 +348,27 @@ public class RetrocesHelper {
 		}
 	}
 
+	/**
+	 * Amb retrocés, si un document que s'esborra s'ha de conservar sense enllaç (esborrat lògic) per poder-lo tornar a
+	 * enllaçar. Es conserva si el contingut és a l'Arxiu (a la base de dades només en queden les metadades) o si no
+	 * supera el màxim de bytes dels documents ({@code DOCUMENT_MAX_BYTES}, el mateix que en modificar-ne el contingut).
+	 * Si és més gran, s'esborra de debò i el desenllaç de l'operació queda com a no restaurable.
+	 */
+	public boolean conservarDocumentEsborrat(Expedient expedient, DocumentStore documentStore) {
+		if (documentStore.getArxiuUuid() != null && !documentStore.getArxiuUuid().isEmpty()) {
+			return true;
+		}
+		byte[] contingut = documentStore.getArxiuContingut();
+		if (contingut == null || contingut.length <= config.getDocumentMaxBytes(expedient.getTipus())) {
+			return true;
+		}
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio != null) {
+			operacio.marcarDocumentNoConservat(documentStore.getId());
+		}
+		return false;
+	}
+
 	/** Abans de modificar les metadades o el contingut d'un document. */
 	public void documentContingutModificat(Expedient expedient, DocumentStore documentStore) {
 		OperacioExpedient operacio = operacio(expedient);

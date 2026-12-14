@@ -671,7 +671,9 @@ CREATE TABLE HEL_EXPEDIENT_LOG(
   SEGELL_HASH          VARCHAR2(64 CHAR),
   SEGELL_ALGORISME     VARCHAR2(16 CHAR),
   RESUM_HASH           VARCHAR2(64 CHAR)
-);
+)
+-- La tasca segellarAuditoria hi afegeix el segell després d'inserir la fila: espai lliure perquè no s'hagi de migrar
+PCTFREE 50;
 
 CREATE TABLE HEL_RETROCES_OPERACIO(
   ID                   NUMBER(19)               NOT NULL,

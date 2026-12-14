@@ -101,6 +101,19 @@ public class OperacioExpedient {
 		}
 	}
 
+	/**
+	 * Un document desenllaçat en aquesta operació s'esborrarà de debò (massa gran per conservar-lo): els desenllaços
+	 * que el tenien com a document anterior ja no es poden desfer.
+	 */
+	void marcarDocumentNoConservat(Long documentStoreId) {
+		String id = documentStoreId.toString();
+		for (RetrocesDelta delta : deltes.values()) {
+			if (delta.getT() == RetrocesDelta.Tipus.DOCUMENT && id.equals(delta.getA())) {
+				delta.setNr(true);
+			}
+		}
+	}
+
 	/** Les metadades o el contingut d'un document canviaran (abans del canvi). */
 	void registrarContingut(Long documentStoreId, String codi, String processInstanceId, String anterior, boolean noRestaurable) {
 		codisDocuments.add(codi);

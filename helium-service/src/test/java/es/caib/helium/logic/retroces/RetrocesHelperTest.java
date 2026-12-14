@@ -1,5 +1,9 @@
 package es.caib.helium.logic.retroces;
 
+import java.util.Map;
+
+import es.caib.helium.persistence.entity.DocumentStore;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -66,6 +70,10 @@ public class RetrocesHelperTest {
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Mock
 	private CampRepository campRepository;
+	@Mock
+	private es.caib.helium.persistence.repository.DocumentRepository documentRepository;
+	@Mock
+	private es.caib.helium.persistence.repository.ExpedientDocumentRepository expedientDocumentRepository;
 	@Mock
 	private WorkflowEngineApi workflowEngineApi;
 	@Mock
@@ -161,6 +169,37 @@ public class RetrocesHelperTest {
 		assertEquals(RetrocesDelta.Tipus.EXPEDIENT, titol.getT());
 		assertEquals("titol", titol.getC());
 		assertEquals("Títol", titol.getA());
+	}
+
+	@Test
+	void nomesEsConservenEnEsborrarLosDocumentsQueNoSuperenElMaxim() {
+		helper.desarLog(log(ExpedientLogAccioTipus.PROCES_DOCUMENT_ESBORRAR));
+		DocumentStore petit = document(11L, new byte[1000], null);
+		DocumentStore gran = document(12L, new byte[1001], null);
+		DocumentStore aLArxiu = document(13L, null, "uuid-arxiu");
+		helper.documentEnllacModificat(expedient, PROCES_ID, null, "petit", 11L);
+		helper.documentEnllacModificat(expedient, PROCES_ID, null, "gran", 12L);
+		helper.documentEnllacModificat(expedient, PROCES_ID, null, "arxiu", 13L);
+
+		assertTrue(helper.conservarDocumentEsborrat(expedient, petit));
+		assertFalse(helper.conservarDocumentEsborrat(expedient, gran));
+		assertTrue(helper.conservarDocumentEsborrat(expedient, aLArxiu));
+		confirmar();
+
+		// El desenllaç del document massa gran queda com a no restaurable
+		Map<String, RetrocesDelta> deltes = new java.util.HashMap<>();
+		RetrocesHelper.descomprimir(retrocesDesat().getDades()).getDeltes().forEach(d -> deltes.put(d.getC(), d));
+		assertFalse(deltes.get("petit").isNr());
+		assertTrue(deltes.get("gran").isNr());
+		assertFalse(deltes.get("arxiu").isNr());
+	}
+
+	private static DocumentStore document(Long id, byte[] contingut, String arxiuUuid) {
+		DocumentStore document = new DocumentStore();
+		document.setId(id);
+		document.setArxiuContingut(contingut);
+		document.setArxiuUuid(arxiuUuid);
+		return document;
 	}
 
 	@Test

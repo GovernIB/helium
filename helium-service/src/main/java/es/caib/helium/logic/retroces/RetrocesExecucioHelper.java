@@ -508,6 +508,11 @@ public class RetrocesExecucioHelper {
 					dto.setEstat(RetrocesCanviDto.Estat.MANTINGUT);
 					return dto;
 				}
+				if (delta.isNr()) {
+					dto.setEstat(RetrocesCanviDto.Estat.NO_RESTAURABLE);
+					dto.setMotiu("El document era massa gran per conservar-lo en esborrar-lo.");
+					return dto;
+				}
 				if (delta.getA() != null && !documentStoreRepository.existsById(Long.valueOf(delta.getA()))) {
 					dto.setEstat(RetrocesCanviDto.Estat.NO_RESTAURABLE);
 					dto.setMotiu("El document anterior ja no existeix.");

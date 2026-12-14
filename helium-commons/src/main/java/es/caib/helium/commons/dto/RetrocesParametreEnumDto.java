@@ -21,7 +21,7 @@ public enum RetrocesParametreEnumDto {
 	// Retrocés
 	ACTIU(Grup.RETROCES, "general", "es.caib.helium.retroces.actiu", Tipus.BOOLEA, "true", false, 0),
 	VALOR_MAX_BYTES(Grup.RETROCES, "general", "es.caib.helium.retroces.valor.max.bytes", Tipus.ENTER, String.valueOf(256 * 1024), true, 0),
-	DOCUMENT_MAX_BYTES(Grup.RETROCES, "general", "es.caib.helium.retroces.document.max.bytes", Tipus.ENTER, String.valueOf(5 * 1024 * 1024), true, 0),
+	DOCUMENT_MAX_BYTES(Grup.RETROCES, "general", "es.caib.helium.retroces.document.max.bytes", Tipus.ENTER, String.valueOf(1024 * 1024), true, 0),
 	LIMIT_OPERACIONS(Grup.RETROCES, "limits", "es.caib.helium.retroces.limit.operacions", Tipus.ENTER, "0", true, 0),
 	LIMIT_DIES(Grup.RETROCES, "limits", "es.caib.helium.retroces.limit.dies", Tipus.ENTER, "0", true, 0),
 	PURGA_DIES(Grup.RETROCES, "purga", "es.caib.helium.retroces.purga.dies", Tipus.ENTER, "90", true, 0),

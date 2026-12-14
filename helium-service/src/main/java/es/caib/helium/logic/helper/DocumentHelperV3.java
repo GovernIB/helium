@@ -1384,9 +1384,11 @@ public class DocumentHelperV3 {
 				expedientDocumentRepository.deleteByProcessInstanceIdAndDocumentStoreId(processInstanceId, documentStoreId);
 			}
 
-			if (esborrarDocument && retrocesHelper.isActiu(expedient)) {
+			if (esborrarDocument && retrocesHelper.isActiu(expedient)
+					&& retrocesHelper.conservarDocumentEsborrat(expedient, documentStore)) {
 				// Amb retrocés, l'esborrat és lògic: el document queda sense enllaç (es pot tornar a enllaçar en
-				// retrocedir) i l'esborra la purga quan ja no es pot retrocedir l'operació.
+				// retrocedir) i l'esborra la purga quan ja no es pot retrocedir l'operació. Els que superen el màxim
+				// de bytes dels documents s'esborren de debò i el desenllaç queda com a no restaurable.
 				esborrarDocument = false;
 			}
 			if (esborrarDocument) {

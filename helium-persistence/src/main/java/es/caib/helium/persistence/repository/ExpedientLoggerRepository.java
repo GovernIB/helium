@@ -141,11 +141,17 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 	// ---------------------------------------------------------------------------------------------------------------
 	// Integritat (segellat encadenat)
 
-	/** Files pendents de segellar, per ordre d'identificador. */
-	@Query("select l.id from ExpedientLog l where l.segellOrdre is null order by l.id")
+	/**
+	 * Files pendents de segellar, per ordre d'identificador. L'expressió ha de ser la de l'índex
+	 * HEL_EXPLOG_PENDENT_I, que només conté les files pendents (les segellades hi donen null i Oracle no les indexa).
+	 */
+	@Query("select l.id from ExpedientLog l"
+			+ " where (case when l.segellOrdre is null then l.id end) is not null"
+			+ " order by (case when l.segellOrdre is null then l.id end)")
 	List<Long> findPendentsSegellar(Pageable pageable);
 
-	@Query("select count(l) from ExpedientLog l where l.segellOrdre is null")
+	/** Nombre de files pendents de segellar (amb l'índex HEL_EXPLOG_PENDENT_I, vegeu {@link #findPendentsSegellar}). */
+	@Query("select count(l) from ExpedientLog l where (case when l.segellOrdre is null then l.id end) is not null")
 	long countPendentsSegellar();
 
 	@Query("select count(l) from ExpedientLog l where l.cadena = :cadena and l.segellOrdre is null")
