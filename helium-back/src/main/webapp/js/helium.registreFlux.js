@@ -38,6 +38,9 @@ function registreFlux(opcions) {
 
 	$.ajax({url: opcions.dadesUrl, dataType: 'json', cache: false}).done(function(flux) {
 		processos = flux.processos || [];
+		if (flux.historicPurgat && textos.historicPurgat) {
+			$arrel.before($('<div class="alert alert-info"/>').text(textos.historicPurgat));
+		}
 		if (!processos.length) {
 			missatge(textos.senseProcessos);
 			return;

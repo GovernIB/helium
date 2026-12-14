@@ -802,6 +802,8 @@ public class ExpedientHelper {
 			workflowEngineApi.desfinalitzarExpedient(expedient.getProcessInstanceId());
 		}
 		expedient.setDataFi(null);
+		// Si torna a finalitzar, se'n tornarà a purgar l'historial del motor
+		expedient.setHistoricPurgat(null);
 
 		mesuresTemporalsHelper.mesuraCalcular(
 				"Desfinalitzar",

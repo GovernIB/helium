@@ -1228,6 +1228,11 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	 * flux en curs.
 	 */
 	@Override
+	public int purgarHistoric(String processInstanceId) {
+		return HistoricMotorFlowable.purgar(processEngine, processInstanceId);
+	}
+
+	@Override
 	public void desfinalitzarExpedient(String processInstanceId) {
 		List<String> ids = getProcessInstanceTree(processInstanceId)
 			.stream()

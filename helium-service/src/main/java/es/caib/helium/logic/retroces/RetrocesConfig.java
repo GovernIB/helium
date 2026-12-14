@@ -86,6 +86,10 @@ public class RetrocesConfig {
 		return getInt(RetrocesParametreEnumDto.PURGA_DIES_FINALITZAT, tipus);
 	}
 
+	public int getHistoricPurgaDies(ExpedientTipus tipus) {
+		return getInt(RetrocesParametreEnumDto.HISTORIC_PURGA_DIES, tipus);
+	}
+
 	public int getPurgaMaxOperacions(ExpedientTipus tipus) {
 		return getInt(RetrocesParametreEnumDto.PURGA_MAX_OPERACIONS, tipus);
 	}

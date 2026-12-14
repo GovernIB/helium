@@ -27,6 +27,7 @@ public enum RetrocesParametreEnumDto {
 	PURGA_DIES(Grup.RETROCES, "purga", "es.caib.helium.retroces.purga.dies", Tipus.ENTER, "90", true, 0),
 	PURGA_DIES_FINALITZAT(Grup.RETROCES, "purga", "es.caib.helium.retroces.purga.dies.finalitzat", Tipus.ENTER, "15", true, -1),
 	PURGA_MAX_OPERACIONS(Grup.RETROCES, "purga", "es.caib.helium.retroces.purga.max.operacions", Tipus.ENTER, "200", true, 0),
+	HISTORIC_PURGA_DIES(Grup.RETROCES, "historic", "es.caib.helium.motor.historic.purga.dies", Tipus.ENTER, "15", true, -1),
 	PURGA_CRON(Grup.RETROCES, "programacio", "es.caib.helium.retroces.purga.cron", Tipus.CRON, "0 0 2 * * *", false, 0),
 	PURGA_LOT(Grup.RETROCES, "programacio", "es.caib.helium.retroces.purga.lot", Tipus.ENTER, "1000", false, 1),
 	PURGA_DURADA_MAX_MINUTS(Grup.RETROCES, "programacio", "es.caib.helium.retroces.purga.durada.max.minuts", Tipus.ENTER, "60", false, 1),

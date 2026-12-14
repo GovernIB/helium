@@ -21,6 +21,8 @@ public class FluxExpedientDto implements Serializable {
 
 	private Long expedientId;
 	private String processInstanceId;
+	/** S'ha purgat el detall de l'historial del motor: no hi ha recorregut. */
+	private boolean historicPurgat;
 	/** La instància principal primer i després els subprocessos, per data d'inici. */
 	private List<Proces> processos = new ArrayList<Proces>();
 

@@ -85,6 +85,9 @@ public class RetrocesPurgaHelper {
 	@Resource
 	@Lazy
 	private AuditoriaArxiuHelper auditoriaArxiuHelper;
+	@Resource
+	@Lazy
+	private HistoricMotorPurgaHelper historicMotorPurgaHelper;
 
 	/**
 	 * Data de tall "sense límit" (31/12/9999): purga totes les operacions de l'expedient. No pot ser més enllà, perquè
@@ -149,6 +152,10 @@ public class RetrocesPurgaHelper {
 				if (expedientTipusId == null && System.currentTimeMillis() <= limit) {
 					// Auditoria: arxivat dels expedients finalitzats, degradació i retenció final
 					auditoriaArxiuHelper.executar(limit);
+				}
+				if (expedientTipusId == null && System.currentTimeMillis() <= limit) {
+					// Historial del motor dels expedients finalitzats sense informació de retrocés
+					historicMotorPurgaHelper.purgar(limit);
 				}
 			}
 		} catch (Exception ex) {

@@ -774,6 +774,15 @@ public interface WorkflowEngineApi {
 	public void finalitzarExpedient(String[] processInstanceIds, Date dataFinalitzacio);
 	public void desfinalitzarExpedient(String processInstanceId);
 
+	/**
+	 * Purga el detall de l'historial del motor (activitats, variables, registre de tasques) d'un procés acabat i dels
+	 * seus subprocessos. Conserva les instàncies i les tasques. Després, la pantalla Flux no en pot mostrar el
+	 * recorregut ni s'hi pot fer un retrocés temporal.
+	 *
+	 * @return files esborrades, o -1 si el procés no ha acabat (no es toca).
+	 */
+	public int purgarHistoric(String processInstanceId);
+
 
 	/** Eliminació de definicions de procés */
 	public List<String> findDefinicionsProcesIdNoUtilitzadesByEntorn(Long entornId);

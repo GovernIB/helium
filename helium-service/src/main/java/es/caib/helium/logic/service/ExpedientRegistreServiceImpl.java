@@ -550,6 +550,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		es.caib.helium.commons.dto.FluxExpedientDto flux = new es.caib.helium.commons.dto.FluxExpedientDto();
 		flux.setExpedientId(expedient.getId());
 		flux.setProcessInstanceId(expedient.getProcessInstanceId());
+		flux.setHistoricPurgat(expedient.getHistoricPurgat() != null);
 		if (expedient.getTipus().getTipus() != ExpedientTipusTipusEnumDto.FLOW || expedient.getProcessInstanceId() == null) {
 			return flux;
 		}

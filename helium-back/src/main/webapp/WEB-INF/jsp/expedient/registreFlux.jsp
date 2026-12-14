@@ -65,6 +65,7 @@
 				senseVisor: '<spring:message code="expedient.registre.flux.senseVisor" javaScriptEscape="true"/>',
 				error: '<spring:message code="expedient.registre.flux.error" javaScriptEscape="true"/>',
 				senseProcessos: '<spring:message code="expedient.registre.flux.senseProcessos" javaScriptEscape="true"/>',
+				historicPurgat: '<spring:message code="expedient.registre.flux.historicPurgat" javaScriptEscape="true"/>',
 				senseDiagrama: '<spring:message code="expedient.registre.flux.senseDiagrama" javaScriptEscape="true"/>',
 				noDibuixable: '<spring:message code="expedient.registre.flux.noDibuixable" javaScriptEscape="true"/>',
 				disposicioAutomatica: '<spring:message code="expedient.registre.flux.disposicioAutomatica" javaScriptEscape="true"/>',

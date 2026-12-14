@@ -112,6 +112,8 @@ public class Expedient implements Serializable, GenericEntity<Long> {
 	private String auditoriaHash;
 	private Date auditoriaDataArxivat;
 	private Integer auditoriaOperacions;
+	/** Quan es va purgar el detall de l'historial del motor (null: no purgat). */
+	private Date historicPurgat;
 
 	private boolean ntiActiu;
 	private String ntiVersion;
@@ -612,6 +614,15 @@ public class Expedient implements Serializable, GenericEntity<Long> {
 	}
 	public void setAuditoriaDataArxivat(Date auditoriaDataArxivat) {
 		this.auditoriaDataArxivat = auditoriaDataArxivat;
+	}
+
+	@Column(name="historic_purgat")
+	@Temporal(TemporalType.TIMESTAMP)
+	public Date getHistoricPurgat() {
+		return historicPurgat;
+	}
+	public void setHistoricPurgat(Date historicPurgat) {
+		this.historicPurgat = historicPurgat;
 	}
 
 	@Column(name="auditoria_operacions")

@@ -107,7 +107,7 @@ public class AuditoriaArxiuHelper {
 	 *
 	 * @param limit hora (en ms) a partir de la qual s'atura; continuarà a la propera execució.
 	 */
-	void executar(long limit) {
+	public void executar(long limit) {
 		for (ExpedientTipus tipus : expedientTipusRepository.findAll()) {
 			if (System.currentTimeMillis() > limit) {
 				return;

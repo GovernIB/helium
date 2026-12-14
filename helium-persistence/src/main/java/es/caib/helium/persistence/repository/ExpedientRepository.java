@@ -407,4 +407,18 @@ public interface ExpedientRepository extends JpaRepository<Expedient, Long> {
 	List<Long> findAmbAuditoriaArxivadaFins(
 			@Param("expedientTipusId") Long expedientTipusId,
 			@Param("data") java.util.Date data);
+
+	/**
+	 * Expedients del tipus finalitzats abans de la data amb l'historial del motor sense purgar i sense informació de
+	 * retrocés (la purga de l'historial impediria el retrocés temporal), els més antics primer.
+	 */
+	@Query("select e from Expedient e where e.tipus.id = :tipusId and e.dataFi is not null and e.dataFi < :data " +
+			"and e.historicPurgat is null and e.processInstanceId is not null " +
+			"and not exists (select r.id from RetrocesOperacio r where r.expedientId = e.id) " +
+			"order by e.dataFi, e.id")
+	List<Expedient> findPendentsPurgarHistoric(
+			@Param("tipusId") Long tipusId,
+			@Param("data") java.util.Date data,
+			org.springframework.data.domain.Pageable pageable);
+
 }
