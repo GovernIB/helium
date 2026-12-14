@@ -18,6 +18,7 @@
 	<link href="<c:url value="/designer/visor-bpmn/bpmn-font/css/bpmn.css"/>" rel="stylesheet"/>
 	<link href="<c:url value="/css/registreFlux.css"/>" rel="stylesheet"/>
 	<script src="<c:url value="/designer/visor-bpmn/bpmn-navigated-viewer.production.min.js"/>"></script>
+	<script src="<c:url value="/designer/visor-bpmn/disposicio-automatica.js"/>"></script>
 	<script src="<c:url value="/js/helium.registreFlux.js"/>"></script>
 </head>
 <body>
@@ -65,6 +66,8 @@
 				error: '<spring:message code="expedient.registre.flux.error" javaScriptEscape="true"/>',
 				senseProcessos: '<spring:message code="expedient.registre.flux.senseProcessos" javaScriptEscape="true"/>',
 				senseDiagrama: '<spring:message code="expedient.registre.flux.senseDiagrama" javaScriptEscape="true"/>',
+				noDibuixable: '<spring:message code="expedient.registre.flux.noDibuixable" javaScriptEscape="true"/>',
+				disposicioAutomatica: '<spring:message code="expedient.registre.flux.disposicioAutomatica" javaScriptEscape="true"/>',
 				subproces: '<spring:message code="expedient.registre.flux.subproces" javaScriptEscape="true"/>',
 				enCurs: '<spring:message code="expedient.registre.flux.enCurs" javaScriptEscape="true"/>',
 				finalitzat: '<spring:message code="expedient.registre.flux.finalitzat" javaScriptEscape="true"/>',

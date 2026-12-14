@@ -7,6 +7,8 @@
 .flux-amb-pestanyes .flux-diagrames {border-top: 0;}
 .flux-diagrama {position: absolute; top: 0; right: 0; bottom: 0; left: 0;}
 .flux-missatge {padding: 40px; text-align: center; color: #777;}
+/* Diagrama sense part gràfica al BPMN, disposat automàticament */
+.flux-avis {position: absolute; top: 6px; left: 8px; z-index: 10; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 3px; background: rgba(252, 248, 227, .92); color: #8a6d3b; font-size: 85%; pointer-events: none;}
 .flux-llegenda {flex: none; padding: 6px 2px 0; font-size: 85%; color: #555;}
 .flux-llegenda > span {display: inline-block; margin-right: 10px; padding: 1px 6px; border-radius: 3px; border: 2px solid;}
 .flux-llegenda-actiu {border-color: #3c763d !important; background: #dff0d8;}

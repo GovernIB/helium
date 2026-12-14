@@ -164,7 +164,12 @@ function registreFlux(opcions) {
 		if (!proces.visor) {
 			proces.visor = new BpmnJS({container: proces.$diagrama[0]});
 			proces.marcats = [];
-			proces.visor.importXML(proces.xml).then(function() {
+			diagramaDibuixable(proces.xml).then(function(resultat) {
+				if (resultat.generat) {
+					$('<div class="flux-avis"/>').text(textos.disposicioAutomatica).appendTo(proces.$diagrama);
+				}
+				return proces.visor.importXML(resultat.xml);
+			}).then(function() {
 				proces.importat = true;
 				proces.visor.get('eventBus').on('element.click', function(e) {
 					obrirSubproces(proces, e.element);
@@ -174,9 +179,24 @@ function registreFlux(opcions) {
 					enquadrar(proces);
 				}
 			}).catch(function(err) {
-				proces.$diagrama.html($('<div class="flux-missatge text-danger"/>').text(err.message || String(err)));
+				proces.$diagrama.html($('<div class="flux-missatge text-danger"/>')
+					.text(textos.noDibuixable + ': ' + (err.message || String(err))));
 			});
 		}
+	}
+
+	/**
+	 * XML que es pot dibuixar: si el BPMN no porta la part gràfica (escrit a mà o per una altra eina), se'n genera una
+	 * disposició automàtica (HeliumDisposicio, del dissenyador: designer/visor-bpmn/disposicio-automatica.js). Si no es
+	 * pot llegir, es torna tal com és i en mostra l'error la importació.
+	 */
+	function diagramaDibuixable(xml) {
+		if (!window.HeliumDisposicio) {
+			return Promise.resolve({xml: xml, generat: false});
+		}
+		return window.HeliumDisposicio.ambDiagrama(xml).catch(function() {
+			return {xml: xml, generat: false};
+		});
 	}
 
 	/** Clic a una activitat de crida: obre el darrer subprocés que va iniciar. */

@@ -23,6 +23,7 @@ import LoadingOverlay from "./components/LoadingOverlay";
 import flowableModdle from './flowable/flowable.json';
 import heliumModdle from './helium/helium.json';
 import {migrarAtributsFlowable, migrarHandlersFlowable, migrarParametresVar} from './helium/heliumHandler';
+import {ambDiagrama} from './helium/disposicioAutomatica';
 //import camundaModdle from 'camunda-bpmn-moddle/resources/camunda.json';
 
 import {useCallback} from "react";
@@ -551,10 +552,28 @@ const App = () => {
         await importarXml(xml);
     }
 
-    /** Importa el diagrama i passa els atributs i handlers del format antic (flowable:*) al BPMN genèric. */
+    /**
+     * Importa el diagrama i passa els atributs i handlers del format antic (flowable:*) al BPMN genèric. Si el BPMN no
+     * porta la part gràfica (escrit a mà o per una altra eina), se'n genera una disposició automàtica.
+     */
     const importarXml = async (xml: string) => {
         const modeler = modelerRef.current!;
+        let generat = false;
+        try {
+            const resultat = await ambDiagrama(xml);
+            xml = resultat.xml;
+            generat = resultat.generat;
+        } catch (e) {
+            // XML que no es pot llegir: el mostra l'error de la importació
+            console.warn('No s\'ha pogut generar la disposició automàtica del diagrama', e);
+        }
         await modeler.importXML(xml);
+        if (generat) {
+            console.info('El BPMN no tenia la part gràfica: se n\'ha generat una disposició automàtica');
+            // La disposició comença al marge esquerre, sota la paleta: s'enquadra el diagrama sencer
+            modeler.get<{ zoom: (escala: string, centre: string) => void }>('canvas').zoom('fit-viewport', 'auto');
+            setIsDirty(true);
+        }
         const classesHandlers = new Set(getHandlersSync().map((h) => h.classe));
         const definitions = modeler.getDefinitions();
         const moddle = modeler.get('moddle');
