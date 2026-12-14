@@ -59,6 +59,7 @@ import es.caib.helium.persistence.entity.ExpedientDocument;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
 import es.caib.helium.persistence.repository.EstatRepository;
 import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
@@ -1142,10 +1143,25 @@ public class RetrocesExecucioHelper {
 		RetrocesOperacio.Estat estatNou = estat != null ? estat : operacio.getEstat();
 		TransactionTemplate template = new TransactionTemplate(transactionManager);
 		template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-		template.executeWithoutResult(status ->
-				retrocesOperacioRepository.actualitzarDades(operacio.getId(), blob, blob.length, estatNou));
-		// La còpia de la transacció del retrocés ha de quedar igual (si no, en confirmar sobreescriuria el BLOB)
-		operacio.setDades(blob);
+		String[] fitxer = new String[1];
+		template.executeWithoutResult(status -> {
+			// Al magatzem de fitxers: fitxer nou dins aquesta transacció (l'anterior s'esborra si es confirma)
+			String anterior = retrocesOperacioRepository.findFitxerById(operacio.getId());
+			String nou = null;
+			if (MagatzemFitxers.isActiuRetrocesAuditoria()) {
+				nou = MagatzemFitxers.desarRetroces(operacio.getExpedientId(), blob);
+				MagatzemFitxers.esborrarSiEsDesfa(nou);
+			}
+			if (anterior != null && !anterior.equals(nou)) {
+				MagatzemFitxers.esborrarEnConfirmar(anterior);
+			}
+			retrocesOperacioRepository.actualitzarDades(
+					operacio.getId(), RetrocesOperacio.dadesBd(nou, blob), nou, blob.length, estatNou);
+			fitxer[0] = nou;
+		});
+		// La còpia de la transacció del retrocés ha de quedar igual (si no, en confirmar sobreescriuria el BLOB),
+		// sense escriure cap altre fitxer
+		operacio.sincronitzar(fitxer[0], blob);
 		operacio.setMida(blob.length);
 		operacio.setEstat(estatNou);
 	}

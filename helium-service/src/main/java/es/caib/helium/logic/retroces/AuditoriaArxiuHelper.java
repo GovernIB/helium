@@ -69,7 +69,7 @@ public class AuditoriaArxiuHelper {
 
 	/** Codi del document intern i prefix de la seva "instància de procés" (no correspon a cap procés real). */
 	static final String CODI_DOCUMENT = "__auditoria__";
-	static final String PREFIX_PROCES = "AUDITORIA:";
+	static final String PREFIX_PROCES = DocumentStore.PREFIX_AUDITORIA;
 
 	private static final ObjectMapper MAPPER = new ObjectMapper()
 			.setSerializationInclusion(JsonInclude.Include.NON_NULL)

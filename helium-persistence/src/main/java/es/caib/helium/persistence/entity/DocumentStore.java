@@ -19,6 +19,7 @@ import javax.persistence.JoinColumn;
 import javax.persistence.JoinTable;
 import javax.persistence.Lob;
 import javax.persistence.ManyToMany;
+import javax.persistence.PostRemove;
 import javax.persistence.Table;
 import javax.persistence.TableGenerator;
 import javax.persistence.Temporal;
@@ -32,6 +33,7 @@ import es.caib.helium.commons.dto.NtiEstadoElaboracionEnumDto;
 import es.caib.helium.commons.dto.NtiOrigenEnumDto;
 import es.caib.helium.commons.dto.NtiTipoDocumentalEnumDto;
 import es.caib.helium.commons.dto.NtiTipoFirmaEnumDto;
+import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 
 /**
  * Objecte de domini que representa una entrada al magatzem de documents
@@ -43,6 +45,9 @@ import es.caib.helium.commons.dto.NtiTipoFirmaEnumDto;
 @Table(name="hel_document_store")
 public class DocumentStore implements Serializable, GenericEntity<Long> {
 
+	/** Prefix del {@code processInstanceId} dels documents de l'auditoria arxivada. */
+	public static final String PREFIX_AUDITORIA = "AUDITORIA:";
+
 	private Long id;
 	private String processInstanceId;
 	private String codi;
@@ -50,7 +55,12 @@ public class DocumentStore implements Serializable, GenericEntity<Long> {
 	private Date dataModificacio;
 	private Date dataDocument;
 	private String arxiuNom;
-	private byte[] arxiuContingut;
+	/** Contingut desat a la base de dades (documents anteriors al magatzem de fitxers o sense magatzem). */
+	private byte[] contingutBd;
+	/** Ruta relativa del contingut al magatzem de fitxers ({@link MagatzemFitxers}). */
+	private String fitxer;
+	/** Contingut del fitxer ja llegit o escrit. */
+	private byte[] contingutFitxer;
 	private boolean signat = false;
 	private String registreNumero;
 	private Date registreData;
@@ -167,15 +177,75 @@ public class DocumentStore implements Serializable, GenericEntity<Long> {
 		this.arxiuNom = arxiuNom;
 	}
 
+	/** Només per a JPA: el contingut es llegeix i s'escriu amb {@link #getArxiuContingut()}. */
 	@Lob
 	@Type(type="org.hibernate.type.BinaryType")
 	@Basic(fetch=FetchType.LAZY)
 	@Column(name="arxiu_contingut")
-	public byte[] getArxiuContingut() {
-		return arxiuContingut;
+	protected byte[] getContingutBd() {
+		return contingutBd;
 	}
+	protected void setContingutBd(byte[] contingutBd) {
+		this.contingutBd = contingutBd;
+	}
+
+	/** Ruta relativa del contingut al magatzem de fitxers, o {@code null} si és a la base de dades. */
+	@Column(name="fitxer", length=512)
+	public String getFitxer() {
+		return fitxer;
+	}
+	protected void setFitxer(String fitxer) {
+		this.fitxer = fitxer;
+		this.contingutFitxer = null;
+	}
+
+	/** Contingut del document, de la base de dades o del magatzem de fitxers. */
+	@Transient
+	public byte[] getArxiuContingut() {
+		if (fitxer != null) {
+			if (contingutFitxer == null) {
+				contingutFitxer = MagatzemFitxers.llegir(fitxer);
+			}
+			return contingutFitxer;
+		}
+		return contingutBd;
+	}
+	/**
+	 * Amb el magatzem de fitxers actiu, el contingut va a un fitxer nou (esborrat si la transacció es desfà) i el
+	 * fitxer anterior s'esborra en confirmar-la. Si no, va a la base de dades.
+	 */
 	public void setArxiuContingut(byte[] arxiuContingut) {
-		this.arxiuContingut = arxiuContingut;
+		String anterior = fitxer;
+		boolean auditoria = processInstanceId != null && processInstanceId.startsWith(PREFIX_AUDITORIA);
+		boolean alMagatzem = auditoria ? MagatzemFitxers.isActiuRetrocesAuditoria() : MagatzemFitxers.isActiuDocuments();
+		if (arxiuContingut != null && alMagatzem) {
+			String nou = MagatzemFitxers.desar(carpetaFitxer(), processInstanceId, arxiuNom, arxiuContingut);
+			MagatzemFitxers.esborrarSiEsDesfa(nou);
+			this.fitxer = nou;
+			this.contingutFitxer = arxiuContingut;
+			this.contingutBd = null;
+		} else {
+			this.fitxer = null;
+			this.contingutFitxer = null;
+			this.contingutBd = arxiuContingut;
+		}
+		if (anterior != null && !anterior.equals(fitxer)) {
+			MagatzemFitxers.esborrarEnConfirmar(anterior);
+		}
+	}
+
+	@PostRemove
+	void esborrarFitxer() {
+		if (fitxer != null) {
+			MagatzemFitxers.esborrarEnConfirmar(fitxer);
+		}
+	}
+
+	private String carpetaFitxer() {
+		// L'auditoria arxivada té processInstanceId = "AUDITORIA:<id de l'expedient>" (AuditoriaArxiuHelper)
+		return processInstanceId != null && processInstanceId.startsWith(PREFIX_AUDITORIA)
+				? MagatzemFitxers.CARPETA_AUDITORIA
+				: MagatzemFitxers.CARPETA_DOCUMENTS;
 	}
 
 	@Column(name="signat")

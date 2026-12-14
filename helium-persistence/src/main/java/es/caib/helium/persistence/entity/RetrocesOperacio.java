@@ -17,6 +17,10 @@ import javax.persistence.SequenceGenerator;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
+import javax.persistence.Transient;
+
+import es.caib.helium.persistence.fitxers.MagatzemFitxers;
+import lombok.AccessLevel;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -89,10 +93,64 @@ public class RetrocesOperacio implements Serializable, GenericEntity<Long> {
 	@Column(name = "mida", nullable = false)
 	private int mida;
 
+	/** BLOB a la base de dades (buit si les dades són al magatzem de fitxers). Es llegeix amb {@link #getDades()}. */
+	@Getter(AccessLevel.NONE)
+	@Setter(AccessLevel.NONE)
 	@Lob
 	@Basic(fetch = FetchType.LAZY)
-	@Column(name = "dades", nullable = false)
-	private byte[] dades;
+	@Column(name = "dades")
+	private byte[] dadesBd;
+
+	/** Ruta relativa de les dades al magatzem de fitxers ({@link MagatzemFitxers}), o {@code null}. */
+	@Setter(AccessLevel.NONE)
+	@Column(name = "fitxer", length = 512)
+	private String fitxer;
+
+	@Getter(AccessLevel.NONE)
+	@Setter(AccessLevel.NONE)
+	@Transient
+	private transient byte[] dadesFitxer;
+
+	/** Dades comprimides de l'operació, de la base de dades o del magatzem de fitxers. */
+	public byte[] getDades() {
+		if (fitxer != null) {
+			if (dadesFitxer == null) {
+				dadesFitxer = MagatzemFitxers.llegir(fitxer);
+			}
+			return dadesFitxer;
+		}
+		return dadesBd;
+	}
+
+	/**
+	 * Amb el magatzem de fitxers actiu, les dades van a un fitxer nou (esborrat si la transacció es desfà; l'anterior
+	 * s'esborra en confirmar-la). Cal haver fixat abans {@code expedientId} (carpeta del fitxer).
+	 */
+	public void setDades(byte[] dades) {
+		String anterior = fitxer;
+		if (dades != null && MagatzemFitxers.isActiuRetrocesAuditoria()) {
+			String nou = MagatzemFitxers.desarRetroces(expedientId, dades);
+			MagatzemFitxers.esborrarSiEsDesfa(nou);
+			sincronitzar(nou, dades);
+		} else {
+			sincronitzar(null, dades);
+		}
+		if (anterior != null && !anterior.equals(fitxer)) {
+			MagatzemFitxers.esborrarEnConfirmar(anterior);
+		}
+	}
+
+	/** Valor de la columna {@code dades} que correspon a aquestes dades i aquest fitxer (null si hi ha fitxer). */
+	public static byte[] dadesBd(String fitxer, byte[] dades) {
+		return fitxer != null ? null : dades;
+	}
+
+	/** Deixa l'entitat igual que el que ja s'ha desat en una altra transacció, sense escriure cap fitxer. */
+	public void sincronitzar(String fitxer, byte[] dades) {
+		this.fitxer = fitxer;
+		this.dadesFitxer = fitxer != null ? dades : null;
+		this.dadesBd = dadesBd(fitxer, dades);
+	}
 
 	private static final long serialVersionUID = 1L;
 }

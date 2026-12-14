@@ -27,6 +27,7 @@ import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 import es.caib.helium.persistence.entity.RetrocesPurga;
 import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
@@ -274,6 +275,7 @@ public class RetrocesPurgaHelper {
 		for (RetrocesOperacio operacio : retrocesOperacioRepository.findAmbDocumentsFins(expedientId, tall)) {
 			afegirDocuments(operacio, documents);
 		}
+		retrocesOperacioRepository.findFitxersFins(expedientId, tall).forEach(MagatzemFitxers::esborrarEnConfirmar);
 		int esborrades = retrocesOperacioRepository.deleteFins(expedientId, tall);
 		comptadors[0]++;
 		comptadors[1] += esborrades;

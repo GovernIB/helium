@@ -770,6 +770,8 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		expedientTascaRepository.deleteByExpedientId(expedient.getId());
 		// La informació de retrocés s'esborra; l'auditoria es conserva desvinculada de l'expedient, amb el número i
 		// el tipus desnormalitzats, i n'hi queda l'esborrat
+		retrocesOperacioRepository.findFitxersByExpedientId(expedient.getId())
+				.forEach(es.caib.helium.persistence.fitxers.MagatzemFitxers::esborrarEnConfirmar);
 		retrocesOperacioRepository.deleteByExpedientId(expedient.getId());
 		// L'auditoria arxivada torna a la taula (el document s'esborra amb l'expedient)
 		auditoriaArxiuHelper.desarxivar(expedient);

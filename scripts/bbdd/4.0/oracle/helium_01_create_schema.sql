@@ -397,6 +397,7 @@ CREATE TABLE HEL_DOCUMENT_STORE
   ADJUNT_TITOL         VARCHAR2(255 CHAR),
   ARXIU_CONTINGUT      BLOB,
   ARXIU_NOM            VARCHAR2(255 CHAR)       NOT NULL,
+  FITXER               VARCHAR2(512 CHAR),
   DATA_CREACIO         TIMESTAMP(6)             NOT NULL,
   DATA_DOCUMENT        DATE                     NOT NULL,
   DATA_MODIFICACIO     TIMESTAMP(6)             NOT NULL,
@@ -687,7 +688,8 @@ CREATE TABLE HEL_RETROCES_OPERACIO(
   TE_DOCUMENTS         NUMBER(1)                DEFAULT 0 NOT NULL,
   RETROCES_LOG_ID      NUMBER(19),
   MIDA                 NUMBER(10)               NOT NULL,
-  DADES                BLOB                     NOT NULL
+  DADES                BLOB,
+  FITXER               VARCHAR2(512 CHAR)
 );
 
 CREATE TABLE HEL_RETROCES_PURGA(
