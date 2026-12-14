@@ -2620,6 +2620,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			for(Document d : documentsTipusExpedient) {
 				if(d.getCodi().equals(ds.getCodi())) {
 					expedientDocument = crearDtoPerDocumentExpedient(d, ds, expedient.isArxiuActiu());
+					List<DocumentNotificacio> notificacios = documentNotificacioRepository.findByExpedientAndDocumentId(expedient, ds.getId());
+					expedientDocument.setNotificat(!notificacios.isEmpty());
 					break;
 				}
 			}

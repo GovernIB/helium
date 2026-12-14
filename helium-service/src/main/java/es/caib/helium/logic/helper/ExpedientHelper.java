@@ -2388,17 +2388,15 @@ public class ExpedientHelper {
 				expedient,
 				esFlow ? processInstanceId : null,
 				esFlow ? definicioProcesId : null);
-		} else if (esFlow) {
-			if (AccioTipusEnumDto.ACCIO.equals(accio.getTipus())) {
-				workflowEngineApi.executeActionInstanciaProces(
-					processInstanceId,
-					accio.getBpmAction(),
-					herenciaHelper.getProcessDefinitionIdHeretadaAmbExpedient(expedient));
-			} else if (AccioTipusEnumDto.SCRIPT.equals(accio.getTipus())) {
-				workflowEngineApi.evaluateScript(
-					crearHeliumApi(expedient, processInstanceId),
-					accio.getScript());
-			}
+		} else if (AccioTipusEnumDto.SCRIPT.equals(accio.getTipus())) {
+			workflowEngineApi.evaluateScript(
+				crearHeliumApi(expedient, processInstanceId),
+				accio.getScript());
+		} else if (esFlow && AccioTipusEnumDto.ACCIO.equals(accio.getTipus())) {
+			workflowEngineApi.executeActionInstanciaProces(
+				processInstanceId,
+				accio.getBpmAction(),
+				herenciaHelper.getProcessDefinitionIdHeretadaAmbExpedient(expedient));
 		} else {
 			throw new RuntimeException("Les accions de tipus " + accio.getTipus() + " no estan suportades en els " +
 				"expedients amb tramitació per estats");
