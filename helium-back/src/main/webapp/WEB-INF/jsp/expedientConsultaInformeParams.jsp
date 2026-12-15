@@ -175,11 +175,11 @@
 				
 				$('#generacioCancelarButton').click(function (e) {
 					if (informe != null && (["NO_TROBAT", "INICIALITZANT", "GENERANT"].indexOf(informe.estat) >= 0)) {
-					    if (confirm("<spring:message code='expedient.informe.generacio.cancellar.confirmacio'/>")) {
+					    webutilConfirmar("<spring:message code='expedient.informe.generacio.cancellar.confirmacio' javaScriptEscape="true"/>", function() {
 						    // Cancel·lar la generació de l'informe
 						    informe = cancellarInforme();
 						    actualitzarInfoDescarrega(informe);
-					    }
+					    });
 					}
 				    e.preventDefault();
 				    return false;

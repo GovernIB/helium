@@ -380,13 +380,12 @@
 	
 	function deleteValue(event) {
 		event.preventDefault();
-		if(!confirm("<spring:message code="expedient.tipus.enumeracio.valors.llistat.confirm.esborra"/>")) {
-			return;
-		}
-		$(".datatable-dades-carregant").show();
-		var srcElement = $(event.srcElement);
-		console.log(srcElement);
-		window.location = srcElement.prop('href')
+		var href = $(event.currentTarget || event.srcElement).closest('a').prop('href');
+		// Confirmació amb la modal pròpia (el confirm() natiu bloqueja la pàgina)
+		webutilConfirmar("<spring:message code="expedient.tipus.enumeracio.valors.llistat.confirm.esborra" javaScriptEscape="true"/>", function() {
+			$(".datatable-dades-carregant").show();
+			window.location = href;
+		});
 	}
 	// ]]>
 	</script>	

@@ -15,7 +15,7 @@
 		var e = e || window.event;
 		e.cancelBubble = true;
 		if (e.stopPropagation) e.stopPropagation();
-		return confirm('<spring:message code="alerta.llistat.confirmacio"/>');
+		return webutilConfirmarClic(e.currentTarget, '<spring:message code="alerta.llistat.confirmacio"/>');
 	}
 </script>
 </head>

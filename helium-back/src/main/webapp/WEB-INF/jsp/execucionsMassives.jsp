@@ -373,10 +373,14 @@
 			});
 		}
 
-		function cancelarExecucioMassiva(id) {
-			// Confirmació
-			if (!confirm("<spring:message code="expedient.tramitacio.massiva.cancelar.confirm"/>"))
+		function cancelarExecucioMassiva(id, confirmat) {
+			// Confirmació amb la modal pròpia (el confirm() natiu bloqueja la pàgina)
+			if (!confirmat) {
+				webutilConfirmar("<spring:message code="expedient.tramitacio.massiva.cancelar.confirm" javaScriptEscape="true"/>", function() {
+					cancelarExecucioMassiva(id, true);
+				});
 				return false;
+			}
 
 			webutilEsborrarAlertes();
 			$a = $('#mass_cancelar_' + id);
@@ -404,10 +408,14 @@
 	        });
 		}
 
-		function rependreExecucioMassiva(id) {
-			// Confirmació
-			if (!confirm("<spring:message code="expedient.tramitacio.massiva.rependre.confirm"/>"))
+		function rependreExecucioMassiva(id, confirmat) {
+			// Confirmació amb la modal pròpia (el confirm() natiu bloqueja la pàgina)
+			if (!confirmat) {
+				webutilConfirmar("<spring:message code="expedient.tramitacio.massiva.rependre.confirm" javaScriptEscape="true"/>", function() {
+					rependreExecucioMassiva(id, true);
+				});
 				return false;
+			}
 
 			webutilEsborrarAlertes();
 			$a = $('#mass_rependre_' + id);
@@ -438,10 +446,14 @@
 	        });
 		}
 
-		function reintentarExecucioMassiva(id) {
-			// Confirmació
-			if (!confirm("<spring:message code="expedient.tramitacio.massiva.reintentar.confirm"/>"))
+		function reintentarExecucioMassiva(id, confirmat) {
+			// Confirmació amb la modal pròpia (el confirm() natiu bloqueja la pàgina)
+			if (!confirmat) {
+				webutilConfirmar("<spring:message code="expedient.tramitacio.massiva.reintentar.confirm" javaScriptEscape="true"/>", function() {
+					reintentarExecucioMassiva(id, true);
+				});
 				return false;
+			}
 
 			webutilEsborrarAlertes();
 			$a = $('#mass_reintentar_' + id);

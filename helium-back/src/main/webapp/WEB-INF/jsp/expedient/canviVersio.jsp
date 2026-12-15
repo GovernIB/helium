@@ -26,7 +26,7 @@
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_canviar_versio_proces'/>");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_canviar_versio_proces'/>");
 		}
 		// ]]>
 	</script>

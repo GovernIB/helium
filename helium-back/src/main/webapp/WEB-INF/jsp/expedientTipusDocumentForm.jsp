@@ -419,7 +419,7 @@ div.dropdown-menu.loading .rmodal_carrecs {
 
 			$(".portafirmesFluxId_btn_addicional").on('click', function () {
 
-				if (confirm("<spring:message code="expedient.tipus.document.form.camp.portafirmes.flux.esborrar.confirm"/>")) {
+				webutilConfirmar("<spring:message code="expedient.tipus.document.form.camp.portafirmes.flux.esborrar.confirm" javaScriptEscape="true"/>", function() {
 
 					var portafirmesFluxId = $("#portafirmesFluxId").val();
 					webutilEsborrarAlertes('#divAlertesFlux');
@@ -442,7 +442,7 @@ div.dropdown-menu.loading .rmodal_carrecs {
 										webutilModalAdjustHeight();
 									}
 						});
-					}
+					});
 			});
 
 			$("#portafirmesFluxId").on('change', function () {

@@ -158,14 +158,20 @@
 				if (ambFlux) {
 					confirmMsg = confirmMsg + " Si confirmeu es cancel·larà la petició al Portafirmes i el flux associat continuarà com si s'hagués rebutjat.";
 				}
-				if (confirm(confirmMsg)) {
+				if (this._confirmat) {
+					this._confirmat = false;
 					$('#psingaReintentarCancelarCommand').attr('action', "${formActionCancelar}");
 					return true;
-				} else {
-					e.preventDefault();
-					e.stopPropagation();
-					return false;
 				}
+				// Confirmació amb la modal pròpia; en acceptar es repeteix el clic
+				e.preventDefault();
+				e.stopPropagation();
+				var boto = this;
+				webutilConfirmar(confirmMsg, function() {
+					boto._confirmat = true;
+					boto.click();
+				});
+				return false;
 			});
 
 			$('button[name=btnReintentarProcessament]').click(function(e) {

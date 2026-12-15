@@ -62,9 +62,8 @@ function confirmarSeleccionarRepresentant(e, idRepresentant, idExpedient) {
 	//var repId = document.getElementById("representantSeleccionatId_"+idRepresentant).value;
 	$('#representantSeleccionatId').val(idRepresentant);
 
-	if (confirm("<spring:message code='interessat.controller.representant.confirmacio.seleccionar'/>")) {
-		this.form.submit();
-	}
+	// Confirmació amb la modal pròpia; en acceptar es repeteix el clic del botó, que envia el formulari
+	return webutilConfirmarClic(e.currentTarget, "<spring:message code='interessat.controller.representant.confirmacio.seleccionar' javaScriptEscape='true'/>");
 }
 //]]>
 </script>

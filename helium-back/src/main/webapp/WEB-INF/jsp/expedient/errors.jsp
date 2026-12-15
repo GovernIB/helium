@@ -34,7 +34,7 @@
 		});
 	
 		function netejarErrorsExp() {
-			if (confirm("<spring:message code="boto.eliminar.errors.confirm"/>")) {
+			webutilConfirmar("<spring:message code="boto.eliminar.errors.confirm" javaScriptEscape="true"/>", function() {
 				$.ajax({
 					url: "<c:url value="/expedient/${expedientId}/netejarErrorsExp"/>",
 				    type:'GET',
@@ -54,7 +54,7 @@
 				    	$("select#estat0").html(options).attr('class', 'inlineLabels');
 				    }
 				});
-			}
+			});
 		}
 	</script>
 	

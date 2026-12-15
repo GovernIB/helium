@@ -63,22 +63,19 @@
 				
 		/** Tanca comprovant si s'està actualitzant per mostrar una confirmació. */
 		function tancarConfirmacio(e) {
-			let tancar = false;
-			if (isUpdating) {
-				if (confirm(content)) {
-					tancar = true;
-				}
-			} else {
-				tancar = true;
-			}
-			if (tancar) {
+			var tancar = function() {
 				// Recarrega la finestra de procediments
-            	window.top.location.reload();
-			} else {
-				e.preventDefault();
-				e.stopPropagation();
-				return false;
+				window.top.location.reload();
+			};
+			if (!isUpdating) {
+				tancar();
+				return;
 			}
+			// Confirmació amb la modal pròpia (el confirm() natiu bloqueja la pàgina)
+			e.preventDefault();
+			e.stopPropagation();
+			webutilConfirmar(content, tancar);
+			return false;
 		}
 
 		function refreshProgres() {

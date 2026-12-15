@@ -38,73 +38,73 @@
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.massiva.confirm_canviar_versio_proces'/>");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.massiva.confirm_canviar_versio_proces'/>");
 		}
 		function confirmarExecutarAccio(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.massiva.confirm_exec_accio'/>");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.massiva.confirm_exec_accio'/>");
 		}
 		function confirmarScript(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_executar_script_proces' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_executar_script_proces' />");
 		}
 		function confirmarAnular(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_anular_proces' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_anular_proces' />");
 		}
 		function confirmarAturar(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.massiva.confirm_aturar_tramitacio' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.massiva.confirm_aturar_tramitacio' />");
 		}
 		function confirmarModificarDocument(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_modificar_document' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_modificar_document' />");
 		}
 		function confirmarModificarVariables(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_modificar_variable' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_modificar_variable' />");
 		}
 		function confirmarReassignar(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_reassignar_expedients' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_reassignar_expedients' />");
 		}
 		function confirmarBuidarLog(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_buidarlog_expedients' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_buidarlog_expedients' />");
 		}
 		function confirmarReprendreExpedient(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_reprendre_expedients' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_reprendre_expedients' />");
 		}
 		function confirmarFinalitzarExpedient(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_finalitzar_expedients' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_finalitzar_expedients' />");
 		}
 		function confirmarMigrarExpedient(e) {
 			var e = e || window.event;
 			e.cancelBubble = true;
 			if (e.stopPropagation) e.stopPropagation();
-			return confirm("<spring:message code='expedient.eines.confirm_migrar_expedients' />");
+			return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_migrar_expedients' />");
 		}
 		$(document).ready(function(){
 			$('.date_time').datetimepicker({

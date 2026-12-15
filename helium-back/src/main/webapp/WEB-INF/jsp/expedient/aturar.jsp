@@ -17,7 +17,7 @@
 		var e = e || window.event;
 		e.cancelBubble = true;
 		if (e.stopPropagation) e.stopPropagation();
-		return confirm('<spring:message code="expedient.accio.script.confirmacio"/>');
+		return webutilConfirmarEnviament(e, e.currentTarget, '<spring:message code="expedient.accio.script.confirmacio"/>');
 	}
 </script>
 </head>

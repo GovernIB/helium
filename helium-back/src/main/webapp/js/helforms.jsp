@@ -168,20 +168,26 @@ function multipleAdd(elem, field) {
 	return true;
 }
 
-function accioCampExecutar(elem, field) {	
-	if (confirm("<fmt:message key='js.helforms.confirmacio' />")) {
-		var fieldField = document.getElementById("helAccioCamp");
-		if (fieldField == null) {
-			newField = document.createElement('input');
-			newField.setAttribute("id", "helAccioCamp");
-			newField.setAttribute("name", "helAccioCamp");
-			newField.setAttribute("type", "hidden");
-			newField.setAttribute("value", field);
-			elem.form.appendChild(newField);
-		}
-		return true;
+function accioCampExecutar(elem, field) {
+	// Confirmació amb la modal pròpia; en acceptar es repeteix el clic, que ja no la demana
+	if (!elem._confirmat) {
+		webutilConfirmar("<fmt:message key='js.helforms.confirmacio'/>", function() {
+			elem._confirmat = true;
+			elem.click();
+		});
+		return false;
 	}
-	return false;
+	elem._confirmat = false;
+	var fieldField = document.getElementById("helAccioCamp");
+	if (fieldField == null) {
+		newField = document.createElement('input');
+		newField.setAttribute("id", "helAccioCamp");
+		newField.setAttribute("name", "helAccioCamp");
+		newField.setAttribute("type", "hidden");
+		newField.setAttribute("value", field);
+		elem.form.appendChild(newField);
+	}
+	return true;
 }
 
 var submitAction;

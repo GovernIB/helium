@@ -82,7 +82,7 @@
 				var e = e || window.event;
 				e.cancelBubble = true;
 				if (e.stopPropagation) e.stopPropagation();
-				return confirm("<spring:message code='expedient.eines.confirm_reassignar_expedients' />");
+				return webutilConfirmarEnviament(e, e.currentTarget, "<spring:message code='expedient.eines.confirm_reassignar_expedients' />");
 			}
 		</script>
 </head>
