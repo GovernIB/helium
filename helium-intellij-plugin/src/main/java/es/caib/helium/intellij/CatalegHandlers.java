@@ -24,9 +24,12 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.JavaPsiFacade;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiField;
+import com.intellij.psi.PsiJavaCodeReferenceElement;
 import com.intellij.psi.PsiModifier;
+import com.intellij.psi.PsiReferenceList;
 import com.intellij.psi.search.FilenameIndex;
 import com.intellij.psi.search.GlobalSearchScope;
+import com.intellij.psi.search.searches.AllClassesSearch;
 import com.intellij.psi.search.searches.ClassInheritorsSearch;
 import com.intellij.util.concurrency.AppExecutorUtil;
 
@@ -122,17 +125,52 @@ final class CatalegHandlers {
 
 	/** Classes del projecte que implementen {@code HeliumBpmnHandler} i es poden instanciar, ordenades pel nom. */
 	static List<PsiClass> classesPropies(Project project) {
+		GlobalSearchScope ambitProjecte = GlobalSearchScope.projectScope(project);
 		PsiClass interficie = JavaPsiFacade.getInstance(project)
 				.findClass(INTERFICIE_HANDLER, GlobalSearchScope.allScope(project));
-		if (interficie == null) {
-			return List.of();
+		Set<PsiClass> classes = new HashSet<>();
+		if (interficie != null) {
+			classes.addAll(ClassInheritorsSearch.search(interficie, ambitProjecte, true).findAll());
 		}
-		return ClassInheritorsSearch.search(interficie, GlobalSearchScope.projectScope(project), true)
-				.findAll()
-				.stream()
+		// Si helium-disseny no es resol (dependència no descarregada, mòdul Maven no importat...), la cerca per herència
+		// no en troba cap: es reconeixen pel nom dels supertipus, que és el que escriu el dissenyador
+		AllClassesSearch.search(ambitProjecte, project).forEach(classe -> {
+			if (esHandlerPerNom(classe, new HashSet<>())) {
+				classes.add(classe);
+			}
+		});
+		return classes.stream()
 				.filter(CatalegHandlers::esInstanciable)
 				.sorted(Comparator.comparing(PsiClass::getQualifiedName))
 				.toList();
+	}
+
+	/** Supertipus de Helium que fan d'una classe un handler. */
+	private static final Set<String> SUPERTIPUS_HANDLER = Set.of(
+			"HeliumBpmnHandler", "HeliumBpmnHandlerRetrocedible", "AbstractHeliumActionHandler");
+
+	/**
+	 * Si la classe estén o implementa, directament o a través d'altres classes del projecte, un supertipus de handler
+	 * de Helium, comparant el nom de la referència (no cal que es resolgui).
+	 */
+	private static boolean esHandlerPerNom(PsiClass classe, Set<PsiClass> visitades) {
+		if (classe == null || !visitades.add(classe)) {
+			return false;
+		}
+		for (PsiReferenceList llista : new PsiReferenceList[] {classe.getExtendsList(), classe.getImplementsList()}) {
+			if (llista == null) {
+				continue;
+			}
+			for (PsiJavaCodeReferenceElement referencia : llista.getReferenceElements()) {
+				if (SUPERTIPUS_HANDLER.contains(referencia.getReferenceName())) {
+					return true;
+				}
+				if (referencia.resolve() instanceof PsiClass pare && esHandlerPerNom(pare, visitades)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static boolean esInstanciable(PsiClass classe) {

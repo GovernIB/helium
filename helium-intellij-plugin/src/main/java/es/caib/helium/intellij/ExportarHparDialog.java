@@ -301,7 +301,8 @@ final class ExportarHparDialog extends DialogWrapper {
 			}
 		}
 		if (handlers.isSelected() && llistaHandlers.getItemsCount() == 0) {
-			return new ValidationInfo("El projecte no té cap handler propi (classes que implementin HeliumBpmnHandler)");
+			return new ValidationInfo("El projecte no té cap handler propi (classes que implementin HeliumBpmnHandler). "
+					+ "Comprova que el mòdul dels handlers té helium-disseny com a dependència i que està importat");
 		}
 		if (handlers.isSelected() && handlersSeleccionats().isEmpty()) {
 			return new ValidationInfo("Marca com a mínim un handler", llistaHandlers);

@@ -59,6 +59,20 @@ public class CatalegHandlersTest extends LightJavaCodeInsightFixtureTestCase {
 		assertTrue(CatalegHandlers.propis(getProject()).isEmpty());
 	}
 
+	/** Sense helium-disseny resolt (dependència no descarregada, mòdul no importat): pel nom dels supertipus. */
+	public void testAmbLaInterficieSenseResoldreEsReconeixenPelNomDelSupertipus() {
+		myFixture.addClass("package es.limit.prova;"
+				+ " import es.caib.helium.noresolt.HeliumBpmnHandler;"
+				+ " public abstract class BaseHandler implements HeliumBpmnHandler { }");
+		myFixture.addClass("package es.limit.prova; public class FillHandler extends BaseHandler { private String codi; }");
+		myFixture.addClass("package es.limit.prova;"
+				+ " public class AccioHandler extends es.caib.helium.noresolt.AbstractHeliumActionHandler { }");
+		myFixture.addClass("package es.limit.prova; public class NoEsHandler { private String x; }");
+
+		assertEquals(List.of("es.limit.prova.AccioHandler", "es.limit.prova.FillHandler"),
+				CatalegHandlers.propis(getProject()).stream().map(h -> h.get("classe").getAsString()).toList());
+	}
+
 	public void testSiElProjecteNoTeElCatalegEsFaServirElDelPlugin() {
 		JsonArray handlers = CatalegHandlers.handlers(getProject());
 		assertTrue(handlers.size() > 10);
