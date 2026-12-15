@@ -26,6 +26,7 @@ public class RetrocesEstatDto implements Serializable {
 	private Long purgaExpedients;
 	private Long purgaOperacions;
 	private Long purgaDocuments;
+	private Long purgaArxivats;
 	private String purgaError;
 	private List<Tipus> tipus = new ArrayList<>();
 

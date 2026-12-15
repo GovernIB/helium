@@ -120,7 +120,7 @@ public class RetrocesPurgaHelper {
 			return;
 		}
 		long limit = inici.getTime() + config.getPurgaDuradaMaxMinuts() * 60_000L;
-		long[] comptadors = new long[3]; // expedients, operacions, documents
+		long[] comptadors = new long[4]; // expedients, operacions, documents, expedients amb l'auditoria arxivada
 		String error = null;
 		try {
 			if (expedientId != null) {
@@ -153,7 +153,7 @@ public class RetrocesPurgaHelper {
 				}
 				if (expedientTipusId == null && System.currentTimeMillis() <= limit) {
 					// Auditoria: arxivat dels expedients finalitzats, degradació i retenció final
-					auditoriaArxiuHelper.executar(limit);
+					comptadors[3] += auditoriaArxiuHelper.executar(limit);
 				}
 				if (expedientTipusId == null && System.currentTimeMillis() <= limit) {
 					// Historial del motor dels expedients finalitzats sense informació de retrocés
@@ -169,7 +169,7 @@ public class RetrocesPurgaHelper {
 	}
 
 	/**
-	 * Elimina tota la informació de retrocés d'un expedient ("Eliminar informació de registre", també en
+	 * Elimina tota la informació de retrocés d'un expedient ("Eliminar informació de retrocés", també en
 	 * execució massiva i amb el handler predefinit), dins la transacció en curs. L'auditoria es conserva i la
 	 * purga hi queda com una operació de l'expedient.
 	 *
@@ -198,6 +198,7 @@ public class RetrocesPurgaHelper {
 			estat.setPurgaExpedients(purga.getExpedients());
 			estat.setPurgaOperacions(purga.getOperacions());
 			estat.setPurgaDocuments(purga.getDocuments());
+			estat.setPurgaArxivats(purga.getArxivats());
 			estat.setPurgaError(purga.getError());
 		});
 		Map<Long, Object[]> volum = new HashMap<>();
@@ -356,6 +357,7 @@ public class RetrocesPurgaHelper {
 					purga.setExpedients(comptadors[0]);
 					purga.setOperacions(comptadors[1]);
 					purga.setDocuments(comptadors[2]);
+					purga.setArxivats(comptadors[3]);
 					purga.setError(error != null && error.length() > 1024 ? error.substring(0, 1024) : error);
 				}
 				// La purga queda a l'auditoria (sense expedient)
@@ -365,7 +367,7 @@ public class RetrocesPurgaHelper {
 						RetrocesPurga.CODI,
 						ExpedientLogAccioTipus.RETROCES_PURGAR);
 				log.setAccioParams("expedients=" + comptadors[0] + ", operacions=" + comptadors[1]
-						+ ", documents=" + comptadors[2]);
+						+ ", documents=" + comptadors[2] + ", arxivats=" + comptadors[3]);
 				log.setOrigen(es.caib.helium.commons.utils.OrigenOperacio.getOrigen());
 				if (error != null) {
 					log.setResultat(ExpedientLog.ExpedientLogResultat.ERROR);

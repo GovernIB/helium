@@ -277,3 +277,132 @@ COMMENT ON TABLE HEL_REGISTRE_ARXIU IS 'Arxiu de l''antiga HEL_REGISTRE (fins a 
 --     procés) amb menú lateral plegable (0 o null, per defecte) o amb pestanyes (1).
 -- ---------------------------------------------------------------------------------------------------------------------
 ALTER TABLE HEL_USUARI_PREFS ADD (DISSENY_PESTANYES NUMBER(1));
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Auditoria: menys espai i menys manteniment d'índexs a HEL_EXPEDIENT_LOG
+--   1. HEL_EXPLOG_EXPID_I (EXPEDIENT_ID) és redundant: HEL_EXPLOG_EXP_DATA_I (EXPEDIENT_ID, DATA) comença per la
+--      mateixa columna i serveix les mateixes consultes i la clau forana cap a HEL_EXPEDIENT.
+--   2. Les files pendents de segellar es troben amb un índex que només conté aquestes files (l'expressió dona null a
+--      les segellades i Oracle no indexa les claus nul·les), en lloc de HEL_EXPLOG_SEGELL_I, que tenia una entrada
+--      per cada fila de la taula. L'expressió ha de coincidir amb la de ExpedientLoggerRepository.findPendentsSegellar.
+--   3. Cada fila es desa sense segell i la tasca segellarAuditoria l'hi afegeix al cap d'un minut (uns 150 bytes, prop
+--      de la meitat de la fila): amb el PCTFREE per defecte (10) no hi caben i Oracle les ha de migrar a un altre bloc
+--      (mesurat: el 100% de les files noves). Una fila entra amb uns 170 bytes i en creix 145: cal un PCTFREE de com a
+--      mínim 145 / (170 + 145) = 46% (amb 40 encara se'n migrava el 13%).
+--      El PCTFREE nou només s'aplica als blocs nous; per als existents, el DBA pot fer un ALTER TABLE ... MOVE (i
+--      reconstruir els índexs) en una finestra de manteniment.
+-- =====================================================================================================================
+
+DROP INDEX HEL_EXPLOG_EXPID_I;
+
+DROP INDEX HEL_EXPLOG_SEGELL_I;
+CREATE INDEX HEL_EXPLOG_PENDENT_I ON HEL_EXPEDIENT_LOG (CASE WHEN SEGELL_ORDRE IS NULL THEN ID END);
+
+ALTER TABLE HEL_EXPEDIENT_LOG PCTFREE 50;
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Contingut al sistema de fitxers (MagatzemFitxers)
+--   Amb la propietat es.caib.helium.fitxers.arrel (carpeta arrel), aquesta columna guarda la ruta relativa del fitxer i
+--   la de contingut queda buida:
+--   - HEL_RETROCES_OPERACIO: dades de retrocés de cada operació (<arrel>/retroces/<tipus>/<expedient>/...).
+--   - HEL_DOCUMENT_STORE: auditoria arxivada (<arrel>/auditoria/...) i, amb es.caib.helium.fitxers.abast=TOTS, també
+--     els documents dels expedients (<arrel>/documents/<tipus>/<expedient>/...).
+--   Les files existents continuen amb el contingut a la base de dades.
+-- =====================================================================================================================
+
+ALTER TABLE HEL_DOCUMENT_STORE ADD FITXER VARCHAR2(512 CHAR);
+
+ALTER TABLE HEL_RETROCES_OPERACIO ADD FITXER VARCHAR2(512 CHAR);
+-- Buida quan les dades són a un fitxer (Oracle desa un BLOB buit com a NULL)
+ALTER TABLE HEL_RETROCES_OPERACIO MODIFY DADES NULL;
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Purga de l'historial del motor dels expedients finalitzats
+--   La purga programada (paràmetre HISTORIC_PURGA_DIES, per defecte 15 dies després de finalitzar; -1 = no) esborra
+--   el detall de l'historial de Flowable (ACT_HI_ACTINST, ACT_HI_VARINST, ACT_HI_DETAIL, ACT_HI_TSK_LOG) dels
+--   expedients sense informació de retrocés, i n'anota la data aquí. Desfinalitzar l'expedient la torna a null.
+-- =====================================================================================================================
+
+ALTER TABLE HEL_EXPEDIENT ADD HISTORIC_PURGAT TIMESTAMP(6);
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Enviament de les tasques a Comanda fora de la transacció del motor
+--   Cada canvi d'una tasca es desa aquí dins la transacció (outbox) i s'envia en segon pla després de confirmar-la,
+--   agrupat (POST /tasques/v1/multiple). La tasca programada enviarComanda reintenta els que han fallat.
+-- =====================================================================================================================
+
+CREATE TABLE HEL_COMANDA_PENDENT(
+  ID                   NUMBER(19)               NOT NULL,
+  TASCA_ID             VARCHAR2(64 CHAR)        NOT NULL,
+  OPERACIO             VARCHAR2(16 CHAR)        NOT NULL,
+  DADES                CLOB,
+  DATA                 TIMESTAMP(6)             NOT NULL,
+  VERSIO               NUMBER(10)               NOT NULL,
+  INTENTS              NUMBER(10)               NOT NULL,
+  PROPER_INTENT        TIMESTAMP(6)             NOT NULL,
+  ERROR                VARCHAR2(2000 CHAR),
+  CONSTRAINT HEL_COMANDA_PENDENT_PK PRIMARY KEY (ID)
+);
+
+CREATE INDEX HEL_COMPEND_PROPER_I ON HEL_COMANDA_PENDENT (PROPER_INTENT, ID);
+
+CREATE SEQUENCE HEL_COMANDA_PENDENT_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_COMANDA_PENDENT TO WWW_HELIUM2;
+GRANT SELECT ON HEL_COMANDA_PENDENT_SEQ TO WWW_HELIUM2;
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Marca d'expedient amb un retrocés en curs
+--   Es crea (transacció pròpia) abans d'executar les compensacions del retrocés i s'esborra quan acaba. Mentre hi és,
+--   no es pot tramitar l'expedient ni iniciar-ne un altre retrocés. Les marques més antigues de 30 minuts es
+--   consideren abandonades.
+-- =====================================================================================================================
+
+CREATE TABLE HEL_RETROCES_EN_CURS(
+  EXPEDIENT_ID         NUMBER(19)               NOT NULL,
+  USUARI               VARCHAR2(255 CHAR),
+  DATA_INICI           TIMESTAMP(6)             NOT NULL,
+  CONSTRAINT HEL_RETROCES_EN_CURS_PK PRIMARY KEY (EXPEDIENT_ID)
+);
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_EN_CURS TO WWW_HELIUM2;
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Punts de retrocés amb nom
+--   Un usuari (pestanya Registre) o un handler predefinit marca un moment de negoci ("abans d'enviar a signar"),
+--   ancorat a una operació de l'auditoria: s'hi pot tornar (retrocés temporal) o comparar-ne l'estat amb un altre.
+-- =====================================================================================================================
+
+CREATE TABLE HEL_RETROCES_PUNT(
+  ID                   NUMBER(19)               NOT NULL,
+  EXPEDIENT_ID         NUMBER(19)               NOT NULL,
+  LOG_ID               NUMBER(19)               NOT NULL,
+  ABANS                NUMBER(1)                NOT NULL,
+  NOM                  VARCHAR2(255 CHAR)       NOT NULL,
+  USUARI               VARCHAR2(255 CHAR),
+  DATA                 TIMESTAMP(6)             NOT NULL,
+  ORIGEN               VARCHAR2(16 CHAR)        NOT NULL,
+  CONSTRAINT HEL_RETROCES_PUNT_PK PRIMARY KEY (ID)
+);
+
+CREATE INDEX HEL_RETPUNT_EXPEDIENT_I ON HEL_RETROCES_PUNT (EXPEDIENT_ID);
+
+CREATE SEQUENCE HEL_RETROCES_PUNT_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_PUNT TO WWW_HELIUM2;
+GRANT SELECT ON HEL_RETROCES_PUNT_SEQ TO WWW_HELIUM2;
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Expedients amb l'auditoria arxivada a la darrera purga
+--   La pantalla d'administració del retrocés el mostra amb els altres comptadors (abans, una purga que només arxivava
+--   auditoria hi deia "0 expedients").
+-- =====================================================================================================================
+
+ALTER TABLE HEL_RETROCES_PURGA ADD (ARXIVATS NUMBER(19));

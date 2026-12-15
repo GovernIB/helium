@@ -63,4 +63,11 @@ public interface TascaProgramadaService {
 
 	/** Verifica ara la integritat de l'auditoria d'una cadena (pantalla d'administració). */
 	public es.caib.helium.commons.dto.AuditoriaVerificacioDto verificarCadenaAuditoria(String cadena);
+
+	/**
+	 * Verifica ara totes les cadenes de l'auditoria (pantalla d'administració), com a màxim uns minuts.
+	 *
+	 * @return {cadenes verificades, cadenes amb errors, 1 si no ha acabat}.
+	 */
+	public long[] verificarTotesCadenesAuditoria();
 }

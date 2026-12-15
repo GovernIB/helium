@@ -134,7 +134,20 @@ public class AuditoriaConsultaHelper {
 			try {
 				transaccioNova().executeWithoutResult(status -> auditoriaConsultaRepository.saveAll(lot));
 			} catch (Exception ex) {
-				log.error("No s'han pogut desar {} consultes al registre de consultes", lot.size(), ex);
+				// Es tornen a la cua per a la propera execució (sense superar el màxim; l'id assignat pel desat fallit
+				// es descarta perquè es tornin a inserir)
+				int retornades = 0;
+				for (AuditoriaConsulta pendent : lot) {
+					if (midaCua.get() >= MAX_CUA) {
+						break;
+					}
+					pendent.setId(null);
+					cua.add(pendent);
+					midaCua.incrementAndGet();
+					retornades++;
+				}
+				log.error("No s'han pogut desar {} consultes al registre de consultes ({} tornen a la cua, {} es descarten)",
+						lot.size(), retornades, lot.size() - retornades, ex);
 				break;
 			}
 		}

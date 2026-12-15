@@ -652,6 +652,14 @@ public class TascaProgramadaServiceImpl implements TascaProgramadaService, Arxiu
 		return auditoriaSegellHelper.verificarIDesar(cadena);
 	}
 
+	/** Durada màxima de "Verificar-les totes" (petició síncrona): la resta, a la propera verificació programada. */
+	private static final long VERIFICAR_TOTES_MAX_MS = 2 * 60_000L;
+
+	@Override
+	public long[] verificarTotesCadenesAuditoria() {
+		return auditoriaSegellHelper.verificarTotes(System.currentTimeMillis() + VERIFICAR_TOTES_MAX_MS);
+	}
+
 	/**
 	 * Mètode per cercar i intentar mirgrar a arxiu tots els expedients pendents amb reintents
 	 */

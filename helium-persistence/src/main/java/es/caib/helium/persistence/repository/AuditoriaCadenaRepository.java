@@ -26,6 +26,10 @@ public interface AuditoriaCadenaRepository extends JpaRepository<AuditoriaCadena
 			"or c.verificatData < :reverificar order by c.verificatData asc nulls first, c.cadena asc")
 	List<String> findPerVerificar(@Param("reverificar") Date reverificar, Pageable pageable);
 
+	/** Totes les cadenes, per ordre (verificació a demanda de totes). */
+	@Query("select c.cadena from AuditoriaCadena c where c.cadena > :darrera order by c.cadena")
+	List<String> findCadenesDesDe(@Param("darrera") String darrera, Pageable pageable);
+
 	@Query("select count(c) from AuditoriaCadena c where c.verificatOk = false")
 	long countAmbErrors();
 

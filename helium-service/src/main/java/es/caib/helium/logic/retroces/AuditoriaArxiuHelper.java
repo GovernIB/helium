@@ -106,15 +106,17 @@ public class AuditoriaArxiuHelper {
 	 * toquen, degrada i aplica la retenció final.
 	 *
 	 * @param limit hora (en ms) a partir de la qual s'atura; continuarà a la propera execució.
+	 * @return el nombre d'expedients amb l'auditoria arxivada.
 	 */
-	public void executar(long limit) {
+	public int executar(long limit) {
+		int arxivats = 0;
 		for (ExpedientTipus tipus : expedientTipusRepository.findAll()) {
 			if (System.currentTimeMillis() > limit) {
-				return;
+				return arxivats;
 			}
 			try {
 				if (config.getAuditoriaArxivarMode(tipus) == RetrocesConfig.ModeArxivat.DOCUMENT) {
-					arxivarTipus(tipus, limit);
+					arxivats += arxivarTipus(tipus, limit);
 				}
 				degradarIPurgar(tipus);
 				auditoriaConsultaHelper.purgar(tipus);
@@ -125,9 +127,11 @@ public class AuditoriaArxiuHelper {
 		// Files sense tipus (p. ex. les purgues del retrocés): valors globals
 		degradarIPurgar(null);
 		auditoriaConsultaHelper.purgar(null);
+		return arxivats;
 	}
 
-	private void arxivarTipus(ExpedientTipus tipus, long limit) {
+	private int arxivarTipus(ExpedientTipus tipus, long limit) {
+		int arxivats = 0;
 		Date data = menysDies(new Date(), config.getAuditoriaArxivarDiesFinalitzat(tipus));
 		List<Long> expedients = expedientLoggerRepository.findExpedientsFinalitzatsAmbAuditoria(
 				tipus.getId(),
@@ -135,14 +139,18 @@ public class AuditoriaArxiuHelper {
 				PageRequest.of(0, Math.max(1, config.getPurgaLot())));
 		for (Long expedientId : expedients) {
 			if (System.currentTimeMillis() > limit) {
-				return;
+				return arxivats;
 			}
 			try {
-				transaccioNova().executeWithoutResult(status -> arxivar(expedientId));
+				Integer files = transaccioNova().execute(status -> arxivar(expedientId));
+				if (files != null && files > 0) {
+					arxivats++;
+				}
 			} catch (Exception ex) {
 				log.error("No s'ha pogut arxivar l'auditoria de l'expedient {}", expedientId, ex);
 			}
 		}
+		return arxivats;
 	}
 
 	/**

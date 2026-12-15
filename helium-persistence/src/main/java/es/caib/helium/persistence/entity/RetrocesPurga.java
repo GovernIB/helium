@@ -53,6 +53,10 @@ public class RetrocesPurga implements Serializable {
 	@Column(name = "documents")
 	private Long documents;
 
+	/** Expedients amb l'auditoria arxivada (AuditoriaArxiuHelper). */
+	@Column(name = "arxivats")
+	private Long arxivats;
+
 	@Column(name = "error", length = 1024)
 	private String error;
 

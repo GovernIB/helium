@@ -55,6 +55,26 @@ public class RetrocesAdminController extends BaseController {
 		return "redirect:/retroces";
 	}
 
+	/** Torna a verificar ara totes les cadenes de segells de l'auditoria (amb una durada màxima). */
+	@RequestMapping(value = "/verificarTotes", method = RequestMethod.POST)
+	public String verificarTotes(HttpServletRequest request) {
+		try {
+			long[] resultat = tascaProgramadaService.verificarTotesCadenesAuditoria();
+			Object[] arguments = {resultat[0], resultat[1]};
+			if (resultat[1] > 0) {
+				MissatgesHelper.error(request, getMessage(request, "retroces.admin.integritat.verificarTotes.errors", arguments));
+			} else {
+				MissatgesHelper.success(request, getMessage(request, "retroces.admin.integritat.verificarTotes.ok", arguments));
+			}
+			if (resultat[2] > 0) {
+				MissatgesHelper.warning(request, getMessage(request, "retroces.admin.integritat.verificarTotes.parcial"));
+			}
+		} catch (Exception ex) {
+			MissatgesHelper.error(request, getMessage(request, "retroces.admin.integritat.verificar.error") + ": " + ex.getMessage(), ex);
+		}
+		return "redirect:/retroces";
+	}
+
 	/** Torna a verificar ara una cadena de segells de l'auditoria. */
 	@RequestMapping(value = "/verificar", method = RequestMethod.POST)
 	public String verificar(

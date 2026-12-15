@@ -40,6 +40,8 @@ public class AuditoriaConsultaAdminTest {
 	private RetrocesConfig config;
 	@Mock
 	private AuditoriaConsultaRepository auditoriaConsultaRepository;
+	@Mock
+	private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
 	@InjectMocks
 	private AuditoriaConsultaHelper consultes;
@@ -91,6 +93,25 @@ public class AuditoriaConsultaAdminTest {
 		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("usuari2", null));
 		consultes.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENT, "1", "DOC1");
 		assertEquals(4, consultes.pendents());
+	}
+
+	@Test
+	void unLotQueNoEsPotDesarTornaALaCua() {
+		when(config.isAuditoriaConsultes(any())).thenReturn(true);
+		when(transactionManager.getTransaction(any()))
+				.thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
+		when(auditoriaConsultaRepository.saveAll(any()))
+				.thenThrow(new IllegalStateException("BD no disponible"))
+				.thenReturn(java.util.List.of());
+		consultes.registrar(expedient, AuditoriaConsultaElementEnumDto.DADES, null, null);
+		consultes.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENT, "1", "DOC1");
+
+		consultes.escriure();
+		assertEquals(2, consultes.pendents());
+
+		consultes.escriure();
+		assertEquals(0, consultes.pendents());
+		org.mockito.Mockito.verify(auditoriaConsultaRepository, org.mockito.Mockito.times(2)).saveAll(any());
 	}
 
 	@Test

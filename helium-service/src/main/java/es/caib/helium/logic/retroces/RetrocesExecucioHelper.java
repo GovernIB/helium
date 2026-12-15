@@ -103,6 +103,8 @@ public class RetrocesExecucioHelper {
 	@Resource
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Resource
+	private es.caib.helium.commons.utils.MessageHelper messageHelper;
+	@Resource
 	private ExpedientLoggerRepository expedientLoggerRepository;
 	@Resource
 	private ExpedientDocumentRepository expedientDocumentRepository;
@@ -280,7 +282,7 @@ public class RetrocesExecucioHelper {
 			return pla;
 		}
 		if (!config.isActiu(expedient.getTipus())) {
-			prev.getErrors().add("El tipus d'expedient no té el retrocés actiu.");
+			prev.getErrors().add(config.motiuInactiu(expedient.getTipus()));
 			return pla;
 		}
 		RetrocesOperacio retroces = retrocesOperacioRepository.findByLogId(logId);
@@ -1034,9 +1036,18 @@ public class RetrocesExecucioHelper {
 		return dto;
 	}
 
-	private static String descripcioOperacio(ExpedientLog log) {
-		return log.getAccioTipus().name() + (log.getDescripcio() != null ? " " + log.getDescripcio() : "")
-				+ " (#" + log.getId() + ")";
+	/** "Nom de l'acció [descripció] (#id)", amb el nom traduït de l'acció (el codi si no té traducció). */
+	private String descripcioOperacio(ExpedientLog log) {
+		return nomAccio(log) + (log.getDescripcio() != null ? " " + log.getDescripcio() : "") + " (#" + log.getId() + ")";
+	}
+
+	private String nomAccio(ExpedientLog log) {
+		String codi = log.getAccioTipus().name();
+		if (messageHelper == null) {
+			return codi;
+		}
+		String nom = messageHelper.getMessage("expedient.log.accio." + codi);
+		return nom == null || nom.startsWith("???") ? codi : nom;
 	}
 
 	private String ambit(Expedient expedient, RetrocesDelta delta) {

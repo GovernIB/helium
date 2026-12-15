@@ -41,7 +41,7 @@
 					</dd>
 					<c:if test="${not empty estat.purgaDataFi}">
 						<dt><spring:message code="retroces.admin.purga.resultat"/></dt>
-						<dd><spring:message code="retroces.admin.purga.comptadors" arguments="${estat.purgaExpedients},${estat.purgaOperacions},${estat.purgaDocuments}"/></dd>
+						<dd><spring:message code="retroces.admin.purga.comptadors" arguments="${estat.purgaExpedients},${estat.purgaOperacions},${estat.purgaDocuments},${empty estat.purgaArxivats ? 0 : estat.purgaArxivats}"/></dd>
 					</c:if>
 					<c:if test="${not empty estat.purgaError}">
 						<dt><spring:message code="expedient.log.resultat.ERROR"/></dt>
@@ -66,7 +66,12 @@
 						</c:choose>
 					</dd>
 					<dt><spring:message code="retroces.admin.integritat.cadenes"/></dt>
-					<dd><spring:message code="retroces.admin.integritat.cadenes.valor" arguments="${estat.segellCadenes},${estat.segellCadenesPendentsVerificar},${estat.segellCadenesAmbErrors}"/></dd>
+					<dd>
+						<spring:message code="retroces.admin.integritat.cadenes.valor" arguments="${estat.segellCadenes},${estat.segellCadenesPendentsVerificar},${estat.segellCadenesAmbErrors}"/>
+						<form method="post" action="<c:url value="/retroces/verificarTotes"/>" style="display: inline; margin-left: 8px;" onsubmit="return webutilConfirmarEnviament(event, this, '<spring:message code="retroces.admin.integritat.verificarTotes.confirmacio" javaScriptEscape="true"/>');">
+							<button type="submit" class="btn btn-default btn-xs"><span class="fa fa-check-square-o"></span> <spring:message code="retroces.admin.integritat.verificarTotes"/></button>
+						</form>
+					</dd>
 					<dt><spring:message code="retroces.admin.integritat.pendents"/></dt>
 					<dd>${estat.segellFilesPendents}</dd>
 					<dt><spring:message code="retroces.admin.integritat.reverificar"/></dt>

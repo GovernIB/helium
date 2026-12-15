@@ -60,7 +60,7 @@
 											<button type="button" class="btn btn-default btn-sm" disabled="disabled" title="${fn:escapeXml(punt.motiu)}"><span class="fa fa-undo"></span>&nbsp;<spring:message code="expedient.registre.punts.tornar"/></button>
 										</c:otherwise>
 									</c:choose>
-									<form method="post" action="<c:url value="/modal/expedient/${expedient.id}/registre/punts/${punt.id}/esborrar"/>" onsubmit="return confirm('<spring:message code="expedient.registre.punts.esborrar.confirmacio" javaScriptEscape="true"/>');">
+									<form method="post" action="<c:url value="/modal/expedient/${expedient.id}/registre/punts/${punt.id}/esborrar"/>" onsubmit="return webutilConfirmarEnviament(event, this, '<spring:message code="expedient.registre.punts.esborrar.confirmacio" javaScriptEscape="true"/>');">
 										<button type="submit" class="btn btn-default btn-sm" title="<spring:message code='expedient.registre.punts.esborrar'/>"><span class="fa fa-trash"></span></button>
 									</form>
 								</c:if>

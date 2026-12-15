@@ -236,6 +236,37 @@ public class AuditoriaSegellHelper {
 	// ---------------------------------------------------------------------------------------------------------------
 	// Verificació
 
+	/**
+	 * Verifica totes les cadenes ara (botó "Verificar-les totes" de l'administració) i en desa el resultat.
+	 *
+	 * @param limit hora (en ms) a partir de la qual s'atura.
+	 * @return {cadenes verificades, cadenes amb errors, 1 si s'ha aturat pel límit abans d'acabar}.
+	 */
+	public long[] verificarTotes(long limit) {
+		long[] resultat = new long[3];
+		// Totes les cadenes comencen per una lletra (X, T, N, G): l'espai és anterior a totes (Oracle no admet "")
+		String darrera = " ";
+		while (true) {
+			List<String> cadenes = auditoriaCadenaRepository.findCadenesDesDe(darrera, PageRequest.of(0, LOT_VERIFICAR));
+			if (cadenes.isEmpty()) {
+				return resultat;
+			}
+			for (String cadena : cadenes) {
+				if (System.currentTimeMillis() > limit) {
+					resultat[2] = 1;
+					return resultat;
+				}
+				AuditoriaVerificacioDto verificacio = verificarIDesar(cadena);
+				resultat[0]++;
+				if (!verificacio.isOk()) {
+					resultat[1]++;
+					log.error("La verificació d'integritat de l'auditoria (cadena {}) ha fallat: {}", cadena, verificacio.getErrors());
+				}
+				darrera = cadena;
+			}
+		}
+	}
+
 	/** Verifica la cadena d'un expedient i en desa el resultat. */
 	public AuditoriaVerificacioDto verificarExpedient(Expedient expedient) {
 		return verificarIDesar(ExpedientLog.cadenaPer(expedient.getId(), null, null));

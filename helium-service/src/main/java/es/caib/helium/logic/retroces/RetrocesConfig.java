@@ -71,6 +71,20 @@ public class RetrocesConfig {
 				&& getBoolean(RetrocesParametreEnumDto.ACTIU, tipus);
 	}
 
+	/** Per què el retrocés no és actiu per al tipus (per als missatges; vegeu {@link #isActiu}). */
+	public String motiuInactiu(ExpedientTipus tipus) {
+		if (tipus == null) {
+			return "L'expedient no té tipus.";
+		}
+		if (!tipus.isAmbAuditoria()) {
+			return "El tipus d'expedient no té l'auditoria activa, i el retrocés la necessita.";
+		}
+		if (!tipus.isAmbRetroaccio()) {
+			return "El tipus d'expedient no té el retrocés actiu.";
+		}
+		return "El retrocés està desactivat a la configuració de l'aplicació (paràmetre «Retrocés actiu»).";
+	}
+
 	/**
 	 * Es desa l'auditoria dels expedients del tipus (marca del tipus). Sense tipus (files d'administració), sí.
 	 */

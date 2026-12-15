@@ -2023,7 +2023,7 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 			execucioMassivaExpedientRepository.save(ome);
 		} catch (Exception ex) {
 			logger.error(
-					"OPERACIO:" + ome.getId() + ". No s'ha pogut eliminar la informació de registre de l'expedient",
+					"OPERACIO:" + ome.getId() + ". No s'ha pogut eliminar la informació de retrocés de l'expedient",
 					ex);
 			throw ex;
 		}

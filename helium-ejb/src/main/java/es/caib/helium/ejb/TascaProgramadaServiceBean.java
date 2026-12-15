@@ -97,6 +97,12 @@ public class TascaProgramadaServiceBean extends AbstractServiceEjb<TascaPrograma
 	}
 
 	@Override
+	@RolesAllowed({"HEL_ADMIN"})
+	public long[] verificarTotesCadenesAuditoria() {
+		return delegateService.verificarTotesCadenesAuditoria();
+	}
+
+	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public void migrarExpedientsDocumentsArxiu() {
 		delegateService.migrarExpedientsDocumentsArxiu();

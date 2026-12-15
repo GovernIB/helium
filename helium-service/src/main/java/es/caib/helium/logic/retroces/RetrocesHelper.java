@@ -314,7 +314,10 @@ public class RetrocesHelper {
 		return false;
 	}
 
-	/** Marca l'operació com a bloquejant (té efectes que no es poden desfer). */
+	/**
+	 * Marca l'operació com a bloquejant (té efectes que no es poden desfer). Punt d'extensió per a operacions noves
+	 * (guia de desenvolupadors, 10.1): avui els bloquejants surten dels handlers NO_RETROCEDIBLE i del canvi de dataFi.
+	 */
 	public void marcarBloquejant(Expedient expedient) {
 		OperacioExpedient operacio = operacio(expedient);
 		if (operacio != null) {
