@@ -10,6 +10,9 @@ interface ToolbarProps {
     redo: () => void;
     canUndo: boolean;
     canRedo: boolean;
+    zoom?: (pas: 1 | -1 | 0) => void;
+    lupa?: boolean;
+    toggleLupa?: () => void;
     pantallaCompleta: boolean;
     togglePantallaCompleta?: () => void;
     style?: CSSProperties;
@@ -27,7 +30,7 @@ const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 
 const Toolbar = (props: ToolbarProps) => {
     const {
-        showCode, download, save, upload, undo, redo, canUndo, canRedo,
+        showCode, download, save, upload, undo, redo, canUndo, canRedo, zoom, lupa, toggleLupa,
         pantallaCompleta, togglePantallaCompleta, style,
     } = props;
     return (
@@ -46,6 +49,36 @@ const Toolbar = (props: ToolbarProps) => {
                     </Icona>
                 </button>
             </div>
+            {zoom && <div className="separator"/>}
+            {zoom && <div className="grup">
+                <button title="Apropar (Ctrl+roda)" aria-label="Apropar" onClick={() => zoom(1)}>
+                    <Icona>
+                        <circle cx="10.5" cy="10.5" r="6.5"/>
+                        <path d="M15.5 15.5L20 20M8 10.5H13M10.5 8V13"/>
+                    </Icona>
+                </button>
+                <button title="Allunyar (Ctrl+roda)" aria-label="Allunyar" onClick={() => zoom(-1)}>
+                    <Icona>
+                        <circle cx="10.5" cy="10.5" r="6.5"/>
+                        <path d="M15.5 15.5L20 20M8 10.5H13"/>
+                    </Icona>
+                </button>
+                {toggleLupa && (<button title={lupa ? 'Desactivar la lupa (Esc)' : 'Lupa: amplia el que hi ha al voltant del cursor'}
+                        aria-label="Lupa" aria-pressed={!!lupa} className={lupa ? 'premut' : undefined}
+                        onClick={toggleLupa}>
+                    <Icona>
+                        <circle cx="10.5" cy="10.5" r="6.5"/>
+                        <path d="M15.5 15.5L20 20"/>
+                        <path d="M7.5 9.5C8 8.3 9 7.6 10.2 7.5"/>
+                    </Icona>
+                </button>)}
+                <button title="Ajustar el diagrama a la finestra" aria-label="Ajustar a la finestra" onClick={() => zoom(0)}>
+                    <Icona>
+                        <path d="M4 9V4H9M20 9V4H15M4 15V20H9M20 15V20H15"/>
+                        <rect x="9" y="9" width="6" height="6"/>
+                    </Icona>
+                </button>
+            </div>}
             {(showCode || upload || download || save) && <div className="separator"/>}
             <div className="grup">
                 {showCode && (<button title="Codi" onClick={showCode}>

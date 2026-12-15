@@ -18,6 +18,7 @@ import {demanarRepintat, enviarIde, esModeIde, registrarIde} from './ide';
 
 import Modal from './components/Modal';
 import Toolbar from './components/Toolbar';
+import { activarLupa } from './helium/Lupa';
 import LoadingOverlay from "./components/LoadingOverlay";
 
 import flowableModdle from './flowable/flowable.json';
@@ -92,6 +93,7 @@ interface CommandStack {
 
 interface Canvas {
     resized(): void;
+    zoom(nivell: string | number, centre?: string): number;
 }
 
 interface FormError {
@@ -125,6 +127,26 @@ const App = () => {
     const [ampladaPropietats, setAmpladaPropietats] = React.useState<number>(llegirAmpladaPropietats);
     const [redimensionant, setRedimensionant] = React.useState<boolean>(false);
     const [pantallaCompleta, setPantallaCompleta] = React.useState<boolean>(false);
+    const [lupa, setLupa] = React.useState<boolean>(false);
+    const toggleLupa = React.useCallback(() => setLupa((actual) => !actual), []);
+
+    // La lupa es crea en activar-la i es treu en desactivar-la; Esc també la desactiva
+    React.useEffect(() => {
+        if (!lupa || !modelerRef.current) {
+            return;
+        }
+        const desactivar = activarLupa(modelerRef.current);
+        const tecla = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setLupa(false);
+            }
+        };
+        document.addEventListener('keydown', tecla);
+        return () => {
+            document.removeEventListener('keydown', tecla);
+            desactivar();
+        };
+    }, [lupa]);
     const [modalOpen, setModalOpen] = React.useState<boolean>(false);
     const [modalDespOpen, setModalDespOpen] = React.useState<boolean>(false);
     const [modalContent, setModalContent] = React.useState<string>();
@@ -339,6 +361,20 @@ const App = () => {
     };
 
     // A l'IDE desfer i refer s'apliquen al document, que és la font de veritat, i el diagrama es torna a carregar
+    /** Zoom des de la barra: 1 apropa, -1 allunya (centrat, com Ctrl+roda), 0 ajusta el diagrama a la finestra. */
+    const zoom = React.useCallback((pas: 1 | -1 | 0) => {
+        const modeler = modelerRef.current;
+        if (!modeler) {
+            return;
+        }
+        if (pas === 0) {
+            modeler.get<Canvas>('canvas').zoom('fit-viewport', 'auto');
+        } else {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            modeler.get<any>('zoomScroll').stepZoom(pas);
+        }
+    }, []);
+
     const undo = React.useCallback(() => {
         if (modeIde) {
             enviarIde({tipus: 'desfer'});
@@ -713,7 +749,7 @@ const App = () => {
                 {/* A l'IDE el codi és a la pestanya de text, i desar o publicar es fa des de l'IDE */}
                 <Toolbar showCode={modeIde ? undefined : showCode} download={modeIde ? undefined : download}
                          save={modeIde ? undefined : save} upload={isNew && !modeIde ? upload : undefined}
-                         undo={undo} redo={redo} canUndo={modeIde || canUndo} canRedo={modeIde || canRedo}
+                         undo={undo} redo={redo} zoom={zoom} lupa={lupa} toggleLupa={toggleLupa} canUndo={modeIde || canUndo} canRedo={modeIde || canRedo}
                          pantallaCompleta={pantallaCompleta}
                          togglePantallaCompleta={modeIde ? undefined : togglePantallaCompleta}
                          style={{right: ampladaPropietats + 40}}/>

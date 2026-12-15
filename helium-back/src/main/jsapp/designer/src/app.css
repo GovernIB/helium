@@ -338,3 +338,27 @@ html[data-tema="fosc"] .helium-tooltip {
 .helium-ajuda p { margin: 0 0 6px; }
 .helium-ajuda ul { margin: 0; padding-left: 18px; }
 .helium-ajuda li { margin-bottom: 4px; }
+
+/* Lupa del diagrama (helium/Lupa.ts) */
+.helium-lupa {
+	position: absolute;
+	z-index: 20;
+	overflow: hidden;
+	border-radius: 50%;
+	border: 2px solid #8a8f99;
+	/* Translúcid: a sota s'hi veu el diagrama a mida real */
+	background: rgba(255, 255, 255, 0.72);
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+	pointer-events: none;
+}
+.helium-lupa svg {
+	display: block;
+}
+/* Cap element de la còpia no ha de rebre el ratolí (bpmn-js en posa a pointer-events: all) */
+.helium-lupa,
+.helium-lupa * {
+	pointer-events: none !important;
+}
+[data-tema='fosc'] .helium-lupa {
+	background: color-mix(in srgb, var(--ide-fons, #1e1f22) 72%, transparent);
+}
