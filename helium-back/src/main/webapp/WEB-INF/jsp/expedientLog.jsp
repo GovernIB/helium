@@ -19,6 +19,8 @@
 #contingut-registre th.registre-ordre {cursor: pointer; white-space: nowrap;}
 #contingut-registre .registre-filtre .input-group-addon {cursor: pointer;}
 #contingut-registre .registre-opcions .btn-group {margin-right: 6px;}
+#contingut-registre .registre-eines {margin: 0 0 12px 0;}
+#contingut-registre .registre-eines .btn {margin: 0 4px 4px 0;}
 #contingut-registre table.registre-operacions {margin-bottom: 10px;}
 #contingut-registre table.registre-operacions td {vertical-align: top;}
 #contingut-registre table.registre-operacions td.registre-data {white-space: nowrap;}
@@ -137,14 +139,6 @@
 				<button type="button" class="btn btn-default<c:if test="${vista == 'UNICA'}"> active</c:if>" onclick="registreOpcio('vista', 'UNICA');" title="<spring:message code='expedient.registre.vista.UNICA.info'/>"><span class="fa fa-bars"></span>&nbsp;<spring:message code="expedient.registre.vista.UNICA"/></button>
 			</div>
 			</c:if>
-			<a class="btn btn-default" id="registre-csv" href="#"><span class="fa fa-download"></span>&nbsp;<spring:message code="expedient.registre.exportar.csv"/></a>
-			<c:if test="${!perEstats}">
-				<a id="registre-flux" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/flux"/>" title="<spring:message code='expedient.registre.flux.info'/>"><span class="fa fa-share-alt"></span>&nbsp;<spring:message code="expedient.registre.flux"/></a>
-			</c:if>
-			<a id="registre-consultes" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/consultes"/>" title="<spring:message code='expedient.registre.consultes.info'/>"><span class="fa fa-eye"></span>&nbsp;<spring:message code="expedient.registre.consultes"/></a>
-			<c:if test="${expedient.permisAdministration}">
-				<a id="registre-integritat" class="btn btn-default registre-modal" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/integritat"/>" title="<spring:message code='expedient.registre.integritat.info'/>"><span class="fa fa-shield"></span>&nbsp;<spring:message code="expedient.registre.integritat"/></a>
-			</c:if>
 		</div>
 		<div class="col-md-2">
 			<div class="pull-right">
@@ -154,6 +148,19 @@
 		</div>
 	</div>
 </form>
+<%-- Eines del registre (no formen part del filtre) --%>
+<div class="registre-eines">
+		<a class="btn btn-default" id="registre-csv" href="#"><span class="fa fa-download"></span>&nbsp;<spring:message code="expedient.registre.exportar.csv"/></a>
+		<c:if test="${!perEstats}">
+			<a id="registre-flux" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/flux"/>" title="<spring:message code='expedient.registre.flux.info'/>"><span class="fa fa-share-alt"></span>&nbsp;<spring:message code="expedient.registre.flux"/></a>
+		</c:if>
+		<a id="registre-punts" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/punts"/>" title="<spring:message code='expedient.registre.punts.info'/>"><span class="fa fa-flag"></span>&nbsp;<spring:message code="expedient.registre.punts"/></a>
+		<a id="registre-comparar" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/comparar"/>" title="<spring:message code='expedient.registre.comparar.info'/>"><span class="fa fa-columns"></span>&nbsp;<spring:message code="expedient.registre.comparar"/></a>
+		<a id="registre-consultes" class="btn btn-default registre-modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/consultes"/>" title="<spring:message code='expedient.registre.consultes.info'/>"><span class="fa fa-eye"></span>&nbsp;<spring:message code="expedient.registre.consultes"/></a>
+		<c:if test="${expedient.permisAdministration}">
+			<a id="registre-integritat" class="btn btn-default registre-modal" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/registre/integritat"/>" title="<spring:message code='expedient.registre.integritat.info'/>"><span class="fa fa-shield"></span>&nbsp;<spring:message code="expedient.registre.integritat"/></a>
+		</c:if>
+</div>
 
 <c:choose>
 	<c:when test="${numOperacions == 0}">

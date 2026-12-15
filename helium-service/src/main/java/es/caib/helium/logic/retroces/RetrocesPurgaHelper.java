@@ -65,6 +65,8 @@ public class RetrocesPurgaHelper {
 	@Resource
 	private RetrocesConfig config;
 	@Resource
+	private es.caib.helium.persistence.repository.RetrocesPuntRepository retrocesPuntRepository;
+	@Resource
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Resource
 	private RetrocesPurgaRepository retrocesPurgaRepository;
@@ -176,6 +178,8 @@ public class RetrocesPurgaHelper {
 	public long buidarExpedient(Expedient expedient) {
 		long[] comptadors = new long[3];
 		purgarExpedient(expedient.getId(), senseLimit(), comptadors);
+		// Sense deltes, els punts de retrocés ja no permeten tornar-hi ni comparar
+		retrocesPuntRepository.deleteByExpedientId(expedient.getId());
 		expedientLoggerHelper.afegirLogExpedient(
 				expedient.getId(),
 				ExpedientLogAccioTipus.RETROCES_PURGAR,

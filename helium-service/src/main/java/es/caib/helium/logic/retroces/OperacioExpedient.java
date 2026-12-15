@@ -51,6 +51,8 @@ public class OperacioExpedient {
 	private final Set<String> codisDocuments = new TreeSet<>();
 	private final Map<String, String> valorsAuditoria = new LinkedHashMap<>();
 	private boolean bloquejant;
+	/** Punts de retrocés marcats per handlers dins l'operació: es desen en tancar-la, ancorats "abans" de l'arrel. */
+	private final List<String> punts = new ArrayList<>();
 	private String error;
 	/** Efectes externs dels handlers i scripts executats dins l'operació. */
 	private final List<RetrocesCompensacio> compensacions = new ArrayList<>();

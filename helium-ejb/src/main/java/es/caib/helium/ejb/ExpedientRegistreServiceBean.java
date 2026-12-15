@@ -93,6 +93,46 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public List<es.caib.helium.commons.dto.RetrocesPuntDto> registrePuntsFind(
+			Long expedientId) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registrePuntsFind(expedientId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public es.caib.helium.commons.dto.RetrocesPuntDto registrePuntCrear(
+			Long expedientId,
+			String nom) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registrePuntCrear(expedientId, nom);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public void registrePuntEsborrar(
+			Long expedientId,
+			Long puntId) throws NoTrobatException, PermisDenegatException {
+		delegateService.registrePuntEsborrar(expedientId, puntId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public Long registrePuntOperacioRetroces(
+			Long expedientId,
+			Long puntId) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registrePuntOperacioRetroces(expedientId, puntId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public es.caib.helium.commons.dto.RegistreComparacioDto registreComparar(
+			Long expedientId,
+			String des,
+			String fins) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registreComparar(expedientId, des, fins);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public RetrocesPrevisualitzacioDto registrePrevisualitzarRetroces(
 			Long expedientId,
 			Long logId,

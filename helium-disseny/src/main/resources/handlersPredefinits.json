@@ -188,6 +188,21 @@
         "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
+        "classe" : "es.caib.helium.logic.bpmn.ExpedientPuntRetrocesHandler",
+        "nom" : "Marcar un punt de retrocés",
+        "descripcio" : "Marca un punt de retrocés amb nom amb l'estat de l'expedient just abans de l'operació en curs (per exemple, \"Abans d'enviar a signar\"). Des de la pestanya Registre s'hi pot tornar o comparar-ne l'estat.",
+        "parametres" : [
+            {
+                "codi": "nom",
+                "nom" : "Nom del punt",
+                "obligatori" : true,
+                "param" : "nom",
+                "paramDesc" : "Nom del punt de retrocés"
+            }],
+        "agrupacio" : "EXPEDIENTS",
+        "retroces" : "SENSE_EFECTES_EXTERNS"
+    },
+    {
         "classe" : "es.caib.helium.logic.bpmn.ExpedientConsultarHandler",
         "nom" : "Consultar informació d'un Expedient i deixar la informació en variables",
         "descripcio" : "Handler que permet consultar la informació d'un expedient.",

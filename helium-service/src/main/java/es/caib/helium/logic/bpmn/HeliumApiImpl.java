@@ -822,6 +822,11 @@ public class HeliumApiImpl implements HeliumApi {
 	}
 
 	@Override
+	public void expedientPuntRetroces(String nom) {
+		serveis.getRetrocesHelper().marcarPunt(expedient, es.caib.helium.logic.retroces.RetrocesPuntHelper.validarNom(nom));
+	}
+
+	@Override
 	public void procesTitolModificar(String titol) {
 		serveis.getWorkflowEngineApi().setProcessInstanceTitol(processIdObligatori(), titol);
 	}

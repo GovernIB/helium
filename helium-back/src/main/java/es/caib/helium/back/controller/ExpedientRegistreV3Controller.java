@@ -224,6 +224,85 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		return "expedient/registreRetroces";
 	}
 
+	/** Punts de retrocés amb nom (modal): llista, tornar-hi, esborrar i crear-ne un amb l'estat actual. */
+	@RequestMapping(value = "/{expedientId}/registre/punts", method = RequestMethod.GET)
+	public String punts(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			Model model) {
+		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
+		model.addAttribute("punts", expedientRegistreService.registrePuntsFind(expedientId));
+		return "expedient/registrePunts";
+	}
+
+	@RequestMapping(value = "/{expedientId}/registre/punts", method = RequestMethod.POST)
+	public String puntCrear(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@RequestParam(value = "nom", required = false) String nom,
+			Model model) {
+		try {
+			expedientRegistreService.registrePuntCrear(expedientId, nom);
+			MissatgesHelper.success(request, getMessage(request, "expedient.registre.punts.creat"));
+		} catch (Exception ex) {
+			logger.error("No s'ha pogut crear el punt de retrocés (expedientId=" + expedientId + ")", ex);
+			MissatgesHelper.error(request, missatge(ex));
+		}
+		return punts(request, expedientId, model);
+	}
+
+	@RequestMapping(value = "/{expedientId}/registre/punts/{puntId}/esborrar", method = RequestMethod.POST)
+	public String puntEsborrar(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@PathVariable Long puntId,
+			Model model) {
+		try {
+			expedientRegistreService.registrePuntEsborrar(expedientId, puntId);
+			MissatgesHelper.success(request, getMessage(request, "expedient.registre.punts.esborrat"));
+		} catch (Exception ex) {
+			logger.error("No s'ha pogut esborrar el punt de retrocés (puntId=" + puntId + ")", ex);
+			MissatgesHelper.error(request, missatge(ex));
+		}
+		return punts(request, expedientId, model);
+	}
+
+	/** Tornar a un punt: previsualització del retrocés temporal des de la primera operació posterior. */
+	@RequestMapping(value = "/{expedientId}/registre/punts/{puntId}/retroces", method = RequestMethod.GET)
+	public String puntRetroces(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@PathVariable Long puntId,
+			Model model) {
+		Long logId;
+		try {
+			logId = expedientRegistreService.registrePuntOperacioRetroces(expedientId, puntId);
+		} catch (Exception ex) {
+			MissatgesHelper.error(request, missatge(ex));
+			return punts(request, expedientId, model);
+		}
+		return retrocesPrevisualitzar(request, expedientId, logId, RetrocesModeEnumDto.PUNT, model);
+	}
+
+	/** Comparador de l'estat de l'expedient entre dos moments (modal). */
+	@RequestMapping(value = "/{expedientId}/registre/comparar", method = RequestMethod.GET)
+	public String comparar(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@RequestParam(value = "des", required = false) String des,
+			@RequestParam(value = "fins", required = false) String fins,
+			Model model) {
+		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
+		try {
+			model.addAttribute("comparacio", expedientRegistreService.registreComparar(expedientId, des, fins));
+		} catch (Exception ex) {
+			logger.error("No s'ha pogut comparar l'estat de l'expedient (expedientId=" + expedientId + ")", ex);
+			MissatgesHelper.error(request, missatge(ex));
+			model.addAttribute("comparacio", expedientRegistreService.registreComparar(expedientId, null, null));
+		}
+		return "expedient/registreComparar";
+	}
+
 	/** Executa un retrocés (selectiu o temporal) o refà un retrocés. */
 	@RequestMapping(value = "/{expedientId}/registre/{logId}/retroces", method = RequestMethod.POST)
 	public String retrocesExecutar(

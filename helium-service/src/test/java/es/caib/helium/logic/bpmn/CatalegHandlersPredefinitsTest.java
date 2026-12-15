@@ -110,7 +110,7 @@ public class CatalegHandlersPredefinitsTest {
 		// Si se n'implementa o se'n treu algun, s'ha de treure de PENDENTS
 		assertTrue(cataleg.containsAll(PENDENTS), "Pendents que ja no són al catàleg: " + PENDENTS);
 		assertFalse(cataleg.isEmpty());
-		assertEquals(41, cataleg.size());
+		assertEquals(42, cataleg.size());
 	}
 
 	private static JsonNode llegirCataleg() throws Exception {

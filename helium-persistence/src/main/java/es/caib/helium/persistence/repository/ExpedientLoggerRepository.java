@@ -30,6 +30,11 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 	@Query("select r from ExpedientLog r where r.expedient.id=:expedientId order by r.data")
 	List<ExpedientLog> findAmbExpedientIdOrdenatsPerData(@Param("expedientId") Long expedientId);
 
+	/** Operacions (files arrel) de l'expedient per ordre de data. */
+	@Query("select r from ExpedientLog r where r.expedient.id = :expedientId and r.operacioPareId is null " +
+			"order by r.data asc, r.id asc")
+	List<ExpedientLog> findOperacionsPerData(@Param("expedientId") Long expedientId);
+
 	/** Accions incloses en una operació (files que hi pengen). */
 	List<ExpedientLog> findByOperacioPareIdOrderByIdAsc(Long operacioPareId);
 

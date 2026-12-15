@@ -65,6 +65,8 @@ public class RetrocesHelperTest {
 	@Mock
 	private RetrocesEnCursHelper retrocesEnCursHelper;
 	@Mock
+	private es.caib.helium.persistence.repository.RetrocesPuntRepository retrocesPuntRepository;
+	@Mock
 	private ExpedientRepository expedientRepository;
 	@Mock
 	private ExpedientLoggerRepository expedientLoggerRepository;
@@ -247,6 +249,34 @@ public class RetrocesHelperTest {
 		assertEquals(OrigenOperacioEnumDto.SISTEMA, automatica.getOrigen());
 		assertEquals(RetrocesHelper.USUARI_SISTEMA, automatica.getUsuari());
 		assertEquals(automatica.getId(), retrocesDesat().getLogId());
+	}
+
+	@Test
+	void unPuntMarcatPerUnHandlerSAncoraAbansDeLOperacio() {
+		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.TASCA_COMPLETAR));
+		assertTrue(helper.marcarPunt(expedient, "Abans d'enviar a signar"));
+
+		confirmar();
+
+		ArgumentCaptor<es.caib.helium.persistence.entity.RetrocesPunt> captor =
+				ArgumentCaptor.forClass(es.caib.helium.persistence.entity.RetrocesPunt.class);
+		verify(retrocesPuntRepository).save(captor.capture());
+		es.caib.helium.persistence.entity.RetrocesPunt punt = captor.getValue();
+		assertEquals("Abans d'enviar a signar", punt.getNom());
+		assertEquals(arrel.getId(), punt.getLogId());
+		assertTrue(punt.isAbans());
+		assertEquals(es.caib.helium.persistence.entity.RetrocesPunt.Origen.HANDLER, punt.getOrigen());
+	}
+
+	@Test
+	void unPuntSenseCapCanviTambeObreLOperacio() {
+		helper.obrirOperacio(expedient);
+		helper.marcarPunt(expedient, "Punt");
+
+		confirmar();
+
+		verify(expedientLoggerRepository).save(any());
+		verify(retrocesPuntRepository).save(any());
 	}
 
 	@Test

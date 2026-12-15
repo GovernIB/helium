@@ -120,6 +120,8 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	@Autowired
 	private RetrocesPurgaHelper retrocesPurgaHelper;
 	@Autowired
+	private es.caib.helium.logic.retroces.RetrocesPuntHelper retrocesPuntHelper;
+	@Autowired
 	private AuditoriaArxiuHelper auditoriaArxiuHelper;
 	@Autowired
 	private AuditoriaResumRepository auditoriaResumRepository;
@@ -239,6 +241,73 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 						ExtendedPermission.LOG_READ,
 						ExtendedPermission.ADMINISTRATION});
 		return retrocesExecucioHelper.detallCanvis(expedient, logId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<es.caib.helium.commons.dto.RetrocesPuntDto> registrePuntsFind(
+			Long expedientId) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		return retrocesPuntHelper.llistar(expedient);
+	}
+
+	@Override
+	@Transactional
+	public es.caib.helium.commons.dto.RetrocesPuntDto registrePuntCrear(
+			Long expedientId,
+			String nom) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_MANAGE,
+						ExtendedPermission.SUPERVISION,
+						ExtendedPermission.ADMINISTRATION});
+		return retrocesPuntHelper.crear(expedient, nom);
+	}
+
+	@Override
+	@Transactional
+	public void registrePuntEsborrar(
+			Long expedientId,
+			Long puntId) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_MANAGE,
+						ExtendedPermission.SUPERVISION,
+						ExtendedPermission.ADMINISTRATION});
+		retrocesPuntHelper.esborrar(expedient, puntId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Long registrePuntOperacioRetroces(
+			Long expedientId,
+			Long puntId) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		return retrocesPuntHelper.operacioRetroces(expedient, puntId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public es.caib.helium.commons.dto.RegistreComparacioDto registreComparar(
+			Long expedientId,
+			String des,
+			String fins) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		return retrocesPuntHelper.comparar(expedient, des, fins);
 	}
 
 	/**

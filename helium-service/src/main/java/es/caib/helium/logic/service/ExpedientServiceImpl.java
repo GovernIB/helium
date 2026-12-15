@@ -320,6 +320,8 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	private ComandaHelper comandaHelper;
 	@Autowired
 	private PlatformTransactionManager transactionManager;
+	@Autowired
+	private es.caib.helium.persistence.repository.RetrocesPuntRepository retrocesPuntRepository;
 
 	@Resource
 	private ExpedientInteressatHelper expedientInteressatHelper;
@@ -778,6 +780,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		retrocesOperacioRepository.findFitxersByExpedientId(expedient.getId())
 				.forEach(es.caib.helium.persistence.fitxers.MagatzemFitxers::esborrarEnConfirmar);
 		retrocesOperacioRepository.deleteByExpedientId(expedient.getId());
+		retrocesPuntRepository.deleteByExpedientId(expedient.getId());
 		// L'auditoria arxivada torna a la taula (el document s'esborra amb l'expedient)
 		auditoriaArxiuHelper.desarxivar(expedient);
 		expedientLoggerHelper.afegirLogExpedient(

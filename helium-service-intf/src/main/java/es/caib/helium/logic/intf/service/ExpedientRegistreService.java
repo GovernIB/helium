@@ -101,6 +101,36 @@ public interface ExpedientRegistreService {
 			Long expedientId,
 			Long logId) throws NoTrobatException, PermisDenegatException;
 
+	/** Punts de retrocés amb nom de l'expedient, del més antic al més recent. */
+	public List<es.caib.helium.commons.dto.RetrocesPuntDto> registrePuntsFind(
+			Long expedientId) throws NoTrobatException, PermisDenegatException;
+
+	/** Marca un punt de retrocés amb l'estat actual de l'expedient. */
+	public es.caib.helium.commons.dto.RetrocesPuntDto registrePuntCrear(
+			Long expedientId,
+			String nom) throws NoTrobatException, PermisDenegatException;
+
+	public void registrePuntEsborrar(
+			Long expedientId,
+			Long puntId) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Operació des de la qual s'ha de fer el retrocés temporal per tornar al punt (per previsualitzar-lo i
+	 * executar-lo amb els mètodes de retrocés).
+	 */
+	public Long registrePuntOperacioRetroces(
+			Long expedientId,
+			Long puntId) throws NoTrobatException, PermisDenegatException;
+
+	/**
+	 * Compara l'estat de l'expedient entre dos moments ({@code inici}, {@code op:<logId>}, {@code punt:<id>},
+	 * {@code ara}) a partir dels deltes de les operacions que hi ha entremig.
+	 */
+	public es.caib.helium.commons.dto.RegistreComparacioDto registreComparar(
+			Long expedientId,
+			String des,
+			String fins) throws NoTrobatException, PermisDenegatException;
+
 	/**
 	 * Mostra el que farà un retrocés (canvis, conflictes, dades que es mantenen, moviment del procés i motius que
 	 * l'impedeixen) sense fer res.

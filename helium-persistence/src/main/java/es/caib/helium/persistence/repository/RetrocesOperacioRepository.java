@@ -33,6 +33,10 @@ public interface RetrocesOperacioRepository extends JpaRepository<RetrocesOperac
 			@Param("data") Date data,
 			@Param("id") Long id);
 
+	/** Totes les operacions de l'expedient amb informació de retrocés, de la més antiga a la més recent. */
+	@Query("from RetrocesOperacio r where r.expedientId = :expedientId order by r.data asc, r.id asc")
+	List<RetrocesOperacio> findByExpedientIdPerData(@Param("expedientId") Long expedientId);
+
 	/** Operacions de l'expedient posteriors a una data que es poden retrocedir fins a elles (temporals). */
 	@Query("select count(r) from RetrocesOperacio r where r.expedientId = :expedientId and r.data > :data " +
 			"and r.temporal = true and r.estat in (:estats)")

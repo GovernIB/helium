@@ -388,6 +388,15 @@ public interface HeliumApi {
 	 */
 	public void expedientBuidarLogs();
 
+	/**
+	 * Marca un punt de retrocés amb nom ("abans d'enviar a signar") amb l'estat de l'expedient just abans de
+	 * l'operació en curs. Des de la pestanya Registre s'hi pot tornar (retrocés temporal) o comparar-ne l'estat amb
+	 * un altre moment. No fa res si el tipus d'expedient no desa auditoria.
+	 *
+	 * @param nom nom del punt (màxim 255 caràcters)
+	 */
+	public void expedientPuntRetroces(String nom);
+
 	/** Modifica el títol de la instància de procés on s'executa el handler (p. ex. d'un subprocés). */
 	public void procesTitolModificar(String titol);
 

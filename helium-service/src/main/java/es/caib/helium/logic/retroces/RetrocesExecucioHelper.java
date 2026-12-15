@@ -38,6 +38,7 @@ import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
 import es.caib.helium.commons.dto.ExpedientLogDto;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
+import es.caib.helium.commons.dto.RegistreComparacioDto;
 import es.caib.helium.commons.dto.RetrocesCanviDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
 import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
@@ -194,6 +195,12 @@ public class RetrocesExecucioHelper {
 			case REFER:
 				tipus = ExpedientLogAccioTipus.EXPEDIENT_REFER;
 				break;
+			case PUNT:
+				// Si mou el motor, com un retrocés temporal (en desa la foto per poder-lo refer)
+				tipus = pla.motor != null
+						? ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES
+						: ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR;
+				break;
 			default:
 				tipus = ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR;
 		}
@@ -315,6 +322,26 @@ public class RetrocesExecucioHelper {
 						retroces.getId()));
 				pla.motor = pla.dadesArrel.getMotor();
 				break;
+			case PUNT:
+				// Totes les operacions des d'aquesta, per ordre (també les ja retrocedides i els retrocessos: els seus
+				// deltes desfets de la més recent a la més antiga deixen l'estat que hi havia abans d'aquesta)
+				pla.operacions.addAll(retrocesOperacioRepository.findPosteriors(
+						expedient.getId(),
+						retroces.getData(),
+						retroces.getId()));
+				// El motor: la foto (estat d'abans) de la primera operació que en té
+				for (int i = pla.operacions.size() - 1; i >= 0 && pla.motor == null; i--) {
+					RetrocesOperacio operacio = pla.operacions.get(i);
+					RetrocesDades dades = operacio == retroces || operacio.getId().equals(retroces.getId())
+							? pla.dadesArrel
+							: RetrocesHelper.descomprimir(operacio.getDades());
+					pla.motor = dades.getMotor();
+				}
+				if (pla.reactivaProces && pla.motor == null) {
+					prev.getErrors().add("El procés de l'expedient ha finalitzat i cap de les operacions posteriors al "
+							+ "punt no té la foto del motor per reactivar-lo.");
+				}
+				break;
 			case REFER:
 				if (!esRetroces) {
 					prev.getErrors().add("Només es poden refer els retrocessos.");
@@ -413,7 +440,7 @@ public class RetrocesExecucioHelper {
 			}
 		}
 		Map<String, Set<String>> ignorats = new HashMap<>();
-		boolean ambConflictes = mode != RetrocesModeEnumDto.TEMPORAL;
+		boolean ambConflictes = mode != RetrocesModeEnumDto.TEMPORAL && mode != RetrocesModeEnumDto.PUNT;
 		for (CanviPla canvi : canvis.values()) {
 			canvi.dto = previsualitzarCanvi(expedient, canvi.delta, ambConflictes, ignorats);
 			prev.getCanvis().add(canvi.dto);
@@ -776,6 +803,88 @@ public class RetrocesExecucioHelper {
 			detall.getCanvis().add(canvi);
 		}
 		return detall;
+	}
+
+	/**
+	 * Moment de l'expedient per comparar: l'estat just després de les operacions amb data anterior a {@code data}
+	 * (i també les de la mateixa data si {@code inclou}). Null vol dir l'inici (com a primer moment) o ara (com a
+	 * segon).
+	 */
+	@lombok.Value
+	public static class Tall {
+		Date data;
+		boolean inclou;
+
+		boolean conte(Date d) {
+			return inclou ? !d.after(data) : d.before(data);
+		}
+	}
+
+	/**
+	 * Estat de l'expedient entre dos moments a partir dels deltes de les operacions que hi ha entremig: per a cada
+	 * element modificat, el valor al primer moment (l'anterior del primer delta) i al segon (l'anterior del primer
+	 * delta posterior o, si no n'hi ha, el valor actual si el hash coincideix amb el que va deixar el darrer).
+	 */
+	public RegistreComparacioDto comparar(Expedient expedient, Tall des, Tall fins) {
+		RegistreComparacioDto comparacio = new RegistreComparacioDto();
+		Map<String, RetrocesDelta> primers = new LinkedHashMap<>();
+		Map<String, RetrocesDelta> darrers = new HashMap<>();
+		Map<String, RetrocesDelta> posteriors = new HashMap<>();
+		Set<Long> logsAmbDades = new HashSet<>();
+		int numOperacions = 0;
+		for (RetrocesOperacio operacio : retrocesOperacioRepository.findByExpedientIdPerData(expedient.getId())) {
+			Date data = operacio.getData();
+			boolean despresDes = des == null || !des.conte(data);
+			boolean finsFins = fins == null || fins.conte(data);
+			if (!despresDes) {
+				continue;
+			}
+			if (finsFins) {
+				numOperacions++;
+				logsAmbDades.add(operacio.getLogId());
+				for (RetrocesDelta delta : RetrocesHelper.descomprimir(operacio.getDades()).getDeltes()) {
+					primers.putIfAbsent(delta.getClau(), delta);
+					darrers.put(delta.getClau(), delta);
+				}
+			} else {
+				for (RetrocesDelta delta : RetrocesHelper.descomprimir(operacio.getDades()).getDeltes()) {
+					if (primers.containsKey(delta.getClau())) {
+						posteriors.putIfAbsent(delta.getClau(), delta);
+					}
+				}
+			}
+		}
+		for (Map.Entry<String, RetrocesDelta> entrada : primers.entrySet()) {
+			RetrocesDelta primer = entrada.getValue();
+			RetrocesDelta darrer = darrers.get(entrada.getKey());
+			// Valor d'abans del primer delta i el que va deixar el darrer
+			RetrocesDelta combinat = new RetrocesDelta(primer.getT(), primer.getP(), primer.getK(), primer.getC());
+			combinat.setA(primer.getA());
+			combinat.setE(primer.isE());
+			combinat.setNr(primer.isNr());
+			combinat.setH(darrer.getH());
+			combinat.setD(darrer.getD());
+			RegistreCanvisDto.Canvi canvi = canviDetall(expedient, combinat, posteriors.get(entrada.getKey()));
+			if (canvi.getNota() == null && Objects.equals(canvi.getValorAnterior(), canvi.getValorNou())) {
+				// Ha canviat i ha tornat al mateix valor
+				continue;
+			}
+			comparacio.getCanvis().add(canvi);
+		}
+		int senseDades = 0;
+		for (ExpedientLog log : expedientLoggerRepository.findOperacionsPerData(expedient.getId())) {
+			Date data = log.getData();
+			if ((des == null || !des.conte(data)) && (fins == null || fins.conte(data))
+					&& log.getResumCanvis() != null && !logsAmbDades.contains(log.getId())) {
+				senseDades++;
+			}
+		}
+		comparacio.setNumOperacions(numOperacions + senseDades);
+		if (senseDades > 0) {
+			comparacio.getAvisos().add(senseDades + " operacions del període no tenen els valors desats (retrocés "
+					+ "inactiu en aquell moment o informació ja purgada): els seus canvis no hi surten.");
+		}
+		return comparacio;
 	}
 
 	/** Per a cada delta, el de la primera operació posterior que modifica el mateix element. */

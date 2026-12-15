@@ -40,6 +40,7 @@ import es.caib.helium.persistence.repository.AccioRepository;
 import org.springframework.transaction.PlatformTransactionManager;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
+import es.caib.helium.commons.dto.RegistreComparacioDto;
 import es.caib.helium.commons.dto.RetrocesCanviDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
 import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
@@ -468,6 +469,89 @@ public class RetrocesExecucioHelperTest {
 		assertNotNull(canviDetall(detall, "secret").getNota());
 		assertEquals(RetrocesCanviDto.Tipus.EXPEDIENT, canviDetall(detall, "comentari").getTipus());
 		assertEquals(5, detall.getCanvis().size());
+	}
+
+	@Test
+	void comparadorEntreDosMomentsAmbElsDeltesDEntremig() {
+		// 5: a 1→2, b x→y · 6: a 2→3, c p→q · 7: b y→x, a 3→4 · 8: operació sense valors desats
+		RetrocesOperacio op5 = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+				dada("a", "1", "2"), dada("b", "x", "y"));
+		RetrocesOperacio op6 = operacio(6L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+				dada("a", "2", "3"), dada("c", "p", "q"));
+		RetrocesOperacio op7 = operacio(7L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+				dada("b", "y", "x"), dada("a", "3", "4"));
+		when(retrocesOperacioRepository.findByExpedientIdPerData(1L)).thenReturn(List.of(op5, op6, op7));
+		List<ExpedientLog> logs = new java.util.ArrayList<>();
+		for (long id = 5; id <= 7; id++) {
+			ExpedientLog log = expedientLoggerRepository.findById(id).get();
+			log.setData(new Date(1_000_000L * id));
+			logs.add(log);
+		}
+		ExpedientLog sense = new ExpedientLog(expedient, "u", PROCES_ID, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR);
+		sense.setId(8L);
+		sense.setData(new Date(8_000_000L));
+		sense.setResumCanvis("Dades: d");
+		logs.add(sense);
+		when(expedientLoggerRepository.findOperacionsPerData(1L)).thenReturn(logs);
+		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("4"));
+		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "b")).thenReturn(json("x"));
+		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "c")).thenReturn(json("q"));
+
+		// Després de la 5 fins després de la 6: només la 6; el valor final d'a surt de la 7
+		RegistreComparacioDto entre = helper.comparar(
+				expedient,
+				new RetrocesExecucioHelper.Tall(op5.getData(), true),
+				new RetrocesExecucioHelper.Tall(op6.getData(), true));
+		assertEquals(1, entre.getNumOperacions());
+		assertEquals(2, entre.getCanvis().size());
+		assertEquals("2", canviComparat(entre, "a").getValorAnterior());
+		assertEquals("3", canviComparat(entre, "a").getValorNou());
+		assertEquals("p", canviComparat(entre, "c").getValorAnterior());
+		assertEquals("q", canviComparat(entre, "c").getValorNou());
+		assertTrue(entre.getAvisos().isEmpty());
+
+		// De l'inici a ara: b ha tornat a x (no surt); l'operació 8 no té valors (avís)
+		RegistreComparacioDto tot = helper.comparar(expedient, null, null);
+		assertEquals(4, tot.getNumOperacions());
+		assertEquals("1", canviComparat(tot, "a").getValorAnterior());
+		assertEquals("4", canviComparat(tot, "a").getValorNou());
+		assertEquals("q", canviComparat(tot, "c").getValorNou());
+		assertTrue(tot.getCanvis().stream().noneMatch(c -> "b".equals(c.getCodi())));
+		assertEquals(1, tot.getAvisos().size());
+
+		// Abans de la 6 (punt d'un handler) fins abans de la 7: la 6
+		RegistreComparacioDto abans = helper.comparar(
+				expedient,
+				new RetrocesExecucioHelper.Tall(op6.getData(), false),
+				new RetrocesExecucioHelper.Tall(op7.getData(), false));
+		assertEquals(1, abans.getNumOperacions());
+		assertEquals("2", canviComparat(abans, "a").getValorAnterior());
+	}
+
+	@Test
+	void tornarAUnPuntDesDUnaOperacioQualsevolAmbLaFotoDeLaPrimeraQueEnTe() {
+		// 5: canvi de dada (sense foto) · 6: tramitar una tasca (foto del motor)
+		RetrocesOperacio op5 = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
+		RetrocesOperacio op6 = operacio(6L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "2", "3"));
+		when(retrocesOperacioRepository.findPosteriors(1L, op5.getData(), op5.getId())).thenReturn(List.of(op6, op5));
+		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("canviat fora"));
+
+		// El temporal no hi pot començar; el punt sí, sense conflictes, i torna el procés a la foto de la 6
+		assertFalse(helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false).isPossible());
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.PUNT, false);
+		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
+		assertTrue(prev.isMouMotor());
+		assertEquals(2, prev.getOperacions().size());
+		assertEquals(RetrocesCanviDto.Estat.RESTAURAR, canvi(prev, "a").getEstat());
+		assertEquals("1", canvi(prev, "a").getValorRestaurat());
+
+		// Sense cap operació amb foto, el motor no es mou
+		when(retrocesOperacioRepository.findPosteriors(1L, op5.getData(), op5.getId())).thenReturn(List.of(op5));
+		assertFalse(helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.PUNT, false).isMouMotor());
+	}
+
+	private static RegistreCanvisDto.Canvi canviComparat(RegistreComparacioDto comparacio, String codi) {
+		return comparacio.getCanvis().stream().filter(c -> codi.equals(c.getCodi())).findFirst().orElseThrow();
 	}
 
 	@Test

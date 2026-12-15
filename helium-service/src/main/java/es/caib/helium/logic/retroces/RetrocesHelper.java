@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Base64;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -45,6 +46,8 @@ import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientDocument;
 import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.RetrocesPunt;
+import es.caib.helium.persistence.repository.RetrocesPuntRepository;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogResultat;
 import es.caib.helium.persistence.entity.ExpedientTipus;
@@ -111,6 +114,8 @@ public class RetrocesHelper {
 	private PlatformTransactionManager transactionManager;
 	@Autowired
 	private RetrocesEnCursHelper retrocesEnCursHelper;
+	@Autowired
+	private RetrocesPuntRepository retrocesPuntRepository;
 	@Autowired(required = false)
 	private MetricRegistry metricRegistry;
 
@@ -139,6 +144,21 @@ public class RetrocesHelper {
 	 */
 	public void obrirOperacio(Expedient expedient) {
 		operacio(expedient);
+	}
+
+	/**
+	 * Marca un punt de retrocés amb nom just abans de l'operació en curs (handlers i scripts: "abans d'enviar a
+	 * signar"). Es desa en tancar l'operació, quan ja en té la fila arrel.
+	 *
+	 * @return fals si el tipus no desa auditoria o no hi ha cap transacció d'escriptura
+	 */
+	public boolean marcarPunt(Expedient expedient, String nom) {
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio == null) {
+			return false;
+		}
+		operacio.getPunts().add(nom);
+		return true;
 	}
 
 	public boolean isActiu(Expedient expedient) {
@@ -448,7 +468,7 @@ public class RetrocesHelper {
 			completarDeltes(operacio, expedient);
 		}
 		if (operacio.getArrel() == null) {
-			if (!operacio.teCanvis() && campsModificats.isEmpty()) {
+			if (!operacio.teCanvis() && campsModificats.isEmpty() && operacio.getPunts().isEmpty()) {
 				return;
 			}
 			ExpedientLog automatica = new ExpedientLog(
@@ -462,6 +482,17 @@ public class RetrocesHelper {
 		}
 		ExpedientLog arrel = operacio.getArrel();
 		arrel.setResumCanvis(resum(operacio, campsModificats));
+		for (String nom : operacio.getPunts()) {
+			RetrocesPunt punt = new RetrocesPunt();
+			punt.setExpedientId(expedient.getId());
+			punt.setLogId(arrel.getId());
+			punt.setAbans(true);
+			punt.setNom(nom);
+			punt.setUsuari(usuariActual());
+			punt.setData(new Date());
+			punt.setOrigen(RetrocesPunt.Origen.HANDLER);
+			retrocesPuntRepository.save(punt);
+		}
 		if (!operacio.isRetrocesActiu()) {
 			return;
 		}
