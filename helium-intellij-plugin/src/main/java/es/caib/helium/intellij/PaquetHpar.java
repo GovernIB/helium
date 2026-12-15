@@ -296,7 +296,7 @@ final class PaquetHpar {
 				Map<String, byte[]> tancament = tancament(handlers, exclosesHelium);
 				tancament.forEach((intern, bytes) -> entrades.put(directori + intern + ".class", bytes));
 				classes += tancament.size();
-				json.add("recursos", recursos(directori, handlers));
+				json.add("recursos", recursos(directori, handlers, tancament.keySet()));
 			}
 			processosManifest.add(json);
 		}
@@ -309,7 +309,7 @@ final class PaquetHpar {
 			Map<String, byte[]> tancament = tancament(arrelsTipus, exclosesHelium);
 			tancament.forEach((intern, bytes) -> entrades.put(DIRECTORI_RECURSOS + intern + ".class", bytes));
 			classes += tancament.size();
-			manifest.add("recursos", recursos(DIRECTORI_RECURSOS, arrelsTipus));
+			manifest.add("recursos", recursos(DIRECTORI_RECURSOS, arrelsTipus, tancament.keySet()));
 		}
 		if (!noCompilades.isEmpty()) {
 			avisos.add("No estan compilades i no s'inclouen al paquet: " + String.join(", ", noCompilades) + ".");
@@ -460,11 +460,16 @@ final class PaquetHpar {
 		return nomBinari.replace('.', '/');
 	}
 
-	/** {@code {carpeta, llista}}: la carpeta de les classes i els handlers (arrels) que s'hi han posat. */
-	private static JsonObject recursos(String carpeta, Collection<String> llista) {
+	/**
+	 * {@code {carpeta, llista, classes}}: la carpeta de les classes, els handlers (arrels) que s'hi han posat i totes
+	 * les classes de la carpeta (els handlers i les que fan servir: classes abstractes, models, utilitats...), amb el
+	 * nom binari.
+	 */
+	private static JsonObject recursos(String carpeta, Collection<String> llista, Collection<String> interns) {
 		JsonObject recursos = new JsonObject();
 		recursos.addProperty("carpeta", carpeta);
 		recursos.add("llista", array(llista));
+		recursos.add("classes", array(interns.stream().map(intern -> intern.replace('/', '.')).sorted().toList()));
 		return recursos;
 	}
 

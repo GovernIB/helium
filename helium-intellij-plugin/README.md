@@ -82,8 +82,9 @@ recursos/paquet/Y.class            classes del tipus d'expedient (compartides)
   compilades per a una versió de Java posterior a l'11.
 - El manifest `helium.json` indica el contingut (`DEFINICIO`, `TIPUS_EXPEDIENT`, `HANDLERS`), el codi del tipus
   d'expedient (informatiu), les versions del plugin i de `helium-disseny`, els recursos del tipus d'expedient i, per a
-  cada procés, el codi, el nom, el fitxer i els seus recursos. Els recursos són `{carpeta, llista}`: la carpeta de les
-  classes i els handlers que s'hi han posat (les dependències també hi són, però no es llisten).
+  cada procés, el codi, el nom, el fitxer i els seus recursos. Els recursos són `{carpeta, llista, classes}`: la carpeta
+  de les classes, els handlers que s'hi han posat i totes les classes de la carpeta (els handlers i les que fan servir:
+  classes abstractes, models, utilitats...).
 
 ```json
 {
@@ -95,10 +96,18 @@ recursos/paquet/Y.class            classes del tipus d'expedient (compartides)
       "codi": "alta",
       "nom": "Alta de llicència",
       "fitxer": "processos/alta.bpmn",
-      "recursos": { "carpeta": "processos/alta/", "llista": ["es.caib.lic.AltaHandler"] }
+      "recursos": {
+        "carpeta": "processos/alta/",
+        "llista": ["es.caib.lic.AltaHandler"],
+        "classes": ["es.caib.lic.AltaHandler", "es.caib.lic.BaseHandler"]
+      }
     }
   ],
-  "recursos": { "carpeta": "recursos/", "llista": ["es.caib.lic.NotificarHandler"] }
+  "recursos": {
+    "carpeta": "recursos/",
+    "llista": ["es.caib.lic.NotificarHandler"],
+    "classes": ["es.caib.lic.NotificarHandler"]
+  }
 }
 ```
 

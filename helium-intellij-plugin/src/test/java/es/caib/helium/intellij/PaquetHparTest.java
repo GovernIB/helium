@@ -79,6 +79,10 @@ public class PaquetHparTest {
 		assertEquals("processos/alta.bpmn", manifestAlta.get("fitxer").getAsString());
 		assertEquals("processos/alta/", manifestAlta.getAsJsonObject("recursos").get("carpeta").getAsString());
 		assertEquals(List.of(PAQUET + "ProvaHandler"), llista(manifestAlta));
+		// Totes les classes de la carpeta: el handler i les que fa servir
+		assertEquals(List.of(PAQUET + "Model", PAQUET + "ProvaHandler", PAQUET + "Utilitat", PAQUET + "Utilitat$Intern"),
+				manifestAlta.getAsJsonObject("recursos").getAsJsonArray("classes").asList().stream()
+						.map(e -> e.getAsString()).toList());
 		assertFalse(manifest.getAsJsonArray("processos").get(1).getAsJsonObject().has("recursos"));
 		assertEquals("<bpmn alta/>", new String(generat.entrades().get("processos/alta.bpmn"), StandardCharsets.UTF_8));
 	}
