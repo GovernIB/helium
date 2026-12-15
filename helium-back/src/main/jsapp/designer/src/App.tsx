@@ -29,6 +29,7 @@ import {ambDiagrama} from './helium/disposicioAutomatica';
 import {useCallback} from "react";
 import UploadIcon from "./components/UploadIcon.tsx";
 import type {ModdleElement} from "bpmn-js/lib/model/Types";
+import { activarEditorScripts } from './helium/EditorScripts';
 
 interface DeployFormType {
     expedientTipusId: string;
@@ -204,6 +205,7 @@ const App = () => {
 
         eventBus.on('commandStack.changed', handleCommandStackChange);
         modelerRef.current = modeler;
+        activarEditorScripts(eventBus);
 
         if (modeIde) {
             iniciarModeIde(modeler);

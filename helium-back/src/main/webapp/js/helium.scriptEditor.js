@@ -2,7 +2,10 @@
  * Editor d'scripts Groovy amb Monaco (copiat pel build del dissenyador a /designer/monaco/vs) per als camps de text
  * dels scripts: Executar script, accions de tipus script (i el seu script de retrocés) i execució massiva.
  *
- *   heliumScriptEditor(textarea, {context: 'script' | 'retroces', alcada: 260 | 'omplir'});
+ *   heliumScriptEditor(textarea, {context: 'script' | 'retroces' | 'tasca', alcada: 260 | 'omplir'});
+ *
+ * 'tasca' és el de les tasques de script dels diagrames BPMN: les variables no declarades són avisos (poden ser dades
+ * de l'expedient).
  *
  * Amb alcada 'omplir', l'editor ocupa fins a baix de la finestra (p. ex. en una modal maximitzada). Amb
  * maximitzable: true, un botó a la cantonada l'amplia a tota la finestra i el torna a la mida original (també Escape).
@@ -630,7 +633,7 @@
 							endLineNumber: error.liniaFi,
 							endColumn: error.columnaFi,
 							message: error.missatge,
-							severity: monaco.MarkerSeverity.Error
+							severity: error.avis ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Error
 						};
 					}));
 				});
@@ -638,10 +641,22 @@
 			if (editor.getValue().trim()) {
 				validar();
 			}
+			// Si el valor del textarea canvia per fora (desfer, un altre element al panell), l'editor el torna a agafar
+			$textarea.data('script-editor-sincronitzar', function() {
+				if (editor.getModel() && $textarea.val() !== editor.getValue()) {
+					editor.setValue($textarea.val() || '');
+				}
+			});
 			editor.onDidChangeModelContent(function() {
-				$textarea.val(editor.getValue()).trigger('change');
 				clearTimeout(temporitzador);
 				temporitzador = setTimeout(validar, 500);
+				if ($textarea.val() === editor.getValue()) {
+					// Canvi que ve del textarea (sincronitzar): no cal tornar-lo a notificar
+					return;
+				}
+				$textarea.val(editor.getValue()).trigger('change');
+				// Esdeveniment natiu per als components que no fan servir jQuery (panell de propietats de l'editor BPMN)
+				$textarea.get(0).dispatchEvent(new Event('input', {bubbles: true}));
 			});
 		}).fail(function() {
 			// Sense Monaco (p. ex. build sense el frontend) es continua fent servir el textarea

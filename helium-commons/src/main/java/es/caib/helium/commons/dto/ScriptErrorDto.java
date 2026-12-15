@@ -19,6 +19,8 @@ public class ScriptErrorDto implements Serializable {
 	private int liniaFi;
 	private int columnaFi;
 	private String missatge;
+	/** Avís en lloc d'error (p. ex. variable que pot ser una dada de l'expedient a les tasques de script). */
+	private boolean avis;
 
 	private static final long serialVersionUID = 1L;
 }

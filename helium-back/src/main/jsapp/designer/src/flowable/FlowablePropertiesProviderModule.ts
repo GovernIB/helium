@@ -4,6 +4,8 @@ import {
     TextFieldEntry,
     isCheckboxEntryEdited,
     isTextFieldEntryEdited,
+    isTextAreaEntryEdited,
+    TextAreaEntry,
 } from '@bpmn-io/properties-panel';
 import { createEntryFactories } from './EntryFactories';
 import {
@@ -350,11 +352,43 @@ const AutoStoreVariables = createCheckbox({
     defaultValue: false,
 });
 
+/**
+ * Text de l'script (bpmn:script, estàndard). Helium l'executa amb Groovy (HeliumScriptTaskActivityBehavior): si no
+ * hi ha format, es desa scriptFormat="groovy". Dins Helium, EditorScripts.ts hi posa l'editor Monaco.
+ */
+const ScriptText = ({ element, id }: { element: any; id: string }) => {
+    const modeling = useService('modeling');
+    const debounce = useService('debounceInput');
+    const businessObject = element.businessObject;
+    return TextAreaEntry({
+        element,
+        id,
+        label: 'Script (Groovy)',
+        description: "heliumApi i les dades de l'expedient pel seu codi",
+        debounce,
+        monospace: true,
+        rows: 8,
+        getValue: () => businessObject.get('script') || '',
+        setValue: (value: string) => {
+            const propietats: Record<string, unknown> = { script: value || undefined };
+            if (!businessObject.get('scriptFormat')) {
+                propietats.scriptFormat = 'groovy';
+            }
+            modeling.updateProperties(element, propietats);
+        },
+    });
+};
+
 const createScriptTaskPropertiesGroup = () => {
     return {
         id: 'flowable-script-task',
         label: 'Tasca de script',
         entries: [
+            {
+                id: 'helium-script',
+                component: ScriptText,
+                isEdited: isTextAreaEntryEdited,
+            },
             {
                 id: 'flowable-result-variable',
                 component: ResultVariable,

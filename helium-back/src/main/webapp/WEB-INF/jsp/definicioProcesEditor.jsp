@@ -22,6 +22,8 @@
 <body>
 </c:if>
 <script src="<c:url value="/js/webutil.common.js"/>"></script>
+<%-- Editor Monaco per als scripts de les tasques de script (EditorScripts.ts del dissenyador) --%>
+<script src="<c:url value="/js/helium.scriptEditor.js"/>"></script>
 
 <%
 InputStream is = getClass().getClassLoader().getResourceAsStream("static/designer/index.html");

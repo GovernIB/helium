@@ -88,8 +88,20 @@ public class ScriptEditorController {
 			@RequestParam(defaultValue = "script") String context) {
 		Map<String, String> variables = new LinkedHashMap<>();
 		variablesContext(context).forEach((nom, tipus) -> variables.put(nom, tipus.getName()));
-		return dissenyService.validarScript(script, variables);
+		List<ScriptErrorDto> errors = dissenyService.validarScript(script, variables);
+		if (CONTEXT_TASCA.equals(context)) {
+			// A les tasques de script (bpmn:scriptTask) les dades de l'expedient es llegeixen pel codi: una variable no
+			// declarada pot ser-ne una, no es pot saber aquí
+			errors.stream().filter(e -> e.getMissatge() != null && e.getMissatge().startsWith("La variable «")).forEach(e -> {
+				e.setAvis(true);
+				e.setMissatge(e.getMissatge() + ": si no és una dada de l'expedient, l'script fallarà");
+			});
+		}
+		return errors;
 	}
+
+	/** Tasques de script dels diagrames BPMN: {@code heliumApi} i les dades de l'expedient pel codi. */
+	private static final String CONTEXT_TASCA = "tasca";
 
 	/** Variables que rep l'script en cada context (les mateixes que li passa WorkflowEngineApi#evaluateScript). */
 	private static Map<String, Class<?>> variablesContext(String context) {
