@@ -58,6 +58,9 @@ public interface TascaProgramadaService {
 	 */
 	public void segellarAuditoria();
 
+	/** Envia a Comanda els canvis de tasques pendents (i reintenta els que han fallat). */
+	public void enviarComanda();
+
 	/** Verifica ara la integritat de l'auditoria d'una cadena (pantalla d'administració). */
 	public es.caib.helium.commons.dto.AuditoriaVerificacioDto verificarCadenaAuditoria(String cadena);
 }

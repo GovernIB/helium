@@ -634,10 +634,17 @@ public class TascaProgramadaServiceImpl implements TascaProgramadaService, Arxiu
 
 	/** Durada màxima de cada execució del segellat (la tasca s'executa cada minut). */
 	private static final long SEGELLAT_DURADA_MAX_MS = 45_000L;
+	@javax.annotation.Resource
+	private es.caib.helium.logic.helper.ComandaCuaHelper comandaCuaHelper;
 
 	@Override
 	public void segellarAuditoria() {
 		auditoriaSegellHelper.executar(SEGELLAT_DURADA_MAX_MS);
+	}
+
+	@Override
+	public void enviarComanda() {
+		comandaCuaHelper.enviarPendents();
 	}
 
 	@Override

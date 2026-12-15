@@ -85,6 +85,12 @@ public class TascaProgramadaServiceBean extends AbstractServiceEjb<TascaPrograma
 	}
 
 	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public void enviarComanda() {
+		delegateService.enviarComanda();
+	}
+
+	@Override
 	@RolesAllowed({"HEL_ADMIN"})
 	public es.caib.helium.commons.dto.AuditoriaVerificacioDto verificarCadenaAuditoria(String cadena) {
 		return delegateService.verificarCadenaAuditoria(cadena);

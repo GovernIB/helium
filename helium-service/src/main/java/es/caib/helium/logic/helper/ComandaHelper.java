@@ -54,6 +54,10 @@ public class ComandaHelper {
 
 	private Client client;
 
+	@javax.annotation.Resource
+	@org.springframework.context.annotation.Lazy
+	private ComandaCuaHelper comandaCuaHelper;
+
 	public Tasca getTasca(String tascaId) throws UniformInterfaceException, InterruptedException, ExecutionException {
 		ClientResponse response = getClient()
 								.resource(API_URL + "/tasques/v1/" + tascaId)
@@ -68,26 +72,22 @@ public class ComandaHelper {
 		return null;
 	}
 
+	/**
+	 * Posa a la cua d'enviament a Comanda l'estat actual de la tasca (no fa cap crida: l'envia
+	 * {@link ComandaCuaHelper} en segon pla després de confirmar la transacció). Sense responsable, s'esborra de
+	 * Comanda.
+	 */
 	public void upsertTasca(String taskId, String nom, String expedientNumero, String tipusExpedientNom, WTaskInstance task, TascaEstat estat) {
 		try {
-			String potEnviar = GlobalProperties.getInstance().getProperty("app.comanda.notifica.tasques", "true");
-			if(potEnviar.trim().equalsIgnoreCase("FALSE"))
+			if (!isActiu()) {
 				return;
-
+			}
+			if (task.getActorId() == null) {
+				comandaCuaHelper.encuarEsborrar(taskId);
+				return;
+			}
 			String descripcio = String.format("[%s] %s", expedientNumero, tipusExpedientNom);
-			Tasca tasca = getTasca(taskId);
-			if(tasca == null && task.getActorId() != null) {
-				createTasca(taskId, nom, expedientNumero, descripcio, task, estat);
-				return;
-			}
-
-			if(task.getActorId() != null) {
-				updateTasca(tasca, taskId, expedientNumero, descripcio, task, estat);
-				return;
-			}
-
-			if(tasca != null && task.getActorId() == null)
-				deleteTasca(taskId);
+			comandaCuaHelper.encuarDesar(taskId, construirTasca(taskId, nom, expedientNumero, descripcio, task, estat));
 		} catch(Exception e) {
 			log.error(
 				"Error inesperat a la creació/actualització de la tasca amb id '" + taskId + "' del expedient " + expedientNumero,
@@ -95,76 +95,73 @@ public class ComandaHelper {
 		}
 	}
 
-
-	private void createTasca(String taskId, String nom, String expedientNumero, String descripcio, WTaskInstance task, TascaEstat estat) throws UniformInterfaceException, InterruptedException, ExecutionException, MalformedURLException {
-		List<String> usuaris = new ArrayList<String>();
-
-		usuaris.addAll(task.getPooledActors());
-
-		List<String> grups = new ArrayList<>(task.getRols());
-
-		Tasca tasca = new Tasca()
-							.appCodi(APP_CODI)
-							.entornCodi(ENTORN)
-							.identificador(String.valueOf(taskId))
-							.tipus(task.getTaskName())
-							.nom(nom)
-							.descripcio(descripcio)
-							.estat(estat)
-							.estatDescripcio(null)
-							.numeroExpedient(expedientNumero)
-							.prioritat(Prioritat.NORMAL)
-							.dataInici(DatesUtils.toOffsetDateTime(task.getStartTime()))
-							.dataFi(DatesUtils.toOffsetDateTime(task.getEndTime()))
-							.dataCaducitat(DatesUtils.toOffsetDateTime(task.getDueDate()))
-							.redireccio(new URL(HELIUM_BASE_URL + "/tasca/" + taskId))
-							.grup(null)
-							.responsable(task.getActorId())
-							.usuarisAmbPermis(usuaris)
-							.grupsAmbPermis(grups);
-
-		ClientResponse response = getClient()
-									.resource(API_URL + "/v1/tasques")
-									.type(MediaType.APPLICATION_JSON)
-									.accept(MediaType.APPLICATION_JSON)
-									.post(ClientResponse.class, tasca);
-
-		if(response.getStatus() != 200)
-			log.error("[COMANDA] POST: {}", response);
+	/** Enviament de tasques a Comanda activat i configurat. */
+	public boolean isActiu() {
+		String potEnviar = GlobalProperties.getInstance().getProperty("app.comanda.notifica.tasques", "true");
+		return !potEnviar.trim().equalsIgnoreCase("FALSE") && API_URL != null && !API_URL.trim().isEmpty();
 	}
 
-	private void updateTasca(Tasca tasca, String taskId, String expedientNumero, String descripcio, WTaskInstance task, TascaEstat estat) throws MalformedURLException, UniformInterfaceException, InterruptedException, ExecutionException {
-		List<String> usuaris = new ArrayList<>(task.getPooledActors());
+	private Tasca construirTasca(String taskId, String nom, String expedientNumero, String descripcio, WTaskInstance task, TascaEstat estat) throws MalformedURLException {
+		return new Tasca()
+				.appCodi(APP_CODI)
+				.entornCodi(ENTORN)
+				.identificador(String.valueOf(taskId))
+				.tipus(task.getTaskName())
+				.nom(nom)
+				.descripcio(descripcio)
+				.estat(estat)
+				.estatDescripcio(null)
+				.numeroExpedient(expedientNumero)
+				.prioritat(Prioritat.NORMAL)
+				.dataInici(DatesUtils.toOffsetDateTime(task.getStartTime()))
+				.dataFi(DatesUtils.toOffsetDateTime(task.getEndTime()))
+				.dataCaducitat(DatesUtils.toOffsetDateTime(task.getDueDate()))
+				.redireccio(new URL(HELIUM_BASE_URL + "/tasca/" + taskId))
+				.grup(null)
+				.responsable(task.getActorId())
+				.usuarisAmbPermis(new ArrayList<>(task.getPooledActors()))
+				.grupsAmbPermis(new ArrayList<>(task.getRols()));
+	}
 
-		List<String> grups = new ArrayList<>(task.getRols());
-
-		tasca.setAppCodi(APP_CODI);
-		tasca.setEntornCodi(ENTORN);
-
-		tasca.setEstat(estat);
-		tasca.setEstatDescripcio(null);
-		tasca.descripcio(descripcio);
-		tasca.setNumeroExpedient(expedientNumero);
-		tasca.setPrioritat(Prioritat.NORMAL);
-		tasca.setDataInici(DatesUtils.toOffsetDateTime(task.getStartTime()));
-		tasca.setDataFi(DatesUtils.toOffsetDateTime(task.getEndTime()));
-		tasca.setDataCaducitat(DatesUtils.toOffsetDateTime(task.getDueDate()));
-		tasca.setRedireccio(new URL(HELIUM_BASE_URL + "/tasca/" + taskId));
-		tasca.setGrup(null);
-		tasca.setResponsable(task.getActorId());
-		tasca.setUsuarisAmbPermis(usuaris);
-		tasca.setGrupsAmbPermis(grups);
-
+	/**
+	 * Crea o actualitza les tasques a Comanda amb una sola crida (POST /tasques/v1/multiple).
+	 *
+	 * @throws IllegalStateException si Comanda no respon 200
+	 */
+	public void desarTasques(List<Tasca> tasques) {
 		ClientResponse response = getClient()
-				.resource(API_URL + "/tasques/v1/" + tasca.getIdentificador())
-				.queryParam("appCodi", APP_CODI)
-				.queryParam("entornCodi", ENTORN)
+				.resource(API_URL + "/tasques/v1/multiple")
 				.type(MediaType.APPLICATION_JSON)
 				.accept(MediaType.APPLICATION_JSON)
-				.put(ClientResponse.class, tasca);
+				.post(ClientResponse.class, tasques);
+		if (response.getStatus() != 200) {
+			throw new IllegalStateException("[COMANDA] POST multiple: HTTP " + response.getStatus() + " " + llegirCos(response));
+		}
+	}
 
-		if(response.getStatus() != 200)
-			log.error("[COMANDA] PUT: {}", response);
+	/**
+	 * Esborra la tasca de Comanda; que no hi sigui (404) també és correcte.
+	 *
+	 * @throws IllegalStateException si Comanda respon amb un altre error
+	 */
+	public void esborrarTasca(String tascaId) {
+		ClientResponse response = getClient()
+				.resource(API_URL + "/tasques/v1/" + tascaId)
+				.queryParam("appCodi", APP_CODI)
+				.queryParam("entornCodi", ENTORN)
+				.delete(ClientResponse.class);
+		if (response.getStatus() != 200 && response.getStatus() != 204 && response.getStatus() != 404) {
+			throw new IllegalStateException("[COMANDA] DELETE " + tascaId + ": HTTP " + response.getStatus() + " " + llegirCos(response));
+		}
+	}
+
+	private static String llegirCos(ClientResponse response) {
+		try {
+			String cos = response.getEntity(String.class);
+			return cos != null && cos.length() > 500 ? cos.substring(0, 500) : cos;
+		} catch (Exception ex) {
+			return "";
+		}
 	}
 
 	public Tasca deleteTasca(String tascaId) throws UniformInterfaceException {
@@ -189,9 +186,9 @@ public class ComandaHelper {
 			clientConfig.getClasses().add(JacksonJsonProvider.class);
 			client = Client.create(clientConfig);
 			// Temps de connnexió en ms
-			client.setConnectTimeout(5000);
+			client.setConnectTimeout(3000);
 			// Temps de lectura en ms
-			client.setReadTimeout(30000);
+			client.setReadTimeout(20000);
 			client.addFilter(new HTTPBasicAuthFilter(API_USER, API_PASS));
 		}
 		return client;
