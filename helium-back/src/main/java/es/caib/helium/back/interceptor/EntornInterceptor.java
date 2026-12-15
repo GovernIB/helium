@@ -158,6 +158,14 @@ public class EntornInterceptor implements HandlerInterceptor {
 						}
 						if (entornActual != null && EntornActual.getEntornId() == null)
 							EntornActual.setEntornId(entornActual.getId());
+						// Sessió restaurada (persistència o replicació de sessions) sense les preferències: es tornen a
+						// llegir (si no, p. ex. la capçalera reduïda no s'aplicaria fins a canviar d'entorn)
+						if (SessionHelper.getAttribute(request, SessionHelper.VARIABLE_PREFERENCIES_USUARI) == null) {
+							SessionHelper.setAttribute(
+									request,
+									SessionHelper.VARIABLE_PREFERENCIES_USUARI,
+									aplicacioService.getUsuariPreferencies());
+						}
 					}
 				}
 			}

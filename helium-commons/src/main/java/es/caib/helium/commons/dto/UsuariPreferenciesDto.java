@@ -3,6 +3,7 @@
  */
 package es.caib.helium.commons.dto;
 
+import java.io.Serializable;
 import java.util.Date;
 
 /**
@@ -10,7 +11,9 @@ import java.util.Date;
  * 
  * @author Limit Tecnologies <limit@limit.es>
  */
-public class UsuariPreferenciesDto {
+public class UsuariPreferenciesDto implements Serializable {
+
+	private static final long serialVersionUID = 1L;
 
 	private String codi;
 	private String defaultEntornCodi;

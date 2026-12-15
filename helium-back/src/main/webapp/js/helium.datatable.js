@@ -501,6 +501,9 @@
 						$("td:eq(" + seleccioColumna + ")", nRow).html('<input class="rdt-seleccio" type="checkbox" value="' + aData[seleccioColumna] + '"/>');
 					}
 					if (settings.rowClickCallback) {
+						// Ajuda en passar per sobre de la fila (tooltip del navegador, apareix al cap d'un segon)
+						if (taula.data('rdt-fila-ajuda'))
+							ajudaFila(nRow, taula.data('rdt-fila-ajuda'));
 						$('td', nRow).each(function() {
 							var clickable = $('input', this).length == 0 && $('button', this).length == 0;
 							if (clickable) {
@@ -553,6 +556,31 @@
 		});
 	};
 }(jQuery));
+
+// Ajuda d'una fila: es mostra on és el cursor quan s'hi atura un segon (els tooltips de Bootstrap es col·loquen
+// respecte de l'element, no del cursor)
+function ajudaFila(fila, text) {
+	var temporitzador = null;
+	var amagar = function() {
+		clearTimeout(temporitzador);
+		$('#rdt-ajuda-fila').remove();
+	};
+	$(fila).on('mousemove', function(e) {
+		amagar();
+		// Les cel·les amb botons o caselles (Accions, selecció) no responen al clic de la fila, i sobre els enllaços el
+		// clic tampoc fa el que diu l'ajuda
+		var cella = $(e.target).closest('td');
+		if ($(e.target).closest('a').length || $('button, input', cella).length)
+			return;
+		temporitzador = setTimeout(function() {
+			var ajuda = $('<div id="rdt-ajuda-fila" class="tooltip bottom in" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>');
+			$('.tooltip-inner', ajuda).text(text);
+			ajuda.css({position: 'fixed', top: (e.clientY + 18) + 'px', left: e.clientX + 'px', 'pointer-events': 'none'});
+			$('body').append(ajuda);
+			ajuda.css('margin-left', -(ajuda.outerWidth() / 2) + 'px');
+		}, 1000);
+	}).on('mouseleave click', amagar);
+}
 
 function checkParametreNecessari(parametre) {
 	var necessari = true;

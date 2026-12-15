@@ -251,7 +251,8 @@ function modalRefrescarElements(
 			});
 		} else {
 			clon.on('click', function () {
-				element.click();
+				// Clic natiu: jQuery no segueix l'href dels enllaços (un <a> al peu no feia res); als botons és igual
+				element.get(0).click();
 				return false;
 			});
 		}
@@ -260,24 +261,33 @@ function modalRefrescarElements(
 	});
 	$('#' + settings.buttonContainerId, $(iframe).contents()).hide();
 	// Ajustar tamany
-	var contentHeight = $(iframe).contents().find("html").outerHeight();
 	var modalobj = $(iframe).parent().parent().parent();
-	var taraModal = $('.modal-header', modalobj).outerHeight() + $('.modal-footer', modalobj).outerHeight();
-	var maxBodyHeight = $(window.top).height() - taraModal - 30;
-	if (settings.adjustHeight) {
-		$(iframe).height(contentHeight + 'px');
-		$(iframe).parent().css('height', Math.min(contentHeight + 15, maxBodyHeight - 35) + 'px');
-		$(iframe).parent().css('max-height', maxBodyHeight + 'px');
-	}
-	if (settings.adjustWidth) {
-		var contentWidth = $(iframe).contents().find("html").outerWidth();
-		modalobj.css('width', contentWidth + 'px');
-	}
-	if (settings.maximize) {
-		$(iframe).height(maxBodyHeight + 'px');
-		$(iframe).css('margin-bottom', '-5px');
-		$(iframe).parent().css('max-height', (maxBodyHeight) + 'px');
-		$('.modal-body', modalobj).css('height', (maxBodyHeight) + 'px');
+	var ajustarTamany = function() {
+		var contentHeight = $(iframe).contents().find("html").outerHeight();
+		var taraModal = $('.modal-header', modalobj).outerHeight() + $('.modal-footer', modalobj).outerHeight();
+		var maxBodyHeight = $(window.top).height() - taraModal - 30;
+		if (settings.adjustHeight) {
+			$(iframe).height(contentHeight + 'px');
+			$(iframe).parent().css('height', Math.min(contentHeight + 15, maxBodyHeight - 35) + 'px');
+			$(iframe).parent().css('max-height', maxBodyHeight + 'px');
+		}
+		if (settings.adjustWidth) {
+			var contentWidth = $(iframe).contents().find("html").outerWidth();
+			modalobj.css('width', contentWidth + 'px');
+		}
+		if (settings.maximize) {
+			$(iframe).height(maxBodyHeight + 'px');
+			$(iframe).css('margin-bottom', '-5px');
+			$(iframe).parent().css('max-height', (maxBodyHeight) + 'px');
+			$('.modal-body', modalobj).css('height', (maxBodyHeight) + 'px');
+		}
+	};
+	// Si el contingut carrega abans que el modal sigui visible, la capçalera i el peu encara mesuren 0 i el modal
+	// sortiria de la pantalla: es calcula quan es mostri
+	if (modalobj.is(':visible')) {
+		ajustarTamany();
+	} else {
+		modalobj.closest('.modal').one('shown.bs.modal', ajustarTamany);
 	}
 	if (settings.minHeight) {
 		modalAdjustMinHeight($(iframe), settings.minHeight);

@@ -112,6 +112,13 @@ $(document).ready(function() {
 			filtreActiu();
 		},
 		rowClickCallback: function(row, event) {
+			// Ctrl+clic (Cmd al Mac): obre l'expedient, com "Gestionar", en lloc de desplegar les tasques. Els enllaços
+			// de la fila mantenen el comportament del navegador.
+			if ((event.ctrlKey || event.metaKey) && $(event.target).closest('a').length == 0) {
+				event.preventDefault();
+				window.location = '<c:url value="/expedient/"/>' + $(row).find(".rdt-seleccio").val();
+				return false;
+			}
 
 			if ($('.expedient_tipus',row).data('tipus') == 'ESTAT') {
 				event.preventDefault();
@@ -564,7 +571,7 @@ function refrescaEstatSegonPla() {
 			</div>
 		</div>
 	</form:form>
-	<table id="taulaDades" class="table table-striped table-bordered table-hover" data-rdt-button-template="tableButtonsTemplate" data-rdt-filtre-form-id="expedientConsultaCommand" data-rdt-seleccionable="true" data-rdt-seleccionable-columna="0" <c:if test="${not empty preferenciesUsuari.numElementosPagina}">data-rdt-display-length-default="${preferenciesUsuari.numElementosPagina}"</c:if>>
+	<table id="taulaDades" data-rdt-fila-ajuda="<spring:message code="expedient.llistat.fila.ajuda"/>" class="table table-striped table-bordered table-hover" data-rdt-button-template="tableButtonsTemplate" data-rdt-filtre-form-id="expedientConsultaCommand" data-rdt-seleccionable="true" data-rdt-seleccionable-columna="0" <c:if test="${not empty preferenciesUsuari.numElementosPagina}">data-rdt-display-length-default="${preferenciesUsuari.numElementosPagina}"</c:if>>
 		<thead>
 			<tr>
 				<th data-rdt-property="id" width="4%" data-rdt-sortable="false"></th>

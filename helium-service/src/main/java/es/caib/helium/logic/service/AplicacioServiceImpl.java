@@ -52,9 +52,18 @@ public class AplicacioServiceImpl implements AplicacioService {
 		String usuariActual = usuariActualHelper.getUsuariActual();
 		logger.debug("Consulta de les preferències per a l'usuari actual ("
 				+ "usuariActual=" + usuariActual + ")");
-		return conversioTipusHelper.convertir(
-				usuariPreferenciesRepository.findByCodi(usuariActual),
-				UsuariPreferenciesDto.class);
+		UsuariPreferencies preferencies = usuariPreferenciesRepository.findByCodi(usuariActual);
+		UsuariPreferenciesDto dto = conversioTipusHelper.convertir(preferencies, UsuariPreferenciesDto.class);
+		if (preferencies != null && dto != null) {
+			// L'entitat té getters isXxx() que retornen Boolean (no boolean): el mapatge automàtic no els veu i quedaven
+			// a fals (p. ex. la capçalera reduïda no s'aplicava en iniciar sessió)
+			dto.setCabeceraReducida(Boolean.TRUE.equals(preferencies.isCabeceraReducida()));
+			dto.setFiltroTareasActivas(Boolean.TRUE.equals(preferencies.isFiltroTareasActivas()));
+			dto.setCorreusBustia(Boolean.TRUE.equals(preferencies.isCorreusBustia()));
+			dto.setCorreusBustiaAgrupatsDia(Boolean.TRUE.equals(preferencies.isCorreusBustiaAgrupatsDia()));
+			dto.setDissenyPestanyes(Boolean.TRUE.equals(preferencies.isDissenyPestanyes()));
+		}
+		return dto;
 	}
 
 	/**
