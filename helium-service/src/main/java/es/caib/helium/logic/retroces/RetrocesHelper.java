@@ -109,6 +109,8 @@ public class RetrocesHelper {
 	private WorkflowEngineApi workflowEngineApi;
 	@Autowired
 	private PlatformTransactionManager transactionManager;
+	@Autowired
+	private RetrocesEnCursHelper retrocesEnCursHelper;
 	@Autowired(required = false)
 	private MetricRegistry metricRegistry;
 
@@ -585,6 +587,8 @@ public class RetrocesHelper {
 	// Utilitats
 
 	private OperacioExpedient crearOperacio(Expedient expedient) {
+		// Primera modificació de l'expedient en aquesta transacció: no es permet si un altre en té un retrocés en curs
+		retrocesEnCursHelper.comprovar(expedient.getId());
 		OperacioExpedient operacio = new OperacioExpedient(expedient.getId());
 		ExpedientTipus tipus = expedient.getTipus();
 		operacio.setExpedientTipusId(tipus != null ? tipus.getId() : null);

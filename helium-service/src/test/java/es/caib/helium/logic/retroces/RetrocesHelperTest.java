@@ -63,6 +63,8 @@ public class RetrocesHelperTest {
 	@Mock
 	private RetrocesConfig config;
 	@Mock
+	private RetrocesEnCursHelper retrocesEnCursHelper;
+	@Mock
 	private ExpedientRepository expedientRepository;
 	@Mock
 	private ExpedientLoggerRepository expedientLoggerRepository;

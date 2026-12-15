@@ -79,6 +79,8 @@ public class RetrocesExecucioHelperTest {
 	@Mock
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Mock
+	private RetrocesEnCursHelper retrocesEnCursHelper;
+	@Mock
 	private ExpedientLoggerRepository expedientLoggerRepository;
 	@Mock
 	private ExpedientDocumentRepository expedientDocumentRepository;

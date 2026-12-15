@@ -141,6 +141,8 @@ public class RetrocesExecucioHelper {
 	@Resource
 	@Lazy
 	private AuditoriaArxiuHelper auditoriaArxiuHelper;
+	@Resource
+	private RetrocesEnCursHelper retrocesEnCursHelper;
 
 	/** El que farà el retrocés, sense fer res. */
 	public RetrocesPrevisualitzacioDto previsualitzar(
@@ -177,6 +179,9 @@ public class RetrocesExecucioHelper {
 			throw new ValidacioException("Hi ha " + previsualitzacio.getNumConflictes() + " valors que han canviat "
 					+ "després de l'operació. Revisau-los i forçau el retrocés per sobreescriure'ls.");
 		}
+		// Marca "retrocés en curs" (transacció pròpia, visible als altres nodes): fins que acabi aquesta transacció
+		// ningú no pot tramitar l'expedient ni començar-ne un altre retrocés
+		retrocesEnCursHelper.marcar(expedient.getId(), RetrocesHelper.usuariActual());
 		// 0. Efectes externs (saga): cada compensació desa el seu estat en una transacció pròpia, i així un reintent
 		// no repeteix les que ja s'han fet. Si una falla, s'atura abans de tocar les dades.
 		executarCompensacions(expedient, pla, forcar && administrador);

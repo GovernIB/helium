@@ -716,6 +716,12 @@ CREATE TABLE HEL_AUDITORIA_CADENA(
 );
 
 -- Canvis de tasques pendents d'enviar a Comanda (outbox)
+CREATE TABLE HEL_RETROCES_EN_CURS(
+  EXPEDIENT_ID         NUMBER(19)               NOT NULL,
+  USUARI               VARCHAR2(255 CHAR),
+  DATA_INICI           TIMESTAMP(6)             NOT NULL
+);
+
 CREATE TABLE HEL_COMANDA_PENDENT(
   ID                   NUMBER(19)               NOT NULL,
   TASCA_ID             VARCHAR2(64 CHAR)        NOT NULL,
