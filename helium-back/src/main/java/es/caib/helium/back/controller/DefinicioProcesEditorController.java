@@ -85,6 +85,18 @@ public class DefinicioProcesEditorController extends BaseDefinicioProcesControll
 			// Handlers propis (pujats com a JAR/class)
 			try {
 				handlers.addAll(dissenyService.findHandlersBpmOrdenats(definicioProcesId));
+				// I els del tipus d'expedient, que en execució també es resolen (HeliumHandlerFactory)
+				DefinicioProcesDto definicioProces = definicioProcesService.findAmbIdPermisDissenyar(
+						entornActual.getId(), definicioProcesId);
+				if (definicioProces.getExpedientTipus() != null) {
+					java.util.Set<String> classes = new java.util.HashSet<>();
+					handlers.forEach(h -> classes.add(h.getClasse()));
+					for (HandlerDto handler : dissenyService.findHandlersRecursos(definicioProces.getExpedientTipus().getId())) {
+						if (classes.add(handler.getClasse())) {
+							handlers.add(handler);
+						}
+					}
+				}
 			} catch (Exception e) {
 				logger.error("Error carregant els handlers propis: " + e.getMessage(), e);
 			}

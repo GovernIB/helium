@@ -3,8 +3,11 @@ import { useEffect, useMemo, useRef, useState } from '@bpmn-io/properties-panel/
 
 /** Element de la llista: una opció o el títol d'un grup (no seleccionable). */
 export type ElementDesplegable =
-    | { tipus: 'opcio'; valor: string; text: string; detall?: string }
+    | { tipus: 'opcio'; valor: string; text: string; detall?: string; marca?: Marca }
     | { tipus: 'grup'; text: string };
+
+/** Etiqueta petita a la dreta d'una opció (p. ex. si el handler és retrocedible). */
+export type Marca = { text: string; classe: string; titol?: string };
 
 type Props = {
     id: string;
@@ -12,7 +15,12 @@ type Props = {
     valor: string;
     elements: ElementDesplegable[];
     onChange: (valor: string) => void;
+    /** Text d'ajuda sota el camp. */
+    descripcio?: string | null;
 };
+
+const marcaH = (marca?: Marca) =>
+    marca && h('span', { class: 'helium-desplegable-marca ' + marca.classe, title: marca.titol }, marca.text);
 
 type Posicio = { left: number; width: number; maxHeight: number; top?: number; bottom?: number };
 
@@ -30,7 +38,7 @@ const normalitzar = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, 
  * sobre segons l'espai que hi ha, amb barra de desplaçament, i es pot filtrar escrivint.
  */
 export const Desplegable = (props: Props) => {
-    const { id, label, valor, elements, onChange } = props;
+    const { id, label, valor, elements, onChange, descripcio } = props;
     const idInput = 'bio-properties-panel-' + id;
     const idLlista = idInput + '-llista';
     const [obert, setObert] = useState(false);
@@ -251,6 +259,7 @@ export const Desplegable = (props: Props) => {
                 onKeyDown: teclaBoto,
             },
             h('span', { class: 'helium-desplegable-text' }, textSeleccionat),
+            seleccionat?.tipus === 'opcio' && marcaH(seleccionat.marca),
             h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', 'aria-hidden': 'true' },
                 h('path', { d: 'M2.5 4.5 6 8l3.5-3.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 })))),
         obert && h('div', { ref: capa, class: 'helium-desplegable-capa', style: estilCapa },
@@ -288,5 +297,6 @@ export const Desplegable = (props: Props) => {
                             }
                         },
                         onClick: () => triar(element.valor),
-                    }, element.text)))));
+                    }, h('span', { class: 'helium-desplegable-text' }, element.text), marcaH(element.marca))))),
+        descripcio && h('div', { class: 'bio-properties-panel-description' }, descripcio));
 };

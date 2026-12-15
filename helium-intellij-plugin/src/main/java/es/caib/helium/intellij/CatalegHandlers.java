@@ -22,6 +22,8 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.JavaPsiFacade;
+import com.intellij.psi.PsiAnnotation;
+import com.intellij.psi.PsiAnnotationMemberValue;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiField;
 import com.intellij.psi.PsiJavaCodeReferenceElement;
@@ -185,6 +187,10 @@ final class CatalegHandlers {
 		JsonObject handler = new JsonObject();
 		handler.addProperty("classe", classe.getQualifiedName());
 		handler.addProperty("nom", classe.getName());
+		String retroces = modeRetroces(classe);
+		if (retroces != null) {
+			handler.addProperty("retroces", retroces);
+		}
 		JsonArray parametres = new JsonArray();
 		for (PsiField camp : classe.getFields()) {
 			if (camp.hasModifierProperty(PsiModifier.STATIC)) {
@@ -200,6 +206,60 @@ final class CatalegHandlers {
 		}
 		handler.add("parametres", parametres);
 		return handler;
+	}
+
+	/**
+	 * Què passa amb el handler en retrocedir, com {@code RetrocesHelper.modeHandler} a Helium: RETROCEDIBLE si
+	 * implementa {@code HeliumBpmnHandlerRetrocedible}, el valor de {@code @HeliumRetroces} (heretable) o null. Es
+	 * compara pel nom, per si helium-disseny no es resol.
+	 */
+	static String modeRetroces(PsiClass classe) {
+		if (implementaPerNom(classe, "HeliumBpmnHandlerRetrocedible", new HashSet<>())) {
+			return "RETROCEDIBLE";
+		}
+		for (PsiClass actual = classe, pare; actual != null; actual = pare) {
+			for (PsiAnnotation anotacio : actual.getAnnotations()) {
+				PsiJavaCodeReferenceElement referencia = anotacio.getNameReferenceElement();
+				if (referencia != null && "HeliumRetroces".equals(referencia.getReferenceName())) {
+					PsiAnnotationMemberValue valor = anotacio.findDeclaredAttributeValue("value");
+					if (valor == null) {
+						return null;
+					}
+					String text = valor.getText();
+					return text.substring(text.lastIndexOf('.') + 1).trim();
+				}
+			}
+			PsiReferenceList extensions = actual.getExtendsList();
+			pare = null;
+			if (extensions != null && !actual.isInterface()) {
+				for (PsiJavaCodeReferenceElement referencia : extensions.getReferenceElements()) {
+					if (referencia.resolve() instanceof PsiClass resolta) {
+						pare = resolta;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	private static boolean implementaPerNom(PsiClass classe, String nom, Set<PsiClass> visitades) {
+		if (classe == null || !visitades.add(classe)) {
+			return false;
+		}
+		for (PsiReferenceList llista : new PsiReferenceList[] {classe.getExtendsList(), classe.getImplementsList()}) {
+			if (llista == null) {
+				continue;
+			}
+			for (PsiJavaCodeReferenceElement referencia : llista.getReferenceElements()) {
+				if (nom.equals(referencia.getReferenceName())) {
+					return true;
+				}
+				if (referencia.resolve() instanceof PsiClass pare && implementaPerNom(pare, nom, visitades)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 }

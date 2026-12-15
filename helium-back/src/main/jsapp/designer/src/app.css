@@ -271,12 +271,36 @@ html[data-tema="fosc"] .helium-parametres-eliminar:focus-visible {
 	text-transform: uppercase;
 }
 .helium-desplegable-opcio {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	padding: 3px 6px 3px 14px;
 	cursor: pointer;
 	overflow: hidden;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+/* Marca de retrocés del handler (HeliumHandlerPropertiesGroup.ts) */
+.helium-desplegable-marca {
+	flex-shrink: 0;
+	padding: 0 5px;
+	border-radius: 8px;
+	font-size: var(--text-size-smallest, 11px);
+	font-weight: normal;
+	line-height: 16px;
+	border: 1px solid currentColor;
+}
+.helium-desplegable-marca.retroces-si {
+	color: #2e7d32;
+}
+.helium-desplegable-marca.retroces-no {
+	color: #c62828;
+}
+.helium-desplegable-marca.retroces-desconegut {
+	color: #a66b00;
+}
+[data-tema='fosc'] .helium-desplegable-marca.retroces-si { color: #81c784; }
+[data-tema='fosc'] .helium-desplegable-marca.retroces-no { color: #ef9a9a; }
+[data-tema='fosc'] .helium-desplegable-marca.retroces-desconegut { color: #ffcc80; }
 .helium-desplegable-opcio.seleccionat {
 	font-weight: 600;
 }

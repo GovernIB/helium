@@ -3,7 +3,7 @@ import { h } from '@bpmn-io/properties-panel/preact';
 import { useEffect, useMemo, useRef, useState } from '@bpmn-io/properties-panel/preact/hooks';
 import { useService } from 'bpmn-js-properties-panel';
 import { getHandlersSync } from '../flowable/handlers';
-import { Desplegable, type ElementDesplegable } from './Desplegable';
+import { Desplegable, type ElementDesplegable, type Marca } from './Desplegable';
 import {
     PARAMETRE_TYPE,
     assignarTextParametre,
@@ -42,6 +42,44 @@ export const createHeliumHandlerClassEntry = (tipus: TipusHandler) => ({
     isEdited: isSelectEntryEdited,
 });
 
+/** Com es comporta el handler en retrocedir l'expedient (RetrocesHelper.modeHandler). */
+const RETROCES: Record<string, Marca & { descripcio: string }> = {
+    RETROCEDIBLE: {
+        text: 'retrocedible',
+        classe: 'retroces-si',
+        titol: 'Retrocedible: en retrocedir es compensen els seus efectes',
+        descripcio: 'Retrocedible: en retrocedir l\'expedient, Helium en desfà els efectes externs (compensació).',
+    },
+    SENSE_EFECTES_EXTERNS: {
+        text: 'sense efectes',
+        classe: 'retroces-si',
+        titol: 'Sense efectes externs: el retrocés restaura les dades',
+        descripcio: 'Sense efectes externs: només modifica dades de Helium, que el retrocés restaura.',
+    },
+    NO_RETROCEDIBLE: {
+        text: 'no retrocedible',
+        classe: 'retroces-no',
+        titol: 'No retrocedible: el retrocés no pot passar per sobre sense forçar-lo',
+        descripcio: 'No retrocedible: té efectes externs que no es poden desfer. Retrocedir per sobre de la tasca '
+            + 'demana permís d\'administració i forçar-ho.',
+    },
+};
+const RETROCES_DESCONEGUT: Marca & { descripcio: string } = {
+    text: '?',
+    classe: 'retroces-desconegut',
+    titol: 'No declara què passa en retrocedir',
+    descripcio: 'No declara què passa en retrocedir (ni HeliumBpmnHandlerRetrocedible ni @HeliumRetroces): '
+        + 'la previsualització del retrocés en mostrarà un avís.',
+};
+
+export const retrocesHandler = (handler?: { retroces?: string | null }) =>
+    (handler?.retroces && RETROCES[handler.retroces]) || RETROCES_DESCONEGUT;
+
+const marcaRetroces = (handler: { retroces?: string | null }): Marca => {
+    const { text, classe, titol } = retrocesHandler(handler);
+    return { text, classe, titol };
+};
+
 const HandlerPredefinitField = (props: EntryProps) => HeliumHandlerClassField({ ...props, tipus: 'predefinit' });
 const HandlerPropiField = (props: EntryProps) => HeliumHandlerClassField({ ...props, tipus: 'propi' });
 
@@ -55,6 +93,10 @@ const HeliumHandlerClassField = (props: EntryProps & { tipus: TipusHandler }) =>
         label: tipus === 'predefinit' ? 'Handler predefinit' : 'Handler propi',
         valor,
         elements: elementsHandlers(valor, tipus),
+        descripcio: (() => {
+            const handler = valor ? getHandlersSync().find((h) => h.classe === valor) : undefined;
+            return handler ? retrocesHandler(handler).descripcio : null;
+        })(),
         onChange: (value: string) => {
             const heliumHandler = ensureHeliumHandler(element, modeling);
             const anterior = heliumHandler.classe;
@@ -81,7 +123,13 @@ const elementsHandlers = (valorActual: string, tipus: TipusHandler): ElementDesp
                 agrupacio = handler.agrupacio;
                 elements.push({ tipus: 'grup', text: String(agrupacio) });
             }
-            elements.push({ tipus: 'opcio', valor: handler.classe, text: handler.nom || handler.classe, detall: handler.classe });
+            elements.push({
+                tipus: 'opcio',
+                valor: handler.classe,
+                text: handler.nom || handler.classe,
+                detall: handler.classe,
+                marca: marcaRetroces(handler),
+            });
         }
     } else {
         const propis = handlers.filter((h) => !h.agrupacio);
@@ -93,6 +141,7 @@ const elementsHandlers = (valorActual: string, tipus: TipusHandler): ElementDesp
                 valor: handler.classe,
                 text: !handler.nom || repetit ? handler.classe : handler.nom,
                 detall: handler.classe,
+                marca: marcaRetroces(handler),
             });
         }
     }

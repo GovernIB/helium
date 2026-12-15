@@ -12,6 +12,8 @@ export interface HandlerDto {
     descripcio?: string;
     parametres?: HandlerParametreDto[];
     agrupacio?: string;
+    /** Què passa en retrocedir: RETROCEDIBLE, SENSE_EFECTES_EXTERNS, NO_RETROCEDIBLE o res (no ho declara). */
+    retroces?: string | null;
 }
 
 let cachedHandlers: HandlerDto[] = [];
@@ -21,7 +23,9 @@ export async function fetchHandlers(): Promise<HandlerDto[]> {
     if (fetchPromise) {
         return fetchPromise;
     }
-    const url = document.URL.replace(/\/editor\/?$/, '').replace(/\/new\/?$/, '') + '/handlers';
+    // Sense la query ni el hash (p. ex. ?pipellaActiva=editor): si no, la URL dels handlers no seria vàlida
+    const base = location.origin + location.pathname;
+    const url = base.replace(/\/editor\/?$/, '').replace(/\/new\/?$/, '') + '/handlers';
     fetchPromise = fetch(url)
         .then((response) => {
             if (!response.ok) {

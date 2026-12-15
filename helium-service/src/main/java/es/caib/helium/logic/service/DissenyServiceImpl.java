@@ -221,7 +221,7 @@ public class DissenyServiceImpl implements DissenyService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<HandlerDto> findHandlersBpmOrdenats(Long definicioProcesId) {
-		return toHandlersPropis(recursRepository.findByDefinicioProcesIdAndHandler(definicioProcesId, true));
+		return toHandlersPropis(recursRepository.findByDefinicioProcesId(definicioProcesId));
 	}
 
     @Override
@@ -255,7 +255,7 @@ public class DissenyServiceImpl implements DissenyService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<HandlerDto> findHandlersRecursos(Long expedientTipusId) {
-		return toHandlersPropis(recursRepository.findByExpedientTipusIdAndHandler(expedientTipusId, true));
+		return toHandlersPropis(recursRepository.findByExpedientTipusId(expedientTipusId));
 	}
 
 	@Override
@@ -1570,18 +1570,91 @@ public class DissenyServiceImpl implements DissenyService {
 	 */
 	private List<HandlerDto> toHandlersPropis(List<Recurs> recursos) {
 		Map<String, HandlerDto> handlers = new java.util.LinkedHashMap<String, HandlerDto>();
+		// Totes les classes dels recursos (també les bases abstractes) per resoldre la jerarquia de cada handler
+		ClassPool pool = new ClassPool(false);
+		for (Recurs recurs : recursos) {
+			if (recurs.getNom() != null && recurs.getNom().endsWith(".class")) {
+				try {
+					pool.makeClass(new ByteArrayInputStream(recurs.getContingut()));
+				} catch (Exception e) {
+					// Classe no llegible: el handler quedarà com a desconegut
+				}
+			}
+		}
 		for (Recurs recurs : recursos) {
 			String classe = recurs.getNomClasse();
-			if (classe == null || handlers.containsKey(classe)) {
+			if (!recurs.isHandler() || classe == null || handlers.containsKey(classe)) {
 				continue;
 			}
 			HandlerDto handler = new HandlerDto();
 			handler.setClasse(classe);
 			handler.setNom(classe.substring(classe.lastIndexOf('.') + 1));
 			handler.setParametres(getHandlerParameters(recurs.getContingut()));
+			handler.setRetroces(modeRetroces(pool, classe));
 			handlers.put(classe, handler);
 		}
 		return new ArrayList<HandlerDto>(handlers.values());
+	}
+
+	private static final String INTERFICIE_RETROCEDIBLE = "es.caib.helium.bpmn.HeliumBpmnHandlerRetrocedible";
+	private static final String ANOTACIO_RETROCES = "es.caib.helium.bpmn.handler.HeliumRetroces";
+
+	/**
+	 * Què passa amb el handler en retrocedir, llegit del bytecode sense carregar la classe (com
+	 * {@code RetrocesHelper.modeHandler}): RETROCEDIBLE si implementa {@code HeliumBpmnHandlerRetrocedible},
+	 * el valor de {@code @HeliumRetroces} (heretable) o null si no ho declara.
+	 */
+	static String modeRetroces(ClassPool pool, String classe) {
+		java.util.Set<String> visitades = new java.util.HashSet<String>();
+		String anotacio = null;
+		java.util.Deque<String> pendents = new java.util.ArrayDeque<String>();
+		String actual = classe;
+		// Cadena de superclasses (anotació heretable) i totes les interfícies
+		while (actual != null) {
+			javassist.CtClass ct = pool.getOrNull(actual);
+			if (ct == null) {
+				break;
+			}
+			if (anotacio == null) {
+				anotacio = valorAnotacio(ct);
+			}
+			for (String interficie : ct.getClassFile2().getInterfaces()) {
+				pendents.add(interficie);
+			}
+			actual = ct.getClassFile2().getSuperclass();
+		}
+		while (!pendents.isEmpty()) {
+			String nom = pendents.poll();
+			if (!visitades.add(nom)) {
+				continue;
+			}
+			if (INTERFICIE_RETROCEDIBLE.equals(nom)) {
+				return "RETROCEDIBLE";
+			}
+			javassist.CtClass ct = pool.getOrNull(nom);
+			if (ct != null) {
+				for (String interficie : ct.getClassFile2().getInterfaces()) {
+					pendents.add(interficie);
+				}
+			}
+		}
+		return anotacio;
+	}
+
+	private static String valorAnotacio(javassist.CtClass ct) {
+		javassist.bytecode.AnnotationsAttribute atribut = (javassist.bytecode.AnnotationsAttribute) ct.getClassFile2()
+				.getAttribute(javassist.bytecode.AnnotationsAttribute.visibleTag);
+		if (atribut == null) {
+			return null;
+		}
+		javassist.bytecode.annotation.Annotation anotacio = atribut.getAnnotation(ANOTACIO_RETROCES);
+		if (anotacio == null) {
+			return null;
+		}
+		javassist.bytecode.annotation.MemberValue valor = anotacio.getMemberValue("value");
+		return valor instanceof javassist.bytecode.annotation.EnumMemberValue
+				? ((javassist.bytecode.annotation.EnumMemberValue) valor).getValue()
+				: null;
 	}
 
 	private List<HandlerParametreDto> getHandlerParameters(byte[] contingut) {

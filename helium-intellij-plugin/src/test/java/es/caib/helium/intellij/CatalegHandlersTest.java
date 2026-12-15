@@ -53,6 +53,25 @@ public class CatalegHandlersTest extends LightJavaCodeInsightFixtureTestCase {
 		assertTrue(classes(CatalegHandlers.llegirCataleg(resultat[0])).contains("es.limit.prova.ProvaHandler"));
 	}
 
+	public void testIndicaSiElsHandlersPropisSonRetrocedibles() {
+		myFixture.addClass("package es.caib.helium.bpmn.handler; public interface HeliumBpmnHandlerRetrocedible extends HeliumBpmnHandler { }");
+		myFixture.addClass("package es.caib.helium.bpmn.handler; public @interface HeliumRetroces { Tipus value();"
+				+ " enum Tipus { SENSE_EFECTES_EXTERNS, NO_RETROCEDIBLE } }");
+		myFixture.addClass("package es.limit.prova; import es.caib.helium.bpmn.handler.*;"
+				+ " public abstract class BaseRet implements HeliumBpmnHandlerRetrocedible { }");
+		myFixture.addClass("package es.limit.prova; public class ARet extends BaseRet { }");
+		myFixture.addClass("package es.limit.prova; import es.caib.helium.bpmn.handler.*;"
+				+ " @HeliumRetroces(HeliumRetroces.Tipus.NO_RETROCEDIBLE) public class BNo implements HeliumBpmnHandler { }");
+		myFixture.addClass("package es.limit.prova; public class CNo extends BNo { }");
+		myFixture.addClass("package es.limit.prova; import es.caib.helium.bpmn.handler.*;"
+				+ " public class DDesc implements HeliumBpmnHandler { }");
+
+		List<JsonObject> propis = CatalegHandlers.propis(getProject());
+
+		assertEquals(java.util.Arrays.asList("RETROCEDIBLE", "NO_RETROCEDIBLE", "NO_RETROCEDIBLE", null),
+				propis.stream().map(h -> h.has("retroces") ? h.get("retroces").getAsString() : null).toList());
+	}
+
 	public void testSenseHeliumDissenyNoHiHaHandlersPropis() throws Exception {
 		myFixture.addClass("package es.limit.prova; public class ProvaHandler { private String nom; }");
 		// La interfície del setUp és l'única referència a Helium: cap classe la implementa
