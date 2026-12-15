@@ -41,6 +41,8 @@ public class ExpedientTipusExportacio implements Serializable {
 	private boolean ambRetroaccio;
 	/** Null en les exportacions anteriors: auditoria activada. */
 	private Boolean ambAuditoria;
+	/** Paràmetres del retrocés i l'auditoria propis del tipus (codi del paràmetre → valor). Null en exportacions antigues. */
+	private java.util.Map<String, String> parametresRetroces;
 	private ExpedientTipusTipusEnumDto tipus;
 	private boolean ambInfoPropia;
 	private boolean heretable;
@@ -216,6 +218,12 @@ public class ExpedientTipusExportacio implements Serializable {
 	}
 	public void setAmbAuditoria(Boolean ambAuditoria) {
 		this.ambAuditoria = ambAuditoria;
+	}
+	public java.util.Map<String, String> getParametresRetroces() {
+		return parametresRetroces;
+	}
+	public void setParametresRetroces(java.util.Map<String, String> parametresRetroces) {
+		this.parametresRetroces = parametresRetroces;
 	}
 	public ExpedientTipusTipusEnumDto getTipus() {
 		return tipus;

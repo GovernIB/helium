@@ -61,6 +61,7 @@ import es.caib.helium.commons.dto.PortafirmesFluxInfoDto;
 import es.caib.helium.commons.dto.PrincipalTipusEnumDto;
 import es.caib.helium.commons.dto.ReassignacioDto;
 import es.caib.helium.commons.dto.RecursDto;
+import es.caib.helium.commons.dto.RetrocesParametreEnumDto;
 import es.caib.helium.commons.dto.SequenciaAnyDto;
 import es.caib.helium.commons.dto.SequenciaDefaultAnyDto;
 import es.caib.helium.commons.dto.UnitatOrganitzativaDto;
@@ -632,6 +633,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 		exportacio.setSeleccionarAny(tipus.isSeleccionarAny());
 		exportacio.setAmbRetroaccio(tipus.isAmbRetroaccio());
 		exportacio.setAmbAuditoria(tipus.isAmbAuditoria());
+		exportacio.setParametresRetroces(new java.util.TreeMap<String, String>(tipus.getParametresRetroces()));
 		exportacio.setTipus(tipus.getTipus());
 		exportacio.setAmbInfoPropia(tipus.isAmbInfoPropia());
 		exportacio.setSequencia(tipus.getSequencia());
@@ -1040,6 +1042,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 			expedientTipus.setSeleccionarAny(importacio.isSeleccionarAny());
 			expedientTipus.setAmbAuditoria(importacio.getAmbAuditoria() == null || importacio.getAmbAuditoria());
 			expedientTipus.setAmbRetroaccio(importacio.isAmbRetroaccio() && expedientTipus.isAmbAuditoria());
+			importarParametresRetroces(expedientTipus, importacio.getParametresRetroces());
 			expedientTipus.setTramitacioMassiva(importacio.isTramitacioMassiva());
 			expedientTipus.setHeretable(importacio.isHeretable());
 			if (importacio.getExpedientTipusPareCodi() !=  null) {
@@ -5146,6 +5149,30 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 			entity.setAmbRetroaccio(ambRetroaccio);
 		}
 		return errors;
+	}
+
+	/**
+	 * Paràmetres del retrocés i l'auditoria del tipus importat: substitueixen els del tipus de destí. Els que no són
+	 * vàlids en aquesta versió (codi desconegut o valor incorrecte) s'ometen. Sense paràmetres a l'exportació
+	 * (exportacions anteriors) no es toquen.
+	 */
+	private void importarParametresRetroces(ExpedientTipus expedientTipus, Map<String, String> perCodi) {
+		if (perCodi == null) {
+			return;
+		}
+		Map<String, String> perNom = new java.util.LinkedHashMap<String, String>();
+		for (RetrocesParametreEnumDto parametre : RetrocesParametreEnumDto.values()) {
+			if (parametre.isPerTipus()) {
+				perNom.put(parametre.name(), perCodi.get(parametre.getCodi()));
+			}
+		}
+		Map<String, String> errors = retrocesConfig.desarTipus(expedientTipus, perNom);
+		if (!errors.isEmpty()) {
+			logger.warn("Paràmetres del retrocés i l'auditoria no vàlids en importar el tipus " + expedientTipus.getCodi()
+					+ ": s'ometen " + errors);
+			errors.keySet().forEach(nom -> perNom.put(nom, null));
+			retrocesConfig.desarTipus(expedientTipus, perNom);
+		}
 	}
 
 	/** Clau de l'error de {@link #retrocesParametresUpdate} si s'activa la retroacció sense auditoria. */
