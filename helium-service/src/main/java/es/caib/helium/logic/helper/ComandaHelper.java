@@ -14,6 +14,7 @@ import com.sun.jersey.api.client.config.DefaultClientConfig;
 import es.caib.comanda.model.management.Prioritat;
 import es.caib.comanda.model.management.Tasca;
 import es.caib.comanda.model.management.TascaEstat;
+import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.commons.config.PropertyConfig;
 import es.caib.helium.commons.utils.GlobalProperties;
 import es.caib.helium.logic.config.JacksonObjectMapperProvider;
@@ -77,7 +78,9 @@ public class ComandaHelper {
 	 * {@link ComandaCuaHelper} en segon pla després de confirmar la transacció). Sense responsable, s'esborra de
 	 * Comanda.
 	 */
-	public void upsertTasca(String taskId, String nom, String expedientNumero, String tipusExpedientNom, WTaskInstance task, TascaEstat estat) {
+	public void upsertTasca(Expedient expedient, WTaskInstance task, TascaEstat estat) {
+		String taskId = task.getId();
+		String expedientNumero = expedient != null ? expedient.getNumeroIdentificador() : null;
 		try {
 			if (!isActiu()) {
 				return;
@@ -86,8 +89,7 @@ public class ComandaHelper {
 				comandaCuaHelper.encuarEsborrar(taskId);
 				return;
 			}
-			String descripcio = String.format("[%s] %s", expedientNumero, tipusExpedientNom);
-			comandaCuaHelper.encuarDesar(taskId, construirTasca(taskId, nom, expedientNumero, descripcio, task, estat));
+			comandaCuaHelper.encuarDesar(taskId, construirTasca(expedient, task, estat));
 		} catch(Exception e) {
 			log.error(
 				"Error inesperat a la creació/actualització de la tasca amb id '" + taskId + "' del expedient " + expedientNumero,
@@ -101,17 +103,22 @@ public class ComandaHelper {
 		return !potEnviar.trim().equalsIgnoreCase("FALSE") && API_URL != null && !API_URL.trim().isEmpty();
 	}
 
-	private Tasca construirTasca(String taskId, String nom, String expedientNumero, String descripcio, WTaskInstance task, TascaEstat estat) throws MalformedURLException {
+	/**
+	 * Tipus = nom del tipus d'expedient, nom = nom de la tasca, descripció = identificador de l'expedient (número i/o
+	 * títol, segons el tipus) i expedient = número (o el número per defecte si el tipus no en té).
+	 */
+	private Tasca construirTasca(Expedient expedient, WTaskInstance task, TascaEstat estat) throws MalformedURLException {
+		String taskId = task.getId();
 		return new Tasca()
 				.appCodi(APP_CODI)
 				.entornCodi(ENTORN)
 				.identificador(String.valueOf(taskId))
-				.tipus(task.getTaskName())
-				.nom(nom)
-				.descripcio(descripcio)
+				.tipus(expedient != null ? expedient.getTipus().getNom() : null)
+				.nom(task.getName())
+				.descripcio(expedient != null ? expedient.getIdentificador() : null)
 				.estat(estat)
 				.estatDescripcio(null)
-				.numeroExpedient(expedientNumero)
+				.numeroExpedient(expedient != null ? expedient.getNumeroIdentificador() : null)
 				.prioritat(Prioritat.NORMAL)
 				.dataInici(DatesUtils.toOffsetDateTime(task.getStartTime()))
 				.dataFi(DatesUtils.toOffsetDateTime(task.getEndTime()))

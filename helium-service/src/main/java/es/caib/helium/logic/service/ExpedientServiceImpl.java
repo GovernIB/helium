@@ -52,10 +52,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.google.common.collect.Lists;
 
@@ -315,6 +318,8 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	private UsuariActualHelper usuariActualHelper;
 	@Autowired
 	private ComandaHelper comandaHelper;
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	@Resource
 	private ExpedientInteressatHelper expedientInteressatHelper;
@@ -3795,24 +3800,28 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		return expedientHelper.findIdsPerTipus(expedientTipusId);
 	}
 
-	@Transactional
-	private void updateTasquesExpedient(String processInstanceId, String expedientNumero, String tipusExpedientNom) {
-		List<WTaskInstance> tasks = workflowEngineApi.findTaskInstanceByProcessInstanceId(processInstanceId);
-		for(WTaskInstance task : tasks) {
-			try {
-				tascaHelper.refreshExpedientTasca(task.getId());
-				comandaHelper.upsertTasca(
-					task.getId(),
-					task.getName(),
-					expedientNumero,
-					tipusExpedientNom,
-					task,
-					TascaEstat.PENDENT
-				);
-			} catch (Exception e) {
-				logger.error("Error processant tasques d'expedient iniciat", e);
+	/**
+	 * Es crida després del commit: la transacció anterior encara és lligada al fil, per això cal una de nova (si no,
+	 * el que s'hi escrigui, com la cua de Comanda, no es confirmaria).
+	 */
+	private void updateTasquesExpedient(String processInstanceId) {
+		TransactionTemplate tt = new TransactionTemplate(transactionManager);
+		tt.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+		tt.executeWithoutResult(status -> {
+			Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(processInstanceId);
+			List<WTaskInstance> tasks = workflowEngineApi.findTaskInstanceByProcessInstanceId(processInstanceId);
+			for(WTaskInstance task : tasks) {
+				try {
+					tascaHelper.refreshExpedientTasca(task.getId());
+					comandaHelper.upsertTasca(
+						expedient,
+						task,
+						task.getActorId() != null ? TascaEstat.INICIADA : TascaEstat.PENDENT);
+				} catch (Exception e) {
+					logger.error("Error processant tasques d'expedient iniciat", e);
+				}
 			}
-		}
+		});
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -3820,7 +3829,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		try {
 			if(expedient.getTipus().getTipus() == ExpedientTipusTipusEnumDto.FLOW
 				&& expedient.getProcessInstanceId() != null) {
-				updateTasquesExpedient(expedient.getProcessInstanceId(), expedient.getNumeroDefault(), expedient.getTipus().getNom());
+				updateTasquesExpedient(expedient.getProcessInstanceId());
 			}
 		} catch (Exception e) {
 			logger.error("Error capturant event AFTER_COMMIT d'expedient", e);

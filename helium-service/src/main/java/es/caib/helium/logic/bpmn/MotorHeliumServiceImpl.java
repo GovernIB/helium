@@ -131,13 +131,7 @@ public class MotorHeliumServiceImpl implements MotorHeliumService {
 	@Override
 	public void tascaEstatModificat(WTaskInstance tasca, EstatTasca estat) {
 		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(tasca.getProcessInstanceId());
-		comandaHelper.upsertTasca(
-			tasca.getId(),
-			tasca.getName(),
-			expedient != null ? expedient.getNumero() : "",
-			null,
-			tasca,
-			estat != null ? TascaEstat.valueOf(estat.name()) : null);
+		comandaHelper.upsertTasca(expedient, tasca, estat != null ? TascaEstat.valueOf(estat.name()) : null);
 	}
 
 }
