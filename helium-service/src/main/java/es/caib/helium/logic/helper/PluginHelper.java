@@ -4086,7 +4086,7 @@ public class PluginHelper {
 					Class<?> clazz = Class.forName(pluginClass);
 					personesPlugin = (PersonesPlugin)clazz.newInstance();
 				} catch (Exception ex) {
-					logger.error("XXX Error instanciant el plugin de persones: " + ex.toString(), ex);
+					logger.error("Error instanciant el plugin de persones: " + ex.toString(), ex);
 					throw tractarExcepcioEnSistemaExtern(
 							MonitorIntegracioHelper.INTCODI_PERSONA,
 							"Error al crear la instància del plugin de persones (" +
