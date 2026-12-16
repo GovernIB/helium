@@ -42,6 +42,12 @@ import freemarker.template.TemplateMethodModel;
 import freemarker.template.TemplateMethodModelEx;
 import freemarker.template.TemplateModel;
 import freemarker.template.TemplateModelException;
+import fr.opensagres.xdocreport.core.XDocReportException;
+import fr.opensagres.xdocreport.document.IXDocReport;
+import fr.opensagres.xdocreport.document.registry.XDocReportRegistry;
+import fr.opensagres.xdocreport.template.IContext;
+import fr.opensagres.xdocreport.template.TemplateEngineKind;
+import fr.opensagres.xdocreport.template.freemarker.FreemarkerTemplateEngine;
 import net.conselldemallorca.helium.core.common.JbpmVars;
 import net.conselldemallorca.helium.core.extern.domini.FilaResultat;
 import net.conselldemallorca.helium.core.model.hibernate.Area;
@@ -136,7 +142,7 @@ public class PlantillaHelper {
 			deshabilitarLogging();
 			byte[] contingut = null;
 			if (document.isPlantilla()) {
-				// Obtenir tasca, expedient, responsable i omplir el model						
+				// Obtenir tasca, expedient, responsable i omplir el model
 				ExpedientDto expedientDto;
 				ExpedientTascaDto tasca = null;
 				String responsableCodi;
@@ -169,9 +175,15 @@ public class PlantillaHelper {
 						taskInstanceId,
 						processInstanceId,
 						model);
-				contingut = generarAmbJooReports(
-						document.getArxiuContingut(),
-						model);
+				if (esPlantillaDocx(document)) {
+					contingut = generarAmbXDocReports(
+							document.getArxiuContingut(),
+							model);
+				} else {
+					contingut = generarAmbJooReports(
+							document.getArxiuContingut(),
+							model);
+				}
 			} else {
 				contingut = document.getArxiuContingut();
 			}
@@ -848,6 +860,34 @@ public class PlantillaHelper {
 		return resultat.toByteArray();
 	}
 
+	private byte[] generarAmbXDocReports(
+			byte[] plantillaContingut,
+			Map<String, Object> model) throws IOException, XDocReportException {
+		IXDocReport report = XDocReportRegistry.getRegistry().loadReport(
+				new ByteArrayInputStream(plantillaContingut),
+				TemplateEngineKind.Freemarker,
+				false);
+		FreemarkerTemplateEngine templateEngine = (FreemarkerTemplateEngine)report.getTemplateEngine();
+		templateEngine.getFreemarkerConfiguration().setTemplateExceptionHandler(new TemplateExceptionHandler() {
+		    public void handleTemplateException(TemplateException te, Environment env, Writer out) throws TemplateException {
+		        try {
+		        	if (te instanceof TemplateModelException || te instanceof NonStringException) {
+		        		out.write("[exception]");
+		        	} else {
+		        		out.write("[???]");
+		        	}
+		        } catch (IOException e) {
+		            throw new TemplateException("Failed to print error message. Cause: " + e, env);
+		        }
+		    }
+		});
+		templateEngine.getFreemarkerConfiguration().setLocale(new Locale("ca", "ES"));
+		IContext context = report.createContext(model);
+		ByteArrayOutputStream resultat = new ByteArrayOutputStream();
+		report.process(context, resultat);
+		return resultat.toByteArray();
+	}
+
 	private void deshabilitarLogging() throws ClassNotFoundException {
 		Logger.selectLoggerLibrary(Logger.LIBRARY_NONE);
 	}
@@ -857,6 +897,11 @@ public class PlantillaHelper {
 		return (identitySource.equalsIgnoreCase("helium"));
 	}
 
+	private boolean esPlantillaDocx(Document document) {
+		return document.getArxiuNom() != null
+				&& document.getArxiuNom().toLowerCase().endsWith(".docx");
+	}
+
 	private String getArxiuNomPerDocumentGenerat(
 			Expedient expedient,
 			Document document) {
@@ -864,7 +909,8 @@ public class PlantillaHelper {
 		if (expedient.getNumero() != null) {
 			numExpedient = expedient.getNumero() + "_";
 		}
-		String titol = numExpedient + document.getNom() + ".odt";
+		String extensio = esPlantillaDocx(document) ? "docx" : "odt";
+		String titol = numExpedient + document.getNom() + "." + extensio;
 		String carRemp = "[^a-zA-Z0-9\\.\\-]";
 		String fixedTitol = titol.replaceAll(carRemp, "_");		
 		return fixedTitol;
