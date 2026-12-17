@@ -703,6 +703,15 @@ public interface WorkflowEngineApi {
 	 */
 	public void signalToken(String tokenId, String transitionName);
 
+	/**
+	 * Envia un senyal BPMN als events de captura (intermedis, de frontera, d'una passarel·la basada en events) que
+	 * l'esperen dins la instància de procés i els seus subprocessos. El senyal s'indica pel seu id
+	 * ({@code bpmn:signal id}) o pel seu nom.
+	 *
+	 * @return true si algun event l'esperava i s'ha disparat.
+	 */
+	public boolean enviarSenyal(String processInstanceId, String senyal);
+
 	// ACCIONS
 	////////////////////////////////////////////////////////////////////////////////
 	public void evaluateScript(

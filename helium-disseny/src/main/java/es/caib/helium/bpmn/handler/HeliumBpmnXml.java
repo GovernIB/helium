@@ -85,7 +85,24 @@ public final class HeliumBpmnXml {
 			"skipExpression",
 			// Multi-instància
 			"collection",
-			"elementVariable")));
+			"elementVariable",
+			// Senyal global (bpmn:signal): expedient (per defecte), processInstance o global
+			"scope")));
+
+	/**
+	 * Abast de senyal propi de Helium: el senyal llançat arriba a totes les instàncies de procés del mateix expedient
+	 * (principal i subprocessos) i a cap altra. Flowable no el coneix; l'executa HeliumThrowSignalEventActivityBehavior.
+	 */
+	public static final String SCOPE_EXPEDIENT = "expedient";
+
+	/**
+	 * Atribut que l'adaptació en desplegar posa als events que llancen un senyal d'abast «expedient» (Flowable no
+	 * admet aquest abast al senyal; el senyal es desplega amb processInstance).
+	 */
+	public static final String ATRIBUT_ABAST_SENYAL = "abastSenyal";
+
+	/** Abast d'un senyal sense {@code helium:scope}. */
+	public static final String SCOPE_PER_DEFECTE = SCOPE_EXPEDIENT;
 
 	private HeliumBpmnXml() {}
 

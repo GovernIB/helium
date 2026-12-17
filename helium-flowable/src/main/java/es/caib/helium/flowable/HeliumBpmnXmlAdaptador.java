@@ -68,7 +68,8 @@ public final class HeliumBpmnXmlAdaptador {
 			List<Attr> atributs = new ArrayList<>();
 			List<Element> expressions = new ArrayList<>();
 			cercar(document.getDocumentElement(), atributs, expressions);
-			if (atributs.isEmpty() && expressions.isEmpty()) {
+			boolean abastExpedient = marcarAbastExpedient(document, atributs);
+			if (atributs.isEmpty() && expressions.isEmpty() && !abastExpedient) {
 				return xml;
 			}
 			if (!atributs.isEmpty()) {
@@ -103,7 +104,59 @@ public final class HeliumBpmnXmlAdaptador {
 	private static boolean potNecessitarAdaptacio(byte[] xml) {
 		// Els textos cercats són ASCII, així que es poden cercar sense conèixer la codificació del document
 		String text = new String(xml, StandardCharsets.ISO_8859_1);
-		return text.contains(HeliumBpmnXml.NAMESPACE) || text.contains("resourceAssignmentExpression");
+		return text.contains(HeliumBpmnXml.NAMESPACE) || text.contains("resourceAssignmentExpression")
+			|| text.contains("signal");
+	}
+
+	/**
+	 * Senyals amb l'abast de Helium «expedient» (sense abast o {@code helium:scope="expedient"}): Flowable només
+	 * admet global i processInstance, així que el senyal es desplega amb {@code flowable:scope="processInstance"}
+	 * (les subscripcions dels events que l'esperen no són globals) i els events que el llancen es marquen amb
+	 * {@code helium:abastSenyal="expedient"}, que llegeix {@link HeliumThrowSignalEventActivityBehavior}.
+	 *
+	 * @return true si n'hi ha cap (el document s'ha modificat)
+	 */
+	private static boolean marcarAbastExpedient(Document document, List<Attr> atributs) {
+		java.util.Set<String> ids = new java.util.HashSet<>();
+		NodeList senyals = document.getElementsByTagNameNS(BPMN_NAMESPACE, "signal");
+		for (int i = 0; i < senyals.getLength(); i++) {
+			Element senyal = (Element) senyals.item(i);
+			Attr helium = senyal.getAttributeNodeNS(HeliumBpmnXml.NAMESPACE, "scope");
+			boolean expedient = helium != null
+				? HeliumBpmnXml.SCOPE_EXPEDIENT.equals(helium.getValue())
+				: !senyal.hasAttributeNS(FLOWABLE_NAMESPACE, "scope");
+			if (!expedient) {
+				continue;
+			}
+			if (helium != null) {
+				atributs.remove(helium);
+				senyal.removeAttributeNode(helium);
+			}
+			senyal.removeAttributeNS(FLOWABLE_NAMESPACE, "scope");
+			senyal.setAttributeNS(FLOWABLE_NAMESPACE, prefixFlowable(document.getDocumentElement()) + ":scope",
+				"processInstance");
+			ids.add(senyal.getAttribute("id"));
+		}
+		if (ids.isEmpty()) {
+			return false;
+		}
+		NodeList definicions = document.getElementsByTagNameNS(BPMN_NAMESPACE, "signalEventDefinition");
+		for (int i = 0; i < definicions.getLength(); i++) {
+			Element definicio = (Element) definicions.item(i);
+			Node event = definicio.getParentNode();
+			if (ids.contains(definicio.getAttribute("signalRef")) && event instanceof Element
+					&& ("intermediateThrowEvent".equals(event.getLocalName()) || "endEvent".equals(event.getLocalName()))) {
+				String prefix = ((Element) event).lookupPrefix(HeliumBpmnXml.NAMESPACE);
+				if (prefix == null) {
+					prefix = "helium";
+					document.getDocumentElement().setAttributeNS(XMLConstants.XMLNS_ATTRIBUTE_NS_URI,
+						"xmlns:" + prefix, HeliumBpmnXml.NAMESPACE);
+				}
+				((Element) event).setAttributeNS(HeliumBpmnXml.NAMESPACE, prefix + ":" + HeliumBpmnXml.ATRIBUT_ABAST_SENYAL,
+					HeliumBpmnXml.SCOPE_EXPEDIENT);
+			}
+		}
+		return true;
 	}
 
 	private static void cercar(Element element, List<Attr> atributs, List<Element> expressions) {

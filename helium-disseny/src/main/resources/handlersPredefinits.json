@@ -370,7 +370,7 @@
     {
         "classe" : "es.caib.helium.logic.bpmn.PortasignaturesHandler",
         "nom" : "Enviament d'un document al portasignatures",
-        "descripcio" : "Aquest handler ens permet enviar un document a signar al portasignatures. El document pot passar per tres passes de signatura, i on en cada passa es pot signar per una o més persones. Per continuar quan es signi o es rebutgi, el procés ha d'esperar en una tasca de recepció (receive task) just després d'aquesta tasca: la resposta el fa continuar per transicioOK o transicioKO.",
+        "descripcio" : "Aquest handler ens permet enviar un document a signar al portasignatures. El document pot passar per tres passes de signatura, i on en cada passa es pot signar per una o més persones. Per continuar quan es signi o es rebutgi, el procés ha d'esperar en una tasca de recepció (receive task) just després d'aquesta tasca: la resposta el fa continuar per transicioOK o transicioKO. També pot esperar amb events de captura de senyal (p. ex. una passarel·la basada en events): si transicioOK/transicioKO és l'ID (o el nom) d'un senyal que s'espera, la resposta l'envia.",
         "parametres" : [
             {
                 "codi": "responsableCodi",

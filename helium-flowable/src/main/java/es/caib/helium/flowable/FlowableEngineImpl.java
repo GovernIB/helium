@@ -1076,6 +1076,49 @@ public class FlowableEngineImpl implements WorkflowEngineApi {
 	}
 
 	@Override
+	public boolean enviarSenyal(String processInstanceId, String senyal) {
+		if (processInstanceId == null || senyal == null || senyal.isBlank()) {
+			return false;
+		}
+		org.flowable.engine.RuntimeService runtime = processEngine.getRuntimeService();
+		org.flowable.engine.runtime.ProcessInstance pi = runtime.createProcessInstanceQuery()
+			.processInstanceId(processInstanceId).singleResult();
+		if (pi == null) {
+			return false;
+		}
+		java.util.Set<String> instancies = ArbreInstancies.instancies(runtime, processInstanceId);
+		// RuntimeService.signalEventReceived només dispara les subscripcions d'abast global: es disparen
+		// directament, com fa l'event de llançament de Flowable amb abast d'instància
+		return processEngine.getManagementService().executeCommand(commandContext -> {
+			org.flowable.eventsubscription.service.EventSubscriptionService servei =
+				org.flowable.engine.impl.util.CommandContextUtil.getProcessEngineConfiguration(commandContext)
+					.getEventSubscriptionServiceConfiguration().getEventSubscriptionService();
+			boolean enviat = false;
+			for (String instancia : instancies) {
+				org.flowable.engine.runtime.ProcessInstance p = instancia.equals(pi.getId()) ? pi
+					: runtime.createProcessInstanceQuery().processInstanceId(instancia).singleResult();
+				if (p == null) {
+					continue;
+				}
+				String nom = nomSenyal(p.getProcessDefinitionId(), senyal);
+				for (org.flowable.eventsubscription.service.impl.persistence.entity.SignalEventSubscriptionEntity subs
+						: servei.findSignalEventSubscriptionsByProcessInstanceAndEventName(instancia, nom)) {
+					org.flowable.engine.impl.util.EventSubscriptionUtil.eventReceived(subs, null, false);
+					enviat = true;
+				}
+			}
+			return enviat;
+		});
+	}
+
+	/** Nom del senyal amb l'id indicat a la definició; si no n'hi ha cap amb aquest id, el mateix valor (és el nom). */
+	private String nomSenyal(String processDefinitionId, String senyal) {
+		org.flowable.bpmn.model.Signal s = processEngine.getRepositoryService()
+			.getBpmnModel(processDefinitionId).getSignal(senyal);
+		return s != null && s.getName() != null ? s.getName() : senyal;
+	}
+
+	@Override
 	public void evaluateScript(HeliumApi api, String script) {
 		evaluateScript(api, script, null);
 	}

@@ -313,12 +313,14 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 								portasignatures.getDocumentId(),
 								documentStore);
 
-						if (token != null
-							&& ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus())) {
-							// Avança el flux
-							workflowEngineApi.signalToken(
-								tokenId,
-								portasignatures.getTransicioOK());
+						boolean senyal = ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus())
+							&& enviarSenyal(processInstanceId, portasignatures.getTransicioOK());
+						if (senyal || (token != null && ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus()))) {
+							// Avança el flux: amb el senyal indicat com a transició o per la transició de la receive task
+							if (!senyal)
+								workflowEngineApi.signalToken(
+									tokenId,
+									portasignatures.getTransicioOK());
 
 							//Actualitzem l'estat de l'expedient, ja que si tot el procés de firma i de custòdia
 							// ha anat bé, és possible que s'avanci cap al node "fi"
@@ -342,16 +344,24 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 							processInstanceId,
 							ExpedientLog.ExpedientLogAccioTipus.PROCES_DOCUMENT_PORTAFIRMES,
 							Boolean.toString(false));
-						if (token != null) {
+						Expedient expedientKo = portasignatures.getExpedient();
+						boolean senyal = expedientKo != null
+							&& ExpedientTipusTipusEnumDto.FLOW.equals(expedientKo.getTipus().getTipus())
+							&& enviarSenyal(processInstanceId, portasignatures.getTransicioKO());
+						if (senyal || token != null) {
 
-							WProcessInstance rootProcessInstance = workflowEngineApi.getRootProcessInstance(
-								token.getProcessInstanceId());
-							Expedient expedient = expedientRepository.findByProcessInstanceId(rootProcessInstance.getId());
+							Expedient expedient = expedientKo;
+							if (expedient == null) {
+								WProcessInstance rootProcessInstance = workflowEngineApi.getRootProcessInstance(
+									token.getProcessInstanceId());
+								expedient = expedientRepository.findByProcessInstanceId(rootProcessInstance.getId());
+							}
 
 							if (ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus())) {
-								workflowEngineApi.signalToken(
-									tokenId,
-									portasignatures.getTransicioKO());
+								if (!senyal)
+									workflowEngineApi.signalToken(
+										tokenId,
+										portasignatures.getTransicioKO());
 
 								//Actualitzem l'estat de l'expedient, ja que si tot el procés de firma i de custòdia
 								// ha anat malament també és possible que s'avanci cap al node "fi"
@@ -443,6 +453,22 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 			else
 				alerta.setCausa(causa);
 			alertaRepository.save(alerta);
+		}
+	}
+
+	/**
+	 * Si la transició de tornada és l'id (o el nom) d'un senyal que algun event de captura de l'expedient espera,
+	 * l'envia. Així el procés pot esperar la resposta amb events de senyal en lloc d'una receive task.
+	 */
+	private boolean enviarSenyal(String processInstanceId, String transicio) {
+		if (processInstanceId == null || transicio == null || transicio.isBlank()) {
+			return false;
+		}
+		try {
+			return workflowEngineApi.enviarSenyal(processInstanceId, transicio);
+		} catch (Exception ex) {
+			log.warn("No s'ha pogut enviar el senyal '" + transicio + "' a la instància " + processInstanceId, ex);
+			return false;
 		}
 	}
 }

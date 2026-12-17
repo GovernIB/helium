@@ -189,6 +189,7 @@ export const ATRIBUTS_EXTENSIO = [
     'skipExpression',
     'collection',
     'elementVariable',
+    'scope',
 ];
 
 const ATRIBUTS_BOOLEANS = new Set([
@@ -209,6 +210,8 @@ const elementsAmbAtributs = (definitions: any): any[] => {
             if (element.loopCharacteristics) elements.push(element.loopCharacteristics);
         }
     }
+    // Senyals globals (abast)
+    elements.push(...(definitions?.rootElements || []).filter((e: any) => e.$type === 'bpmn:Signal'));
     return elements;
 };
 
