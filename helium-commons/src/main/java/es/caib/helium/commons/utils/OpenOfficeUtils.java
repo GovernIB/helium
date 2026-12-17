@@ -164,11 +164,11 @@ public class OpenOfficeUtils {
 		if (documentFormatRegistry == null) {
 			documentFormatRegistry = new DefaultDocumentFormatRegistry();
 			final DocumentFormat doc = new DocumentFormat(
-					"Microsoft Word 2007 XML", 
-					DocumentFamily.TEXT, 
-					"application/vnd.openxmlformats-officedocument.wordprocessingml.document", 
+					"Microsoft Word 2007 XML",
+					DocumentFamily.TEXT,
+					"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 					"docx");
-			doc.setExportFilter(DocumentFamily.TEXT, "MS Word 97");
+			doc.setExportFilter(DocumentFamily.TEXT, "MS Word 2007 XML");
 			((DefaultDocumentFormatRegistry) documentFormatRegistry).addDocumentFormat(doc);
 		}
 		return documentFormatRegistry;

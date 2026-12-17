@@ -131,6 +131,7 @@ public class ExpedientInteressatHelper {
 		}
 		interessats.remove(interessat);
 		expedient.setInteressats(interessats);
+		interessatRepository.delete(interessat);
 		return interessat;
 	}
 

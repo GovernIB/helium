@@ -61,8 +61,8 @@
 		<a id="nou_recurs" class="btn btn-default" href="<c:url value="/modal/definicioProces/${bpmKey}/${definicioProcesId}/recurs/new"/>" data-toggle="modal" data-callback="callbackModalRecursos()" style="margin-left: 10px;">
 			<span class="fa fa-plus"></span>&nbsp;<spring:message code="expedient.tipus.recurs.llistat.accio.add"/>
 		</a>
-		<a id="descarregar_par" class="btn btn-primary" href='<c:url value="/definicioProces/${bpmKey}/${definicioProcesId}/recurs/par"></c:url>' style="margin-left: 10px;">
-			<span class="fa fa-arrow-down"></span>&nbsp;<spring:message code="definico.proces.recurs.descarregar.par"/>
+		<a id="descarregar_par" class="btn btn-primary" href='<c:url value="/definicioProces/${bpmKey}/${definicioProcesId}/recurs/zip"></c:url>' style="margin-left: 10px;">
+			<span class="fa fa-arrow-down"></span>&nbsp;<spring:message code="definico.proces.recurs.descarregar.zip"/>
 		</a>
 	</c:when>
 	<c:otherwise>

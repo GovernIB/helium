@@ -12,6 +12,8 @@ import es.caib.helium.commons.dto.*;
 import es.caib.helium.commons.exception.NoTrobatException;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -20,7 +22,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.View;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 
@@ -176,21 +177,28 @@ public class ExpedientTipusRecursController extends BaseExpedientTipusController
 		return arxiuView;
 	}
 
-	/** Mètode per crear un .zip i descarregar el .par per una versió de la definició de procés.
+	/** Mètode per crear un .zip i descarregar el .zip per una versió de la definició de procés.
 	 *
 	 * @param request
 	 * @param expedientTipusId
 	 * @param model
 	 * @return
 	 */
-	@RequestMapping(value = "/{expedientTipusId}/recurs/par")
-	public View recursDescarregarPar(
+	@RequestMapping(value = "/{expedientTipusId}/recurs/zip")
+	public View recursDescarregarZip(
 		HttpServletRequest request,
 		@PathVariable Long expedientTipusId,
 		Model model) {
 		EntornDto entornActual = SessionHelper.getSessionManager(request).getEntornActual();
-		ExpedientTipusDto expedientTipus = expedientTipusService.findAmbIdPermisConsultar(entornActual.getId(), expedientTipusId);
-		model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_FILENAME, expedientTipus.getCodi() + ".par");
+		ExpedientTipusDto expedientTipus;
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		if (!UsuariActualHelper.isAdministrador(auth)) {
+			expedientTipus = expedientTipusService.findAmbIdPermisConsultar(entornActual.getId(), expedientTipusId);
+		} else {
+			expedientTipus = expedientTipusService.findAmbId(expedientTipusId);
+		}
+
+		model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_FILENAME, expedientTipus.getCodi() + ".zip");
 		model.addAttribute(
 			ArxiuView.MODEL_ATTRIBUTE_DATA,
 			expedientTipusService.getParContingut(expedientTipusId));

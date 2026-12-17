@@ -183,14 +183,15 @@ public class DominiHelper {
 
 				if (resultat == null)
 					resultat = new ArrayList<FilaResultat>();
-				if (domini.getCacheSegons() > 0) {
-					net.sf.ehcache.Cache nativeCache = (net.sf.ehcache.Cache)dominiCache.getNativeCache();
-					Element cacheElement = new Element(
-							cacheKey,
-							resultat);
-					cacheElement.setTimeToLive(domini.getCacheSegons());
-					nativeCache.put(cacheElement);
-				}
+				// TODO: la cache s'ha de configurar, de moment no funciona
+//				if (domini.getCacheSegons() > 0) {
+//					net.sf.ehcache.Cache nativeCache = (net.sf.ehcache.Cache)dominiCache.getNativeCache();
+//					Element cacheElement = new Element(
+//							cacheKey,
+//							resultat);
+//					cacheElement.setTimeToLive(domini.getCacheSegons());
+//					nativeCache.put(cacheElement);
+//				}
 				final Counter counterOkTotal = metricRegistry.counter(
 						MetricRegistry.name(
 								DominiHelper.class,

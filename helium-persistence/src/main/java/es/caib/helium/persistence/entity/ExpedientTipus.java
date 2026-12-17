@@ -150,6 +150,7 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 	private List<Accio> accions = new ArrayList<Accio>();
 	private List<ExecucioMassiva> execucionsMassives  = new ArrayList<ExecucioMassiva>();
 	private List<Repro> repros  = new ArrayList<Repro>();
+	private List<Recurs> recursos = new ArrayList<Recurs>();
 
 	//MetadadesNti
 	private boolean ntiActiu;
@@ -876,6 +877,13 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 	}
 	public void setRepros(List<Repro> repros) {
 		this.repros = repros;
+	}
+	@OneToMany(mappedBy="expedientTipus", fetch=FetchType.LAZY, cascade={CascadeType.ALL})
+	public List<Recurs> getRecursos() {
+		return recursos;
+	}
+	public void setRecursos(List<Recurs> recursos) {
+		this.recursos = recursos;
 	}
 
 	@Column(name="manual_ajuda_nom", length=256)

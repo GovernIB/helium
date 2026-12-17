@@ -12,7 +12,7 @@ import es.caib.helium.back.command.DefinicioProcesDesplegarCommand.Desplegament;
 import es.caib.helium.back.validator.DefinicioProcesDesplegar;
 
 /**
- * Command pel desplegament d'un arxiu .par d'una definició de procés.
+ * Command pel desplegament d'un arxiu .zip d'una definició de procés.
  *
  * @author Limit Tecnologies <limit@limit.es>
  */

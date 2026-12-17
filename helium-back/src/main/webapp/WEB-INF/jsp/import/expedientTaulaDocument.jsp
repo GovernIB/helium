@@ -198,7 +198,7 @@
 													</a>
 												</c:if>
 
-												<c:if test="${!document.signat && expedient.permisDocManagement && (empty psignaPendentActual || psignaPendentActual.rebutjadaProcessada) && document.portafirmesActiu && (! empty expedient.arxiuUuid)}">
+												<c:if test="${!document.signat && expedient.permisDocManagement && (empty psignaPendentActual || psignaPendentActual.rebutjadaProcessada) && document.portafirmesActiu}">
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/enviarPortasignatures" />'
 														data-rdt-link-modal="true"
 														data-rdt-link-modal-maximize="false"
@@ -208,7 +208,7 @@
 															<span class="fa fa-2x fa-envelope-o" title="<spring:message code='expedient.document.enviar.portasignatures' />"></span>
 													</a>
 												</c:if>
-												<c:if test="${!document.signat && expedient.permisDocManagement && empty psignaPendentActual && (! empty expedient.arxiuUuid) && !document.notificat}">
+												<c:if test="${!document.signat && expedient.permisDocManagement && empty psignaPendentActual && !document.notificat}">
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/firmaPassarela" />'
 														data-rdt-link-modal="true"
 														data-rdt-link-modal-min-height="400"
@@ -226,11 +226,11 @@
 														class="linkNti">
 														<span class="label label-info etiqueta-nti-arxiu" title="Metadades NTI i informació de l'arxiu">
 															<c:choose>
-																<c:when test="${empty expedient.arxiuUuid}">
-																	<spring:message code="expedient.info.etiqueta.nti"/>
+																<c:when test="${expedient.arxiuActiu}">
+																	<spring:message code="expedient.info.etiqueta.arxiu"/>
 																</c:when>
 																<c:otherwise>
-																	<spring:message code="expedient.info.etiqueta.arxiu"/>
+																	<spring:message code="expedient.info.etiqueta.nti"/>
 																</c:otherwise>
 															</c:choose>
 														</span>

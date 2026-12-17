@@ -74,7 +74,7 @@
 
 		<script id="tableButtonsRecursosTemplate" type="text/x-jsrender">
 			<div class="botons-titol text-right">
-				<a id="descarregar_par" class="btn btn-primary" href='<c:url value="/expedientTipus/${expedientTipus.id}/recurs/par"></c:url>' style="margin-left: 10px;"><span class="fa fa-arrow-down"></span>&nbsp;<spring:message code="definico.proces.recurs.descarregar.par"/></a>
+				<a id="descarregar_par" class="btn btn-primary" href='<c:url value="/expedientTipus/${expedientTipus.id}/recurs/zip"></c:url>' style="margin-left: 10px;"><span class="fa fa-arrow-down"></span>&nbsp;<spring:message code="definico.proces.recurs.descarregar.zip"/></a>
 				<a id="nou_recurs" class="btn btn-default" href="<c:url value="/modal/expedientTipus/${expedientTipus.id}/recursos/new"/>" data-toggle="modal" data-datatable-id="expedientTipusRecurs"><span class="fa fa-plus"></span>&nbsp;<spring:message code="expedient.tipus.recurs.llistat.accio.add"/></a>
 			</div>
 		</script>

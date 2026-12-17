@@ -10,14 +10,7 @@ import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.annotation.Resource;
 
@@ -27,6 +20,7 @@ import es.caib.helium.commons.domini.ParellaCodiValor;
 import es.caib.helium.logic.helper.*;
 import es.caib.helium.logic.security.ExtendedPermission;
 import es.caib.helium.persistence.entity.*;
+import es.caib.helium.persistence.repository.*;
 import org.apache.commons.lang.StringEscapeUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.apache.commons.lang.time.DateUtils;
@@ -96,19 +90,6 @@ import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.ConsultaCamp.TipusConsultaCamp;
 import es.caib.helium.persistence.entity.ExecucioMassiva.ExecucioMassivaTipus;
 import es.caib.helium.persistence.entity.ExecucioMassivaExpedient.ExecucioMassivaEstat;
-import es.caib.helium.persistence.repository.AccioRepository;
-import es.caib.helium.persistence.repository.AnotacioRepository;
-import es.caib.helium.persistence.repository.CampRepository;
-import es.caib.helium.persistence.repository.ConsultaCampRepository;
-import es.caib.helium.persistence.repository.ConsultaRepository;
-import es.caib.helium.persistence.repository.DefinicioProcesRepository;
-import es.caib.helium.persistence.repository.DocumentRepository;
-import es.caib.helium.persistence.repository.EntornRepository;
-import es.caib.helium.persistence.repository.ExecucioMassivaExpedientRepository;
-import es.caib.helium.persistence.repository.ExecucioMassivaRepository;
-import es.caib.helium.persistence.repository.ExpedientRepository;
-import es.caib.helium.persistence.repository.ExpedientTipusRepository;
-import es.caib.helium.persistence.repository.PersonaRepository;
 
 /**
  * Servei per a gestionar la tramitació massiva d'expedients.
@@ -143,6 +124,8 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 	private CampRepository campRepository;
 	@Resource
 	private AccioRepository accioRepository;
+	@Resource
+	private ExpedientTipusUnitatOrganitzativaRepository expedientTipusUnitatOrganitzativaRepository;
 	@Resource
 	private AnotacioRepository anotacioRepository;
 	@Resource
@@ -2323,7 +2306,7 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 				ome.getExecucioMassiva().getAuthenticationRoles());
 			Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 
-			permisosHelper.filterGrantedAllOr(
+			permisosHelper.filterGrantedAny(
 				expedientTipusPermes,
 				new PermisosHelper.ObjectIdentifierExtractor<ExpedientTipus>() {
 					@Override
@@ -2333,10 +2316,37 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 				},
 				ExpedientTipus.class,
 				new Permission[] {
-					BasePermission.CREATE,
-					ExtendedPermission.RELATE},
-				new Permission[] {BasePermission.ADMINISTRATION},
+					BasePermission.ADMINISTRATION,
+					ExtendedPermission.DEFPROC_UPDATE},
 				auth);
+
+			//Afegim els expedientTipus amb procediment comú permesos depenent de permisos amb UOs
+			List<ExpedientTipusUnitatOrganitzativa> expTipUnitOrgList = expedientTipusUnitatOrganitzativaRepository
+				.findByExpedientTipusId(expedientTipus.getId());
+			if(expTipUnitOrgList!=null && !expTipUnitOrgList.isEmpty()) {
+				permisosHelper.filterGrantedAny(
+					expTipUnitOrgList,
+					new PermisosHelper.ObjectIdentifierExtractor<ExpedientTipusUnitatOrganitzativa>() {
+						@Override
+						public Long getObjectIdentifier(ExpedientTipusUnitatOrganitzativa expedientTipusUnitatOrganitzativa) {
+							return expedientTipusUnitatOrganitzativa.getId();
+						}
+					},
+					ExpedientTipusUnitatOrganitzativa.class,
+					new Permission[] {
+						BasePermission.ADMINISTRATION,
+						ExtendedPermission.DEFPROC_UPDATE
+					},
+					auth);
+				List<ExpedientTipus> expedientTipusIdsPermesosProcedimetComu = expedientTipusHelper.expedientsTipusComunsPermesos(expTipUnitOrgList);
+				//Convinem les llistes sense que hi hagi duplicats
+				if(expedientTipusIdsPermesosProcedimetComu!=null && !expedientTipusIdsPermesosProcedimetComu.isEmpty()) {
+					Set<ExpedientTipus> set = new LinkedHashSet<ExpedientTipus>(expedientTipusPermes);
+					set.addAll(expedientTipusIdsPermesosProcedimetComu);
+					expedientTipusPermes=new ArrayList<ExpedientTipus>(set);
+					Collections.sort(expedientTipusPermes, new ComparadorExpedientTipusCodi());
+				}
+			}
 
 			if(expedientTipusPermes.isEmpty()) {
 				estat = ExecucioMassivaEstat.ESTAT_ERROR;
@@ -2625,5 +2635,12 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 					parametresMonitor);
 		}
 	}
+
+	public class ComparadorExpedientTipusCodi implements Comparator<ExpedientTipus> {
+		public int compare(ExpedientTipus e1, ExpedientTipus e2) {
+			return e1.getCodi().compareToIgnoreCase(e2.getCodi());
+		}
+	}
+
 	private static final Log logger = LogFactory.getLog(ExecucioMassivaService.class);
 }

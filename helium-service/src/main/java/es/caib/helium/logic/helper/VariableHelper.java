@@ -736,20 +736,18 @@ public class VariableHelper {
 			String campCodi = parts[1];
 			Object value = null;
 			if (campCodi.startsWith("@")) {
-				value = (String)GlobalProperties.getInstance().getProperty(campCodi.substring(1));
-			} else if (campCodi.startsWith("#{")) {
-				if (processInstanceId != null) {
+				value = GlobalProperties.getInstance().getProperty(campCodi.substring(1));
+			} else if (campCodi.startsWith("#{'")) {
+				int index = campCodi.lastIndexOf("'");
+				if (index > 2)
+					value = campCodi.substring(3, campCodi.lastIndexOf("'"));
+			} else if (campCodi.startsWith("#{") && processInstanceId != null) {
 					//TODO: mirar realment si ho ha d'avaluar el motor
 					value = workflowEngineApi.evaluateExpression(
 							taskInstanceId,
 							processInstanceId,
 							campCodi.substring(2, campCodi.length()-1), // Treu el #{ de l'inici i el } del final.
-							null);
-				} else if (campCodi.startsWith("#{'")) {
-					int index = campCodi.lastIndexOf("'");
-					if (index != -1 && index > 2)
-						value = campCodi.substring(3, campCodi.lastIndexOf("'"));
-				}
+							expedientDadaHelper.getDadesValors(null, processInstanceId, taskInstanceId));
 			} else {
 				if (valorsAddicionals != null && valorsAddicionals.size() > 0)
 					value = valorsAddicionals.get(campCodi);

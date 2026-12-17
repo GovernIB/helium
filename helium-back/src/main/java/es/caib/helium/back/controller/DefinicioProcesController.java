@@ -483,7 +483,7 @@ public class DefinicioProcesController extends BaseDefinicioProcesController {
 		return arxiuView;
 	}
 
-	/** Mètode per crear un .zip i descarregar el .par per una versió de la definició de procés.
+	/** Mètode per crear un .zip i descarregar el .zip per una versió de la definició de procés.
 	 *
 	 * @param request
 	 * @param jbmpKey
@@ -491,8 +491,8 @@ public class DefinicioProcesController extends BaseDefinicioProcesController {
 	 * @param model
 	 * @return
 	 */
-	@RequestMapping(value = "/{jbmpKey}/{definicioProcesId}/recurs/par")
-	public View recursDescarregarPar(
+	@RequestMapping(value = "/{jbmpKey}/{definicioProcesId}/recurs/zip")
+	public View recursDescarregarZip(
 			HttpServletRequest request,
 			@PathVariable String jbmpKey,
 			@PathVariable Long definicioProcesId,
@@ -502,7 +502,7 @@ public class DefinicioProcesController extends BaseDefinicioProcesController {
 		if (entornActual != null) {
 			definicioProces = definicioProcesService.findById(definicioProcesId);
 			if (definicioProces != null) {
-				model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_FILENAME, definicioProces.getBpmKey() + "_v." + definicioProces.getVersio() + ".par");
+				model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_FILENAME, definicioProces.getBpmKey() + "_v." + definicioProces.getVersio() + ".zip");
 				model.addAttribute(
 						ArxiuView.MODEL_ATTRIBUTE_DATA,
 						dissenyService.getParContingut(definicioProcesId));
@@ -788,7 +788,7 @@ public class DefinicioProcesController extends BaseDefinicioProcesController {
 		}
 	}
 
-	/** Modal per desplegar una definició de procés des d'un arxiu d'exportació .par de BPM.
+	/** Modal per desplegar una definició de procés des d'un arxiu d'exportació .zip de BPM.
 	 * Si el paràmetre definicioProcesId està informat llavors el que s'està realitzant és un desplegament
 	 * sobre una definició de procés existent i es permetrà sobre escriure els handlers.
 	 * Si definicioProcesId és null i el paràmetre expedientTipusId està informat llavors el que s'està realitzant
