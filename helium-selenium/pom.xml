@@ -43,9 +43,10 @@
 			<version>1.7.5</version>
 		</dependency>		
 		<dependency>
-		    <groupId>org.apache.axis</groupId>
+		    <!-- Patched Axis 1.4 build (CVE-2026-90436), same coords as axis:axis. See maven-repo-axis/README.md -->
+		    <groupId>axis</groupId>
 		    <artifactId>axis</artifactId>
-		    <version>1.4</version>
+		    <version>1.4-CVE-2026-90436</version>
 		</dependency>		
 		<dependency>
 		    <groupId>javax.xml</groupId>

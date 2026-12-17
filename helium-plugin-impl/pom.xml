@@ -113,7 +113,8 @@
 		<dependency>
 			<groupId>axis</groupId>
 			<artifactId>axis</artifactId>
-			<version>1.4</version>
+			<!-- Patched Axis 1.4 build (CVE-2026-90436). See maven-repo-axis/README.md -->
+			<version>1.4-CVE-2026-90436</version>
 			<type>jar</type>
 			<exclusions>
 				<exclusion>

@@ -132,6 +132,14 @@
 		</repository>
 	</distributionManagement>
 	<repositories>
+		<!-- In-tree repository with axis:axis:1.4-CVE-2026-90436, a patched
+		     build of Axis 1.4 (CVE-2026-90436 backport). See
+		     maven-repo-axis/README.md. -->
+		<repository>
+			<id>helium-axis-patched</id>
+			<name>Helium patched Axis 1.4 (CVE-2026-90436)</name>
+			<url>file://${maven.multiModuleProjectDirectory}/maven-repo-axis</url>
+        </repository>
 		<repository>
 			<id>github_governib_maven</id>
 			<name>GitHub GovernIB Maven Repository</name>
