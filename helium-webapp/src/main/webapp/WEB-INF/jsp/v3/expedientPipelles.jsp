@@ -826,7 +826,7 @@ dd.subproc {
 			refrescarPagina: true
 		});
 		$("#expedient-info-accio a").heliumEvalLink({
-			refrescarAlertes: true,
+			refrescarAlertes: false,
 			refrescarPagina: false
 		});
 		$('#nti').heliumEvalLink({
