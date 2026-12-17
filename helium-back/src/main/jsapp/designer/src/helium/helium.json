@@ -183,6 +183,19 @@
             ]
         },
         {
+            "name": "SignalProps",
+            "extends": [
+                "bpmn:Signal"
+            ],
+            "properties": [
+                {
+                    "name": "scope",
+                    "isAttr": true,
+                    "type": "String"
+                }
+            ]
+        },
+        {
             "name": "MultiInstanceProps",
             "extends": [
                 "bpmn:MultiInstanceLoopCharacteristics"

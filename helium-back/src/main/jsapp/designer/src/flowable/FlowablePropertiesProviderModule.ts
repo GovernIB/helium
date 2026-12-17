@@ -1,3 +1,4 @@
+import { afegirIdReferencies } from '../helium/IdReferencia';
 import { is } from 'bpmn-js/lib/util/ModelUtil';
 import { useService } from 'bpmn-js-properties-panel';
 import {
@@ -100,6 +101,7 @@ FlowablePropertiesProvider.prototype.getGroups = function (
                 groups.push(createMultiInstancePropertiesGroup());
             }
         }
+        afegirIdReferencies(element, groups);
         if (is(element, 'bpmn:SequenceFlow')) {
             groups.push(createConditionExpressionPropertiesGroup());
             groups.push(createSkipExpressionPropertiesGroup());
