@@ -281,12 +281,13 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 			String tokenId = portasignatures.getTokenId();
 			WToken tokenExecucio = tokenId != null ? workflowEngineApi.getTokenById(tokenId) : null;
 			WToken token = tokenExecucio != null && tokenExecucio.isReceiveTask() ? tokenExecucio : null;
-			if (tokenId != null && token == null) {
-				log.warn("L'execució " + tokenId + " del document enviat al portasignatures (id=" +
+			// Avís per si el flux no continua: ni receive task ni senyal (es decideix més avall, a cada branca)
+			String avisSenseContinuar = tokenId != null && token == null
+				? "L'execució " + tokenId + " del document enviat al portasignatures (id=" +
 					portasignatures.getDocumentId() + ") no espera a cap receive task (" +
 					(tokenExecucio != null ? "és al node " + tokenExecucio.getNodeName() : "ja no existeix") +
-					"): el document es processa sense continuar el flux");
-			}
+					") i la transició no és cap senyal que s'esperi: el document es processa sense continuar el flux"
+				: null;
 			String processInstanceId;
 			if (tokenExecucio != null) {
 				processInstanceId = tokenExecucio.getProcessInstanceId();
@@ -321,6 +322,8 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 
 						boolean senyal = ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus())
 							&& enviarSenyal(processInstanceId, portasignatures.getTransicioOK());
+						if (!senyal && avisSenseContinuar != null)
+							log.warn(avisSenseContinuar);
 						if (senyal || (token != null && ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus()))) {
 							// Avança el flux: amb el senyal indicat com a transició o per la transició de la receive task
 							if (!senyal)
@@ -354,6 +357,8 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 						boolean senyal = expedientKo != null
 							&& ExpedientTipusTipusEnumDto.FLOW.equals(expedientKo.getTipus().getTipus())
 							&& enviarSenyal(processInstanceId, portasignatures.getTransicioKO());
+						if (!senyal && avisSenseContinuar != null)
+							log.warn(avisSenseContinuar);
 						if (senyal || token != null) {
 
 							Expedient expedient = expedientKo;
