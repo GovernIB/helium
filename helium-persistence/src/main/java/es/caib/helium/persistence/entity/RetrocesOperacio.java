@@ -19,7 +19,9 @@ import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import javax.persistence.Transient;
 
+import es.caib.helium.persistence.fitxers.FitxerNoDisponibleException;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
+import es.caib.helium.persistence.fitxers.PaquetsRetroces;
 import lombok.AccessLevel;
 
 import lombok.Getter;
@@ -93,7 +95,10 @@ public class RetrocesOperacio implements Serializable, GenericEntity<Long> {
 	@Column(name = "mida", nullable = false)
 	private int mida;
 
-	/** BLOB a la base de dades (buit si les dades són al magatzem de fitxers). Es llegeix amb {@link #getDades()}. */
+	/**
+	 * BLOB a la base de dades (buit si les dades són al sistema de fitxers). Es llegeix amb {@link #getDades()}. Cada
+	 * operació diu on són les seves dades, segons el mode actiu quan es van desar: canviar el mode no mou les ja desades.
+	 */
 	@Getter(AccessLevel.NONE)
 	@Setter(AccessLevel.NONE)
 	@Lob
@@ -101,55 +106,94 @@ public class RetrocesOperacio implements Serializable, GenericEntity<Long> {
 	@Column(name = "dades")
 	private byte[] dadesBd;
 
-	/** Ruta relativa de les dades al magatzem de fitxers ({@link MagatzemFitxers}), o {@code null}. */
+	/**
+	 * Fitxer de les dades, relatiu a l'arrel del {@link MagatzemFitxers}: un {@code .pack} (amb {@link #posicio}) o, en
+	 * operacions antigues, un fitxer sencer per operació. {@code null} si són a la base de dades.
+	 */
 	@Setter(AccessLevel.NONE)
 	@Column(name = "fitxer", length = 512)
 	private String fitxer;
+
+	/** Posició de l'entrada dins el {@code .pack} (null: fitxer sencer o base de dades). */
+	@Setter(AccessLevel.NONE)
+	@Column(name = "posicio")
+	private Long posicio;
+
+	/** Longitud del contingut de l'entrada dins el {@code .pack}. */
+	@Setter(AccessLevel.NONE)
+	@Column(name = "longitud")
+	private Integer longitud;
+
+	/** SHA-256 (hexadecimal) del contingut de l'entrada dins el {@code .pack}. */
+	@Setter(AccessLevel.NONE)
+	@Column(name = "hash", length = 64)
+	private String hash;
 
 	@Getter(AccessLevel.NONE)
 	@Setter(AccessLevel.NONE)
 	@Transient
 	private transient byte[] dadesFitxer;
 
-	/** Dades comprimides de l'operació, de la base de dades o del magatzem de fitxers. */
+	/**
+	 * Dades comprimides de l'operació, de la base de dades o del sistema de fitxers.
+	 *
+	 * @throws FitxerNoDisponibleException si són al sistema de fitxers i no es poden llegir.
+	 */
 	public byte[] getDades() {
 		if (fitxer != null) {
 			if (dadesFitxer == null) {
-				dadesFitxer = MagatzemFitxers.llegir(fitxer);
+				dadesFitxer = MagatzemFitxers.llegirRetroces(fitxer, posicio, longitud, hash);
 			}
 			return dadesFitxer;
 		}
 		return dadesBd;
 	}
 
+	/** Si les dades són al sistema de fitxers. */
+	public boolean isAlSistemaFitxers() {
+		return fitxer != null;
+	}
+
 	/**
-	 * Amb el magatzem de fitxers actiu, les dades van a un fitxer nou (esborrat si la transacció es desfà; l'anterior
-	 * s'esborra en confirmar-la). Cal haver fixat abans {@code expedientId} (carpeta del fitxer).
+	 * Desa les dades: amb el mode sistema de fitxers actiu ({@link MagatzemFitxers#isActiuRetroces()}), com una entrada
+	 * nova al {@code .pack} del mes de l'expedient (l'anterior queda com a espai mort); si no, a la base de dades. Cal
+	 * haver fixat abans {@code expedientId} i {@code logId}. Un fitxer antic sencer s'esborra en confirmar.
 	 */
 	public void setDades(byte[] dades) {
-		String anterior = fitxer;
-		if (dades != null && MagatzemFitxers.isActiuRetrocesAuditoria()) {
-			String nou = MagatzemFitxers.desarRetroces(expedientId, dades);
-			MagatzemFitxers.esborrarSiEsDesfa(nou);
-			sincronitzar(nou, dades);
+		String anteriorSencer = fitxer != null && posicio == null ? fitxer : null;
+		if (dades != null && MagatzemFitxers.isActiuRetroces()) {
+			sincronitzar(MagatzemFitxers.desarRetroces(expedientId, logId, dades), dades);
 		} else {
 			sincronitzar(null, dades);
 		}
-		if (anterior != null && !anterior.equals(fitxer)) {
-			MagatzemFitxers.esborrarEnConfirmar(anterior);
+		if (anteriorSencer != null) {
+			MagatzemFitxers.esborrarEnConfirmar(anteriorSencer);
 		}
 	}
 
-	/** Valor de la columna {@code dades} que correspon a aquestes dades i aquest fitxer (null si hi ha fitxer). */
-	public static byte[] dadesBd(String fitxer, byte[] dades) {
-		return fitxer != null ? null : dades;
+	/** Valor de la columna {@code dades} que correspon a aquestes dades i aquesta referència (null si hi ha fitxer). */
+	public static byte[] dadesBd(PaquetsRetroces.Referencia referencia, byte[] dades) {
+		return referencia != null ? null : dades;
 	}
 
 	/** Deixa l'entitat igual que el que ja s'ha desat en una altra transacció, sense escriure cap fitxer. */
-	public void sincronitzar(String fitxer, byte[] dades) {
-		this.fitxer = fitxer;
-		this.dadesFitxer = fitxer != null ? dades : null;
-		this.dadesBd = dadesBd(fitxer, dades);
+	public void sincronitzar(PaquetsRetroces.Referencia referencia, byte[] dades) {
+		this.fitxer = referencia != null ? referencia.getFitxer() : null;
+		this.posicio = referencia != null ? referencia.getPosicio() : null;
+		this.longitud = referencia != null ? referencia.getLongitud() : null;
+		this.hash = referencia != null ? referencia.getHash() : null;
+		this.dadesFitxer = referencia != null ? dades : null;
+		this.dadesBd = dadesBd(referencia, dades);
+	}
+
+	/** Per a les proves i per llegir un fitxer antic (sencer). */
+	public void sincronitzarFitxerSencer(String fitxerSencer) {
+		this.fitxer = fitxerSencer;
+		this.posicio = null;
+		this.longitud = null;
+		this.hash = null;
+		this.dadesFitxer = null;
+		this.dadesBd = null;
 	}
 
 	private static final long serialVersionUID = 1L;

@@ -1,6 +1,7 @@
 package es.caib.helium.logic.helper;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -19,7 +20,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.persistence.fitxers.FitxerNoDisponibleException;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
+import es.caib.helium.persistence.fitxers.PaquetsRetroces;
 
 /** Contingut dels documents al sistema de fitxers ({@link MagatzemFitxers} i {@link DocumentStore}). */
 class MagatzemFitxersTest {
@@ -32,6 +35,8 @@ class MagatzemFitxersTest {
 		MagatzemFitxers.configurar(null);
 		MagatzemFitxers.setResolutor(null);
 		MagatzemFitxers.setAbast(null);
+		MagatzemFitxers.setRetroces(false);
+		PaquetsRetroces.setNode(null);
 		if (TransactionSynchronizationManager.isSynchronizationActive()) {
 			TransactionSynchronizationManager.clearSynchronization();
 		}
@@ -120,7 +125,7 @@ class MagatzemFitxersTest {
 	}
 
 	@Test
-	void perDefecteNomesVanAFitxerElRetrocesILAuditoria() {
+	void ambArrelNomesVaAFitxerLAuditoriaIElRetrocesNomesAmbLaPropietat() {
 		MagatzemFitxers.configurar(arrel);
 		MagatzemFitxers.setAbast(null);
 		MagatzemFitxers.setResolutor(new MagatzemFitxers.ResolutorCarpeta() {
@@ -132,21 +137,122 @@ class MagatzemFitxersTest {
 			public String carpetaExpedient(Long expedientId) {
 				return "REG_FLOW/id-" + expedientId;
 			}
+			@Override
+			public String carpetaRetroces(Long expedientId) {
+				return "ENT/REG_FLOW/id-" + expedientId;
+			}
 		});
+		PaquetsRetroces.setNode("node 1");
 		DocumentStore document = document("doc");
 		document.setArxiuContingut(new byte[] {1});
 		assertNull(document.getFitxer());
 		DocumentStore auditoria = new DocumentStore("AUDITORIA:7", "__auditoria__", new Date(), new Date(), "auditoria-7.jsonl.gz");
 		auditoria.setArxiuContingut(new byte[] {2});
 		assertTrue(auditoria.getFitxer().startsWith("auditoria/REG_FLOW/id-7/"));
-		RetrocesOperacio operacio = new RetrocesOperacio();
-		operacio.setExpedientId(7L);
+		// Sense la propietat del retrocés, a la base de dades
+		RetrocesOperacio aBd = operacio(7L, 70L);
+		aBd.setDades(new byte[] {9});
+		assertNull(aBd.getFitxer());
+		// Amb la propietat, entrada al .pack del mes (entorn/tipus/expedient, mes i node)
+		MagatzemFitxers.setRetroces(true);
+		RetrocesOperacio operacio = operacio(7L, 71L);
 		operacio.setDades(new byte[] {3, 4});
-		assertTrue(operacio.getFitxer().matches("retroces/REG_FLOW/id-7/\\d{8}-\\d{6}_[0-9a-f]{8}\\.gz"), operacio.getFitxer());
+		assertTrue(operacio.getFitxer().matches("retroces/ENT/REG_FLOW/id-7/\\d{6}-node_1\\.pack"), operacio.getFitxer());
+		assertEquals(0L, operacio.getPosicio());
+		assertEquals(2, operacio.getLongitud());
 		assertArrayEquals(new byte[] {3, 4}, operacio.getDades());
 		RetrocesOperacio llegida = new RetrocesOperacio();
-		llegida.sincronitzar(operacio.getFitxer(), null);
+		llegida.sincronitzar(new PaquetsRetroces.Referencia(operacio.getFitxer(), operacio.getPosicio(), operacio.getLongitud(), operacio.getHash()), null);
 		assertArrayEquals(new byte[] {3, 4}, llegida.getDades());
+		// L'operació desada a la base de dades es continua llegint d'allà
+		assertArrayEquals(new byte[] {9}, aBd.getDades());
+	}
+
+	@Test
+	void lesOperacionsDUnExpedientComparteixenElFitxerDelMes() throws Exception {
+		configurarRetroces();
+		RetrocesOperacio primera = operacio(7L, 1L);
+		primera.setDades(new byte[] {1, 2, 3});
+		RetrocesOperacio segona = operacio(7L, 2L);
+		segona.setDades(new byte[] {4, 5});
+		RetrocesOperacio altre = operacio(8L, 3L);
+		altre.setDades(new byte[] {6});
+		assertEquals(primera.getFitxer(), segona.getFitxer());
+		assertEquals(PaquetsRetroces.CAPCALERA + 3, segona.getPosicio());
+		assertFalse(primera.getFitxer().equals(altre.getFitxer()));
+		assertEquals(2L * PaquetsRetroces.CAPCALERA + 5, Files.size(arrel.resolve(primera.getFitxer())));
+		assertArrayEquals(new byte[] {1, 2, 3}, rellegir(primera));
+		assertArrayEquals(new byte[] {4, 5}, rellegir(segona));
+		// Dades actualitzades (estat de les compensacions): entrada nova, l'anterior queda com a espai mort
+		segona.setDades(new byte[] {7});
+		assertEquals(2L * PaquetsRetroces.CAPCALERA + 5, segona.getPosicio());
+		assertArrayEquals(new byte[] {7}, rellegir(segona));
+		assertArrayEquals(new byte[] {1, 2, 3}, rellegir(primera));
+	}
+
+	@Test
+	void unFitxerQueNoHiEsOAlteratNoEsPotLlegir() throws Exception {
+		configurarRetroces();
+		RetrocesOperacio operacio = operacio(7L, 1L);
+		operacio.setDades(new byte[] {1, 2, 3});
+		Path fitxer = arrel.resolve(operacio.getFitxer());
+		byte[] bytes = Files.readAllBytes(fitxer);
+		bytes[bytes.length - 1] = 9;
+		Files.write(fitxer, bytes);
+		assertThrows(FitxerNoDisponibleException.class, () -> rellegir(operacio));
+		Files.delete(fitxer);
+		FitxerNoDisponibleException ex = assertThrows(FitxerNoDisponibleException.class, () -> rellegir(operacio));
+		assertEquals(operacio.getFitxer(), ex.getFitxer());
+		// Sense arrel, tampoc (i no és un error intern)
+		MagatzemFitxers.configurar(null);
+		assertThrows(FitxerNoDisponibleException.class, () -> rellegir(operacio));
+	}
+
+	@Test
+	void unFitxerAnticSencerEsContinuaLlegintIEsBorraEnDesarDadesNoves() throws Exception {
+		configurarRetroces();
+		Path antic = arrel.resolve("retroces/REG_FLOW/id-7/20260101-000000_abcdef12.gz");
+		Files.createDirectories(antic.getParent());
+		Files.write(antic, new byte[] {5, 6});
+		RetrocesOperacio operacio = operacio(7L, 1L);
+		operacio.sincronitzarFitxerSencer("retroces/REG_FLOW/id-7/20260101-000000_abcdef12.gz");
+		assertArrayEquals(new byte[] {5, 6}, operacio.getDades());
+		TransactionSynchronizationManager.initSynchronization();
+		operacio.setDades(new byte[] {8});
+		assertTrue(operacio.getFitxer().endsWith(".pack"));
+		completar(TransactionSynchronization.STATUS_COMMITTED);
+		assertFalse(Files.exists(antic));
+		assertArrayEquals(new byte[] {8}, rellegir(operacio));
+	}
+
+	private void configurarRetroces() {
+		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setRetroces(true);
+		PaquetsRetroces.setNode("n1");
+		MagatzemFitxers.setResolutor(new MagatzemFitxers.ResolutorCarpeta() {
+			@Override
+			public String carpetaExpedient(String processInstanceId) {
+				return null;
+			}
+			@Override
+			public String carpetaRetroces(Long expedientId) {
+				return "ENT/TIPUS/id-" + expedientId;
+			}
+		});
+	}
+
+	private static RetrocesOperacio operacio(Long expedientId, Long logId) {
+		RetrocesOperacio operacio = new RetrocesOperacio();
+		operacio.setExpedientId(expedientId);
+		operacio.setLogId(logId);
+		return operacio;
+	}
+
+	/** Com una operació carregada de la base de dades (sense les dades en memòria). */
+	private static byte[] rellegir(RetrocesOperacio operacio) {
+		RetrocesOperacio llegida = new RetrocesOperacio();
+		llegida.sincronitzar(new PaquetsRetroces.Referencia(operacio.getFitxer(), operacio.getPosicio(), operacio.getLongitud(), operacio.getHash()), null);
+		return llegida.getDades();
 	}
 
 	@Test

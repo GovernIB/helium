@@ -690,7 +690,10 @@ CREATE TABLE HEL_RETROCES_OPERACIO(
   RETROCES_LOG_ID      NUMBER(19),
   MIDA                 NUMBER(10)               NOT NULL,
   DADES                BLOB,
-  FITXER               VARCHAR2(512 CHAR)
+  FITXER               VARCHAR2(512 CHAR),
+  POSICIO              NUMBER(19),
+  LONGITUD             NUMBER(10),
+  HASH                 VARCHAR2(64 CHAR)
 );
 
 CREATE TABLE HEL_RETROCES_PURGA(

@@ -28,7 +28,9 @@ import lombok.extern.slf4j.Slf4j;
  * <ul>
  * <li>{@code <arrel>/documents/<codi tipus>/<número expedient>/<nom>_<id curt>.<ext>} per als documents d'expedient;</li>
  * <li>{@code <arrel>/auditoria/<codi tipus>/<número expedient>/...} per a l'auditoria arxivada;</li>
- * <li>{@code <arrel>/retroces/<codi tipus>/<número expedient>/<data>_<id curt>.gz} per a les dades de retrocés;</li>
+ * <li>{@code <arrel>/retroces/<codi entorn>/<codi tipus>/<número expedient>/<yyyyMM>-<node>.pack} per a les dades de
+ * retrocés, només amb la propietat {@value #PROPIETAT_RETROCES} (vegeu {@link PaquetsRetroces}; els fitxers antics,
+ * un per operació, {@code <codi tipus>/<número expedient>/<data>_<id curt>.gz}, es continuen llegint);</li>
  * <li>{@code <arrel>/<carpeta>/_altres/<any>/<mes>/...} si no se'n troba l'expedient.</li>
  * </ul>
  * <p>La carpeta de l'expedient la dona el {@link ResolutorCarpeta} registrat per la capa de serveis. La base de dades
@@ -52,6 +54,10 @@ public class MagatzemFitxers {
 	public static final String CARPETA_AUDITORIA = "auditoria";
 	public static final String CARPETA_RETROCES = "retroces";
 	public static final String PROPIETAT_ABAST = "es.caib.helium.fitxers.abast";
+	/** Si la informació de retrocés va al sistema de fitxers (cal també {@value #PROPIETAT_ARREL}). */
+	public static final String PROPIETAT_RETROCES = "es.caib.helium.retroces.fitxers";
+	/** Nom del node per als fitxers de retrocés (per defecte, el nom de la màquina). */
+	public static final String PROPIETAT_NODE = "es.caib.helium.node";
 
 	/** Què es desa al sistema de fitxers. */
 	public enum Abast {
@@ -67,15 +73,21 @@ public class MagatzemFitxers {
 	public interface ResolutorCarpeta {
 		String carpetaExpedient(String processInstanceId);
 
-		/** Carpeta per l'id de l'expedient (dades de retrocés). */
+		/** Carpeta per l'id de l'expedient. */
 		default String carpetaExpedient(Long expedientId) {
 			return null;
+		}
+
+		/** Carpeta de les dades de retrocés de l'expedient ({@code <codi entorn>/<codi tipus>/<número>}). */
+		default String carpetaRetroces(Long expedientId) {
+			return carpetaExpedient(expedientId);
 		}
 	}
 
 	private static volatile Path arrel;
 	private static volatile ResolutorCarpeta resolutor;
 	private static volatile Abast abast = Abast.RETROCES_AUDITORIA;
+	private static volatile boolean retroces;
 
 	public static void setResolutor(ResolutorCarpeta nouResolutor) {
 		resolutor = nouResolutor;
@@ -86,6 +98,17 @@ public class MagatzemFitxers {
 		String valorAbast = environment.getProperty(PROPIETAT_ABAST);
 		setAbast(valorAbast != null && !valorAbast.isBlank() ? Abast.valueOf(valorAbast.trim().toUpperCase()) : Abast.RETROCES_AUDITORIA);
 		configurar(valor != null && !valor.isBlank() ? Paths.get(valor.trim()) : null);
+		setRetroces(Boolean.parseBoolean(environment.getProperty(PROPIETAT_RETROCES, "false").trim()));
+		PaquetsRetroces.setNode(environment.getProperty(PROPIETAT_NODE, System.getProperty("jboss.node.name")));
+		if (retroces && arrel == null) {
+			log.warn("La propietat {} és activa però {} no està configurada: la informació de retrocés anirà a la base de dades",
+					PROPIETAT_RETROCES, PROPIETAT_ARREL);
+		}
+	}
+
+	/** Activa o desactiva el mode sistema de fitxers del retrocés. Públic per a les proves. */
+	public static void setRetroces(boolean actiu) {
+		retroces = actiu;
 	}
 
 	public static void setAbast(Abast nouAbast) {
@@ -116,9 +139,17 @@ public class MagatzemFitxers {
 		return arrel != null && abast == Abast.TOTS;
 	}
 
-	/** Si les dades de retrocés i l'auditoria arxivada van al sistema de fitxers. */
+	/** Si l'auditoria arxivada va al sistema de fitxers. */
 	public static boolean isActiuRetrocesAuditoria() {
 		return arrel != null;
+	}
+
+	/**
+	 * Si la informació de retrocés de les operacions noves va al sistema de fitxers ({@value #PROPIETAT_ARREL} i
+	 * {@value #PROPIETAT_RETROCES}). Les operacions ja desades es llegeixen d'on són, sigui quin sigui el mode.
+	 */
+	public static boolean isActiuRetroces() {
+		return arrel != null && retroces;
 	}
 
 	/**
@@ -132,10 +163,42 @@ public class MagatzemFitxers {
 		return escriure(carpeta + "/" + carpetaExpedient(processInstanceId, null) + "/" + nomFitxer(arxiuNom), contingut);
 	}
 
-	/** Desa les dades de retrocés d'una operació en un fitxer nou i en retorna la ruta relativa. */
-	public static String desarRetroces(Long expedientId, byte[] dades) {
-		String data = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date());
-		return escriure(CARPETA_RETROCES + "/" + carpetaExpedient(null, expedientId) + "/" + nomFitxer(data + ".gz"), dades);
+	/**
+	 * Afegeix les dades de retrocés d'una operació al fitxer del mes en curs de l'expedient (d'aquest node) i en
+	 * retorna la referència.
+	 */
+	public static PaquetsRetroces.Referencia desarRetroces(Long expedientId, Long logId, byte[] dades) {
+		String ruta = PaquetsRetroces.rutaFitxer(carpetaNeta(carpetaRetroces(expedientId)), java.time.YearMonth.now());
+		return PaquetsRetroces.afegir(arrelActiva(), ruta, logId != null ? logId : 0L, expedientId != null ? expedientId : 0L, dades);
+	}
+
+	/**
+	 * Dades de retrocés d'una operació: una entrada d'un fitxer {@code .pack} o, si {@code posicio} és null, un fitxer
+	 * antic sencer (un per operació).
+	 *
+	 * @throws FitxerNoDisponibleException si no es poden llegir.
+	 */
+	public static byte[] llegirRetroces(String ruta, Long posicio, Integer longitud, String hash) {
+		Path base = arrel;
+		if (base == null) {
+			throw new FitxerNoDisponibleException(ruta, "la propietat " + PROPIETAT_ARREL + " no està configurada");
+		}
+		if (posicio == null) {
+			try {
+				return Files.readAllBytes(resoldre(base, ruta));
+			} catch (java.nio.file.NoSuchFileException ex) {
+				throw new FitxerNoDisponibleException(ruta, "el fitxer no existeix");
+			} catch (IOException ex) {
+				throw new FitxerNoDisponibleException(ruta, ex.getMessage());
+			}
+		}
+		return PaquetsRetroces.llegir(base, ruta, posicio, longitud != null ? longitud : 0, hash);
+	}
+
+	/** Si el fitxer existeix (per comprovar les referències de la informació de retrocés). */
+	public static boolean existeix(String ruta) {
+		Path base = arrel;
+		return base != null && Files.isRegularFile(resoldre(base, ruta));
 	}
 
 	private static String escriure(String ruta, byte[] contingut) {
@@ -208,18 +271,20 @@ public class MagatzemFitxers {
 		}
 	}
 
-	private static String carpetaExpedient(String processInstanceId, Long expedientId) {
-		String carpeta = null;
+	private static String carpetaRetroces(Long expedientId) {
 		ResolutorCarpeta actual = resolutor;
-		if (actual != null && (processInstanceId != null || expedientId != null)) {
+		if (actual != null && expedientId != null) {
 			try {
-				carpeta = processInstanceId != null
-						? actual.carpetaExpedient(processInstanceId)
-						: actual.carpetaExpedient(expedientId);
+				return actual.carpetaRetroces(expedientId);
 			} catch (RuntimeException ex) {
-				log.debug("No s'ha trobat l'expedient (processInstanceId={}, expedientId={}): {}", processInstanceId, expedientId, ex.getMessage());
+				log.debug("No s'ha trobat l'expedient {}: {}", expedientId, ex.getMessage());
 			}
 		}
+		return null;
+	}
+
+	/** Carpeta neta ({@link #netejar} per segment) o, si no n'hi ha, {@code _altres/<any>/<mes>}. */
+	private static String carpetaNeta(String carpeta) {
 		if (carpeta != null) {
 			StringBuilder neta = new StringBuilder();
 			for (String part : carpeta.split("/")) {
@@ -234,6 +299,21 @@ public class MagatzemFitxers {
 		}
 		LocalDate avui = LocalDate.now();
 		return String.format("%s/%04d/%02d", CARPETA_ALTRES, avui.getYear(), avui.getMonthValue());
+	}
+
+	private static String carpetaExpedient(String processInstanceId, Long expedientId) {
+		String carpeta = null;
+		ResolutorCarpeta actual = resolutor;
+		if (actual != null && (processInstanceId != null || expedientId != null)) {
+			try {
+				carpeta = processInstanceId != null
+						? actual.carpetaExpedient(processInstanceId)
+						: actual.carpetaExpedient(expedientId);
+			} catch (RuntimeException ex) {
+				log.debug("No s'ha trobat l'expedient (processInstanceId={}, expedientId={}): {}", processInstanceId, expedientId, ex.getMessage());
+			}
+		}
+		return carpetaNeta(carpeta);
 	}
 
 	/** {@code <nom>_<8 caràcters aleatoris>.<extensió>}: llegible i sense col·lisions. */
@@ -276,7 +356,7 @@ public class MagatzemFitxers {
 	}
 
 	/** Resol la ruta relativa dins l'arrel, sense permetre sortir-ne. */
-	private static Path resoldre(Path base, String ruta) {
+	static Path resoldre(Path base, String ruta) {
 		Path fitxer = base.resolve(ruta).normalize();
 		if (!fitxer.startsWith(base)) {
 			throw new IllegalArgumentException("Ruta de document fora de la carpeta arrel: " + ruta);

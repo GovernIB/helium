@@ -108,12 +108,18 @@ public class RetrocesConfig {
 		return getInt(RetrocesParametreEnumDto.PURGA_MAX_OPERACIONS, tipus);
 	}
 
+	/** Mida màxima d'un valor capturat; sense límit amb el retrocés al sistema de fitxers. */
 	public int getValorMaxBytes(ExpedientTipus tipus) {
-		return getInt(RetrocesParametreEnumDto.VALOR_MAX_BYTES, tipus);
+		return es.caib.helium.persistence.fitxers.MagatzemFitxers.isActiuRetroces()
+				? Integer.MAX_VALUE
+				: getInt(RetrocesParametreEnumDto.VALOR_MAX_BYTES, tipus);
 	}
 
+	/** Mida màxima d'un document capturat; sense límit amb el retrocés al sistema de fitxers. */
 	public int getDocumentMaxBytes(ExpedientTipus tipus) {
-		return getInt(RetrocesParametreEnumDto.DOCUMENT_MAX_BYTES, tipus);
+		return es.caib.helium.persistence.fitxers.MagatzemFitxers.isActiuRetroces()
+				? Integer.MAX_VALUE
+				: getInt(RetrocesParametreEnumDto.DOCUMENT_MAX_BYTES, tipus);
 	}
 
 	/** Usuaris sense permís d'administració: només poden retrocedir les darreres N operacions (0 = sense límit). */

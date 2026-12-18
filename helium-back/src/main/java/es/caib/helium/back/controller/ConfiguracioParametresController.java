@@ -38,6 +38,15 @@ public class ConfiguracioParametresController extends BaseController {
 
 	@Autowired
 	private ParametreService parametreService;
+	@Autowired
+	private org.springframework.core.env.Environment environment;
+
+	/** Si la informació de retrocés va al sistema de fitxers (llavors no es mostren els llindars de captura). */
+	private boolean retrocesFitxers() {
+		String arrel = environment.getProperty("es.caib.helium.fitxers.arrel");
+		return arrel != null && !arrel.isBlank()
+				&& Boolean.parseBoolean(environment.getProperty("es.caib.helium.retroces.fitxers", "false").trim());
+	}
 
 	public enum Accions {
 		RESTAURAR,
@@ -82,8 +91,8 @@ public class ConfiguracioParametresController extends BaseController {
 				.filter(p -> !RetrocesParametreEnumDto.esParametreRetroces(p.getCodi()))
 				.collect(Collectors.toList()));
 		model.addAttribute("parametresCommand", parametresCommand);
-		model.addAttribute("parametresRetroces", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.RETROCES, false));
-		model.addAttribute("parametresAuditoria", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.AUDITORIA, false));
+		model.addAttribute("parametresRetroces", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.RETROCES, false, retrocesFitxers()));
+		model.addAttribute("parametresAuditoria", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.AUDITORIA, false, retrocesFitxers()));
 		model.addAttribute("errorsRetroces", errorsRetroces);
 		model.addAttribute("perfilsRetroces", es.caib.helium.commons.dto.RetrocesPerfilEnumDto.values());
 	}

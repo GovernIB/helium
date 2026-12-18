@@ -30,6 +30,18 @@ public class RetrocesEstatDto implements Serializable {
 	private String purgaError;
 	private List<Tipus> tipus = new ArrayList<>();
 
+	/** Si les operacions noves desen la informació de retrocés al sistema de fitxers. */
+	private boolean fitxersActiu;
+	/** Si la carpeta arrel ({@code es.caib.helium.fitxers.arrel}) està configurada. */
+	private boolean fitxersArrel;
+	/** Operacions amb la informació de retrocés al sistema de fitxers. */
+	private long fitxersOperacions;
+	private long fitxersBytes;
+	/** Fitxers referenciats, comprovats i no trobats (la comprovació s'atura passat un temps). */
+	private long fitxersReferenciats;
+	private long fitxersComprovats;
+	private long fitxersNoTrobats;
+
 	// Integritat de l'auditoria (segellat encadenat)
 	/** Hi ha una clau HMAC configurada a les propietats (si no, els segells són SHA-256 sense clau). */
 	private boolean segellClau;

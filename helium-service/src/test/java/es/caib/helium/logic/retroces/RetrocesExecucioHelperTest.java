@@ -555,6 +555,27 @@ public class RetrocesExecucioHelperTest {
 	}
 
 	@Test
+	void siElFitxerDeLaInformacioDeRetrocesNoHiEsNoEsPotRetrocedirPeroElDetallUsaElResum() {
+		RetrocesOperacio operacio = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+				dada("a", "1", "2"));
+		// Desada al sistema de fitxers, en un fitxer que ja no hi és
+		operacio.sincronitzarFitxerSencer("retroces/ENT/TIPUS/1/202601-n1.pack");
+		expedientLoggerRepository.findById(5L).get().setResumCanvis("Dades: a");
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
+
+		assertFalse(prev.isPossible());
+		assertTrue(prev.getErrors().get(0).contains("no és accessible"), String.valueOf(prev.getErrors()));
+		assertThrows(ValidacioException.class,
+				() -> helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, true, true));
+		verify(expedientDadaHelper, never()).restaurarDadaJson(any(), any(), any(), any(), any());
+
+		RegistreCanvisDto detall = helper.detallCanvis(expedient, 5L);
+		assertTrue(detall.getAvis().contains("no és accessible"), detall.getAvis());
+		assertNotNull(canviDetall(detall, "a"));
+	}
+
+	@Test
 	void detallDeCanvisSenseRetrocesUsaElResum() {
 		ExpedientLog log = new ExpedientLog(expedient, "u", PROCES_ID, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR);
 		log.setId(7L);

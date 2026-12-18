@@ -54,6 +54,36 @@
 			</div>
 		</div>
 
+		<c:if test="${estat.fitxersActiu or estat.fitxersOperacions > 0}">
+		<c:set var="fitxersProblema" value="${estat.fitxersNoTrobats > 0 or (estat.fitxersOperacions > 0 and not estat.fitxersArrel)}"/>
+		<div class="panel ${fitxersProblema ? 'panel-danger' : 'panel-default'}">
+			<div class="panel-heading"><strong><spring:message code="retroces.admin.fitxers"/></strong></div>
+			<div class="panel-body">
+				<dl class="dl-horizontal">
+					<dt><spring:message code="retroces.admin.fitxers.mode"/></dt>
+					<dd><spring:message code="${estat.fitxersActiu ? 'retroces.admin.fitxers.mode.fitxers' : 'retroces.admin.fitxers.mode.bd'}"/></dd>
+					<dt><spring:message code="retroces.admin.fitxers.operacions"/></dt>
+					<dd><spring:message code="retroces.admin.fitxers.operacions.valor" arguments="${estat.fitxersOperacions},${estat.fitxersBytes},${estat.fitxersReferenciats}"/></dd>
+					<c:if test="${estat.fitxersOperacions > 0}">
+						<dt><spring:message code="retroces.admin.fitxers.comprovacio"/></dt>
+						<dd>
+							<c:choose>
+								<c:when test="${not estat.fitxersArrel}"><span class="text-danger"><spring:message code="retroces.admin.fitxers.senseArrel"/></span></c:when>
+								<c:otherwise>
+									<spring:message code="retroces.admin.fitxers.comprovacio.valor" arguments="${estat.fitxersComprovats},${estat.fitxersReferenciats},${estat.fitxersNoTrobats}"/>
+									<c:if test="${estat.fitxersNoTrobats > 0}"> <span class="label label-danger"><spring:message code="retroces.admin.fitxers.noTrobats"/></span></c:if>
+								</c:otherwise>
+							</c:choose>
+						</dd>
+					</c:if>
+				</dl>
+				<c:if test="${not estat.fitxersActiu and estat.fitxersOperacions > 0}">
+					<p class="text-muted"><small><spring:message code="retroces.admin.fitxers.mixt"/></small></p>
+				</c:if>
+			</div>
+		</div>
+		</c:if>
+
 		<div class="panel ${estat.segellCadenesAmbErrors > 0 ? 'panel-danger' : 'panel-default'}">
 			<div class="panel-heading"><strong><spring:message code="retroces.admin.integritat"/></strong></div>
 			<div class="panel-body">

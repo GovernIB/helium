@@ -49,16 +49,32 @@ public interface RetrocesOperacioRepository extends JpaRepository<RetrocesOperac
 	@Query("from RetrocesOperacio r where r.expedientId = :expedientId and r.data <= :data and r.teDocuments = true")
 	List<RetrocesOperacio> findAmbDocumentsFins(@Param("expedientId") Long expedientId, @Param("data") Date data);
 
-	/** Fitxers de les operacions que esborra {@link #deleteFins} (l'esborrat massiu no avisa l'entitat). */
-	@Query("select r.fitxer from RetrocesOperacio r where r.expedientId = :expedientId and r.data <= :data and r.fitxer is not null")
+	/**
+	 * Fitxers de les operacions que esborra {@link #deleteFins} (l'esborrat massiu no avisa l'entitat): {@code .pack}
+	 * i fitxers antics sencers. Un {@code .pack} només s'ha d'esborrar si després ja no el referencia cap operació
+	 * ({@link #countByFitxer}).
+	 */
+	@Query("select distinct r.fitxer from RetrocesOperacio r where r.expedientId = :expedientId and r.data <= :data and r.fitxer is not null")
 	List<String> findFitxersFins(@Param("expedientId") Long expedientId, @Param("data") Date data);
 
-	/** Fitxers de les operacions que esborra {@link #deleteByExpedientId}. */
-	@Query("select r.fitxer from RetrocesOperacio r where r.expedientId = :expedientId and r.fitxer is not null")
+	/** Fitxers de les operacions que esborra {@link #deleteByExpedientId} (només hi ha operacions d'aquest expedient). */
+	@Query("select distinct r.fitxer from RetrocesOperacio r where r.expedientId = :expedientId and r.fitxer is not null")
 	List<String> findFitxersByExpedientId(@Param("expedientId") Long expedientId);
 
-	@Query("select r.fitxer from RetrocesOperacio r where r.id = :id")
-	String findFitxerById(@Param("id") Long id);
+	/** Operacions que referencien el fitxer. */
+	long countByFitxer(String fitxer);
+
+	/** [operacions, bytes] de les operacions amb les dades al sistema de fitxers (pantalla d'administració). */
+	@Query("select count(r), coalesce(sum(r.mida), 0) from RetrocesOperacio r where r.fitxer is not null")
+	List<Object[]> findEstadistiquesFitxers();
+
+	/** Fitxers diferents referenciats (per comprovar que hi són). */
+	@Query("select distinct r.fitxer from RetrocesOperacio r where r.fitxer is not null")
+	List<String> findFitxers();
+
+	/** [fitxer, posició] de l'operació. */
+	@Query("select r.fitxer, r.posicio from RetrocesOperacio r where r.id = :id")
+	List<Object[]> findFitxerById(@Param("id") Long id);
 
 	@Modifying
 	@Query("delete from RetrocesOperacio r where r.expedientId = :expedientId and r.data <= :data")
@@ -96,11 +112,15 @@ public interface RetrocesOperacioRepository extends JpaRepository<RetrocesOperac
 	List<Object[]> findEstadistiquesPerTipus();
 	/** Desa el BLOB i l'estat d'una operació (estat de les compensacions d'un retrocés, en una transacció pròpia). */
 	@Modifying
-	@Query("update RetrocesOperacio r set r.dadesBd = :dades, r.fitxer = :fitxer, r.mida = :mida, r.estat = :estat where r.id = :id")
+	@Query("update RetrocesOperacio r set r.dadesBd = :dades, r.fitxer = :fitxer, r.posicio = :posicio, "
+			+ "r.longitud = :longitud, r.hash = :hash, r.mida = :mida, r.estat = :estat where r.id = :id")
 	int actualitzarDades(
 			@Param("id") Long id,
 			@Param("dades") byte[] dades,
 			@Param("fitxer") String fitxer,
+			@Param("posicio") Long posicio,
+			@Param("longitud") Integer longitud,
+			@Param("hash") String hash,
 			@Param("mida") int mida,
 			@Param("estat") RetrocesOperacio.Estat estat);
 

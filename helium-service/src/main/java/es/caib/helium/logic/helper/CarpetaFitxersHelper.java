@@ -13,7 +13,7 @@ import es.caib.helium.persistence.fitxers.MagatzemFitxers;
  * Carpeta de l'expedient al magatzem de fitxers ({@link MagatzemFitxers}): {@code <codi tipus>/<número expedient>}
  * (o {@code id-<id>} si l'expedient no té número). Serveix per als documents de qualsevol instància de procés de
  * l'expedient (també subprocessos i l'expedient que s'està iniciant), per a l'auditoria arxivada i per a les dades de
- * retrocés.
+ * retrocés (aquestes, precedides del codi de l'entorn).
  */
 @Component
 public class CarpetaFitxersHelper implements MagatzemFitxers.ResolutorCarpeta {
@@ -46,6 +46,14 @@ public class CarpetaFitxersHelper implements MagatzemFitxers.ResolutorCarpeta {
 	@Override
 	public String carpetaExpedient(Long expedientId) {
 		return expedientRepository.findById(expedientId).map(CarpetaFitxersHelper::carpeta).orElse(null);
+	}
+
+	/** {@code <codi entorn>/<codi tipus>/<número>}: carpeta de les dades de retrocés. */
+	@Override
+	public String carpetaRetroces(Long expedientId) {
+		return expedientRepository.findById(expedientId)
+				.map(e -> (e.getEntorn() != null ? e.getEntorn().getCodi() : "_sense_entorn") + "/" + carpeta(e))
+				.orElse(null);
 	}
 
 	static String carpeta(Expedient expedient) {

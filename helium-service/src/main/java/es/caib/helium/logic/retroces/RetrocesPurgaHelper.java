@@ -27,6 +27,7 @@ import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.persistence.fitxers.FitxerNoDisponibleException;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 import es.caib.helium.persistence.entity.RetrocesPurga;
 import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
@@ -230,9 +231,44 @@ public class RetrocesPurgaHelper {
 			dto.setConsultesPurgaDies(config.getAuditoriaConsultesPurgaDies(tipus));
 			estat.getTipus().add(dto);
 		}
+		omplirEstatFitxers(estat);
 		auditoriaSegellHelper.omplirEstat(estat);
 		estat.getTipus().sort(java.util.Comparator.comparing(RetrocesEstatDto.Tipus::getCodi, java.util.Comparator.nullsLast(String::compareTo)));
 		return estat;
+	}
+
+	/** Màxim de temps per comprovar que hi són els fitxers referenciats (pantalla d'administració). */
+	private static final long COMPROVACIO_FITXERS_MS = 5_000;
+
+	/**
+	 * Operacions amb la informació al sistema de fitxers i fitxers referenciats que no hi són. Amb el mode desactivat o
+	 * sense arrel, les operacions ja desades a fitxers no es poden retrocedir fins que es torni a configurar l'arrel.
+	 */
+	private void omplirEstatFitxers(RetrocesEstatDto estat) {
+		estat.setFitxersActiu(MagatzemFitxers.isActiuRetroces());
+		estat.setFitxersArrel(MagatzemFitxers.isActiuRetrocesAuditoria());
+		for (Object[] fila : retrocesOperacioRepository.findEstadistiquesFitxers()) {
+			estat.setFitxersOperacions(((Number) fila[0]).longValue());
+			estat.setFitxersBytes(((Number) fila[1]).longValue());
+		}
+		if (estat.getFitxersOperacions() == 0) {
+			return;
+		}
+		List<String> fitxers = retrocesOperacioRepository.findFitxers();
+		estat.setFitxersReferenciats(fitxers.size());
+		if (!estat.isFitxersArrel()) {
+			return;
+		}
+		long limit = System.currentTimeMillis() + COMPROVACIO_FITXERS_MS;
+		for (String fitxer : fitxers) {
+			if (System.currentTimeMillis() > limit) {
+				break;
+			}
+			estat.setFitxersComprovats(estat.getFitxersComprovats() + 1);
+			if (!MagatzemFitxers.existeix(fitxer)) {
+				estat.setFitxersNoTrobats(estat.getFitxersNoTrobats() + 1);
+			}
+		}
 	}
 
 	/** Purga tota la informació de retrocés de l'expedient (en arxivar-ne l'auditoria), dins la transacció en curs. */
@@ -287,8 +323,9 @@ public class RetrocesPurgaHelper {
 		for (RetrocesOperacio operacio : retrocesOperacioRepository.findAmbDocumentsFins(expedientId, tall)) {
 			afegirDocuments(operacio, documents);
 		}
-		retrocesOperacioRepository.findFitxersFins(expedientId, tall).forEach(MagatzemFitxers::esborrarEnConfirmar);
+		List<String> fitxers = retrocesOperacioRepository.findFitxersFins(expedientId, tall);
 		int esborrades = retrocesOperacioRepository.deleteFins(expedientId, tall);
+		esborrarFitxersSenseUs(fitxers);
 		comptadors[0]++;
 		comptadors[1] += esborrades;
 		if (documents.isEmpty()) {
@@ -297,7 +334,10 @@ public class RetrocesPurgaHelper {
 		// Els que encara referencien operacions que es poden retrocedir es conserven
 		for (RetrocesOperacio operacio : retrocesOperacioRepository.findAmbDocumentsFins(expedientId, senseLimit())) {
 			Set<Long> usats = new HashSet<>();
-			afegirDocuments(operacio, usats);
+			if (!afegirDocuments(operacio, usats)) {
+				// No se sap quins documents fa servir: no se n'esborra cap
+				return;
+			}
 			documents.removeAll(usats);
 		}
 		Expedient expedient = expedientRepository.findById(expedientId).orElse(null);
@@ -313,8 +353,30 @@ public class RetrocesPurgaHelper {
 		}
 	}
 
-	private static void afegirDocuments(RetrocesOperacio operacio, Set<Long> documents) {
-		for (RetrocesDelta delta : RetrocesHelper.descomprimir(operacio.getDades()).getDeltes()) {
+	/**
+	 * Esborra, en confirmar, els fitxers que ja no referencia cap operació: un {@code .pack} quan la purga n'ha esborrat
+	 * totes les operacions (la purga talla per data, per això els dels mesos antics s'esborren sencers) i els fitxers
+	 * antics, un per operació.
+	 */
+	void esborrarFitxersSenseUs(List<String> fitxers) {
+		for (String fitxer : fitxers) {
+			if (retrocesOperacioRepository.countByFitxer(fitxer) == 0) {
+				MagatzemFitxers.esborrarEnConfirmar(fitxer);
+			}
+		}
+	}
+
+	/** Afegeix els documents que referencia l'operació; false si no se'n poden llegir les dades. */
+	private static boolean afegirDocuments(RetrocesOperacio operacio, Set<Long> documents) {
+		RetrocesDades dades;
+		try {
+			dades = RetrocesHelper.descomprimir(operacio.getDades());
+		} catch (FitxerNoDisponibleException ex) {
+			// Sense les dades no se'n coneixen els documents: es conserven (orfes) en lloc d'esborrar-ne cap de més
+			log.warn("Purga: no s'han pogut llegir els documents de l'operació {}: {}", operacio.getLogId(), ex.getMessage());
+			return false;
+		}
+		for (RetrocesDelta delta : dades.getDeltes()) {
 			if (delta.getT() == RetrocesDelta.Tipus.DOCUMENT) {
 				if (delta.getA() != null) {
 					documents.add(Long.valueOf(delta.getA()));
@@ -324,6 +386,7 @@ public class RetrocesPurgaHelper {
 				}
 			}
 		}
+		return true;
 	}
 
 	private boolean agafarBloqueig(String node, Date ara) {

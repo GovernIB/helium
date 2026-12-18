@@ -60,7 +60,9 @@ import es.caib.helium.persistence.entity.ExpedientDocument;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.persistence.fitxers.FitxerNoDisponibleException;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
+import es.caib.helium.persistence.fitxers.PaquetsRetroces;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
 import es.caib.helium.persistence.repository.EstatRepository;
 import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
@@ -294,7 +296,11 @@ public class RetrocesExecucioHelper {
 		if (expedient.getDataFi() != null) {
 			comprovarFinalitzacio(expedient, mode, pla);
 		}
-		pla.dadesArrel = RetrocesHelper.descomprimir(retroces.getDades());
+		pla.dadesArrel = dades(retroces, prev.getErrors());
+		if (pla.dadesArrel == null) {
+			pla.dadesArrel = new RetrocesDades();
+			return pla;
+		}
 		boolean esRetroces = RETROCESSOS.contains(arrel.getAccioTipus());
 		switch (mode) {
 			case SELECTIU:
@@ -336,8 +342,8 @@ public class RetrocesExecucioHelper {
 					RetrocesOperacio operacio = pla.operacions.get(i);
 					RetrocesDades dades = operacio == retroces || operacio.getId().equals(retroces.getId())
 							? pla.dadesArrel
-							: RetrocesHelper.descomprimir(operacio.getDades());
-					pla.motor = dades.getMotor();
+							: dades(operacio, prev.getErrors());
+					pla.motor = dades != null ? dades.getMotor() : null;
 				}
 				if (pla.reactivaProces && pla.motor == null) {
 					prev.getErrors().add("El procés de l'expedient ha finalitzat i cap de les operacions posteriors al "
@@ -378,7 +384,10 @@ public class RetrocesExecucioHelper {
 			logs.put(log.getId(), log);
 		}
 		for (RetrocesOperacio operacio : pla.operacions) {
-			RetrocesDades dades = operacio == retroces ? pla.dadesArrel : RetrocesHelper.descomprimir(operacio.getDades());
+			RetrocesDades dades = operacio == retroces ? pla.dadesArrel : dades(operacio, prev.getErrors());
+			if (dades == null) {
+				dades = new RetrocesDades();
+			}
 			pla.dadesOperacions.put(operacio.getId(), dades);
 			ExpedientLog log = logs.get(operacio.getLogId());
 			String descripcio = log != null ? descripcioOperacio(log) : String.valueOf(operacio.getLogId());
@@ -419,7 +428,8 @@ public class RetrocesExecucioHelper {
 			List<String> desfets = new ArrayList<>();
 			for (RetrocesDades.OperacioAfectada afectada : pla.dadesArrel.getOperacions()) {
 				retrocesOperacioRepository.findById(afectada.getId()).ifPresent(operacio -> {
-					for (RetrocesCompensacio compensacio : RetrocesHelper.descomprimir(operacio.getDades()).getCompensacions()) {
+					RetrocesDades dadesAfectada = dades(operacio, prev.getAvisos());
+					for (RetrocesCompensacio compensacio : dadesAfectada != null ? dadesAfectada.getCompensacions() : List.<RetrocesCompensacio>of()) {
 						if (compensacio.getEstat() == RetrocesCompensacio.Estat.EXECUTADA) {
 							desfets.add(compensacio.descripcio());
 						}
@@ -742,8 +752,12 @@ public class RetrocesExecucioHelper {
 		Set<String> codisDades = new HashSet<>();
 		Set<String> codisDocuments = new HashSet<>();
 		Set<String> campsExpedient = new HashSet<>();
-		if (retroces != null) {
-			RetrocesDades dadesRetroces = RetrocesHelper.descomprimir(retroces.getDades());
+		List<String> noDisponibles = new ArrayList<>();
+		RetrocesDades dadesRetroces = retroces != null ? dades(retroces, noDisponibles) : null;
+		if (!noDisponibles.isEmpty()) {
+			detall.setAvis(noDisponibles.get(0) + " Només se'n coneixen els elements modificats"
+					+ (config.isAuditoriaValors(expedient.getTipus()) ? " i els valors resumits a l'auditoria." : "."));
+		} else if (dadesRetroces != null) {
 			for (RetrocesCompensacio compensacio : dadesRetroces.getCompensacions()) {
 				String text;
 				switch (compensacio.getMode()) {
@@ -834,6 +848,7 @@ public class RetrocesExecucioHelper {
 		Map<String, RetrocesDelta> posteriors = new HashMap<>();
 		Set<Long> logsAmbDades = new HashSet<>();
 		int numOperacions = 0;
+		List<String> noDisponibles = new ArrayList<>();
 		for (RetrocesOperacio operacio : retrocesOperacioRepository.findByExpedientIdPerData(expedient.getId())) {
 			Date data = operacio.getData();
 			boolean despresDes = des == null || !des.conte(data);
@@ -842,14 +857,19 @@ public class RetrocesExecucioHelper {
 				continue;
 			}
 			if (finsFins) {
+				RetrocesDades dades = dades(operacio, noDisponibles);
+				if (dades == null) {
+					continue;
+				}
 				numOperacions++;
 				logsAmbDades.add(operacio.getLogId());
-				for (RetrocesDelta delta : RetrocesHelper.descomprimir(operacio.getDades()).getDeltes()) {
+				for (RetrocesDelta delta : dades.getDeltes()) {
 					primers.putIfAbsent(delta.getClau(), delta);
 					darrers.put(delta.getClau(), delta);
 				}
 			} else {
-				for (RetrocesDelta delta : RetrocesHelper.descomprimir(operacio.getDades()).getDeltes()) {
+				RetrocesDades dades = dades(operacio, noDisponibles);
+				for (RetrocesDelta delta : dades != null ? dades.getDeltes() : List.<RetrocesDelta>of()) {
 					if (primers.containsKey(delta.getClau())) {
 						posteriors.putIfAbsent(delta.getClau(), delta);
 					}
@@ -884,8 +904,9 @@ public class RetrocesExecucioHelper {
 		comparacio.setNumOperacions(numOperacions + senseDades);
 		if (senseDades > 0) {
 			comparacio.getAvisos().add(senseDades + " operacions del període no tenen els valors desats (retrocés "
-					+ "inactiu en aquell moment o informació ja purgada): els seus canvis no hi surten.");
+					+ "inactiu en aquell moment, informació ja purgada o fitxer no accessible): els seus canvis no hi surten.");
 		}
+		noDisponibles.stream().distinct().forEach(comparacio.getAvisos()::add);
 		return comparacio;
 	}
 
@@ -908,7 +929,8 @@ public class RetrocesExecucioHelper {
 			if (operacio.getId().equals(retroces.getId())) {
 				continue;
 			}
-			for (RetrocesDelta delta : RetrocesHelper.descomprimir(operacio.getDades()).getDeltes()) {
+			RetrocesDades dades = dades(operacio, new ArrayList<>());
+			for (RetrocesDelta delta : dades != null ? dades.getDeltes() : List.<RetrocesDelta>of()) {
 				if (pendents.remove(delta.getClau())) {
 					posteriors.put(delta.getClau(), delta);
 				}
@@ -1262,31 +1284,52 @@ public class RetrocesExecucioHelper {
 		((HeliumBpmnHandlerRetrocedible) handler).retrocedir(heliumApi, dades);
 	}
 
+	/**
+	 * Dades de retrocés de l'operació o, si són al sistema de fitxers i no es poden llegir (fitxer absent, arrel no
+	 * configurada, hash diferent), {@code null} i un missatge a {@code missatges}.
+	 */
+	private RetrocesDades dades(RetrocesOperacio operacio, List<String> missatges) {
+		try {
+			return RetrocesHelper.descomprimir(operacio.getDades());
+		} catch (FitxerNoDisponibleException ex) {
+			log.warn("Informació de retrocés no disponible (operació {}): {}", operacio.getLogId(), ex.getMessage());
+			missatges.add("La informació de retrocés d'una operació (" + data(operacio.getData())
+					+ ") no és accessible al sistema de fitxers (" + ex.getFitxer() + ").");
+			return null;
+		}
+	}
+
 	/** Desa l'estat de les compensacions de l'operació en una transacció pròpia (sobreviu si el retrocés falla). */
 	private void desarCompensacions(RetrocesOperacio operacio, Pla pla, RetrocesOperacio.Estat estat) {
 		byte[] blob = RetrocesHelper.comprimir(pla.dadesOperacions.get(operacio.getId()));
 		RetrocesOperacio.Estat estatNou = estat != null ? estat : operacio.getEstat();
 		TransactionTemplate template = new TransactionTemplate(transactionManager);
 		template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-		String[] fitxer = new String[1];
+		PaquetsRetroces.Referencia[] referencia = new PaquetsRetroces.Referencia[1];
 		template.executeWithoutResult(status -> {
-			// Al magatzem de fitxers: fitxer nou dins aquesta transacció (l'anterior s'esborra si es confirma)
-			String anterior = retrocesOperacioRepository.findFitxerById(operacio.getId());
-			String nou = null;
-			if (MagatzemFitxers.isActiuRetrocesAuditoria()) {
-				nou = MagatzemFitxers.desarRetroces(operacio.getExpedientId(), blob);
-				MagatzemFitxers.esborrarSiEsDesfa(nou);
-			}
-			if (anterior != null && !anterior.equals(nou)) {
-				MagatzemFitxers.esborrarEnConfirmar(anterior);
+			// Al sistema de fitxers: entrada nova al .pack (l'anterior queda com a espai mort); un fitxer antic sencer
+			// s'esborra si es confirma
+			List<Object[]> anterior = retrocesOperacioRepository.findFitxerById(operacio.getId());
+			PaquetsRetroces.Referencia nova = MagatzemFitxers.isActiuRetroces()
+					? MagatzemFitxers.desarRetroces(operacio.getExpedientId(), operacio.getLogId(), blob)
+					: null;
+			if (!anterior.isEmpty() && anterior.get(0)[0] != null && anterior.get(0)[1] == null) {
+				MagatzemFitxers.esborrarEnConfirmar((String)anterior.get(0)[0]);
 			}
 			retrocesOperacioRepository.actualitzarDades(
-					operacio.getId(), RetrocesOperacio.dadesBd(nou, blob), nou, blob.length, estatNou);
-			fitxer[0] = nou;
+					operacio.getId(),
+					RetrocesOperacio.dadesBd(nova, blob),
+					nova != null ? nova.getFitxer() : null,
+					nova != null ? nova.getPosicio() : null,
+					nova != null ? nova.getLongitud() : null,
+					nova != null ? nova.getHash() : null,
+					blob.length,
+					estatNou);
+			referencia[0] = nova;
 		});
 		// La còpia de la transacció del retrocés ha de quedar igual (si no, en confirmar sobreescriuria el BLOB),
 		// sense escriure cap altre fitxer
-		operacio.sincronitzar(fitxer[0], blob);
+		operacio.sincronitzar(referencia[0], blob);
 		operacio.setMida(blob.length);
 		operacio.setEstat(estatNou);
 	}

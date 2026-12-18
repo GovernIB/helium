@@ -98,6 +98,23 @@ public enum RetrocesParametreEnumDto {
 		return resultat;
 	}
 
+	/**
+	 * Com {@link #perGrup(Grup, boolean)}; amb la informació de retrocés al sistema de fitxers
+	 * ({@code es.caib.helium.retroces.fitxers}) sense els llindars de captura, que no s'hi apliquen.
+	 */
+	public static List<RetrocesParametreEnumDto> perGrup(Grup grup, boolean nomesPerTipus, boolean retrocesFitxers) {
+		List<RetrocesParametreEnumDto> resultat = perGrup(grup, nomesPerTipus);
+		if (retrocesFitxers) {
+			resultat.removeIf(RetrocesParametreEnumDto::isLlindarCaptura);
+		}
+		return resultat;
+	}
+
+	/** Llindar de mida per capturar un valor o un document: només s'aplica amb el retrocés a la base de dades. */
+	public boolean isLlindarCaptura() {
+		return this == VALOR_MAX_BYTES || this == DOCUMENT_MAX_BYTES;
+	}
+
 	/** Si el codi és d'un paràmetre del retrocés o de l'auditoria (no es mostra a la pestanya general). */
 	public static boolean esParametreRetroces(String codi) {
 		return perCodi(codi) != null;
