@@ -61,7 +61,7 @@
 								'			</div>' +
 								'		</div>' +
 								'	</div>' +
-								'</div>');						
+								'</div>');
 							elementPerEvaluar.data("modal-id", modalDivId);
 							$('#' + modalDivId).webutilModalShow({
 								adjustHeight: plugin.settings.adjustHeight,
@@ -184,6 +184,11 @@
 						}
 						// En fer submit dels formularis mostrar una roda carregant
 						$("form", iframe.contents()).submit(function( event ) {
+                            if (event.isDefaultPrevented()) {
+                                $('.modal-body .div-dades-carregant').hide();
+                                $('.btn', $('.modal-footer')).removeProp('disabled');
+                                return;
+                            }
 							$('.modal-body .div-dades-carregant').show();
 							$('.btn', $('.modal-footer')).prop('disabled', 'disabled');
 						});
@@ -197,7 +202,7 @@
 						$('#' + settings.dataTableId).webutilDatatable('reload');
 					}
 					if (settings.callback) {
-						eval(settings.callback);						
+						eval(settings.callback);
 					}
 				});
 				iframe.on('load', function () {
