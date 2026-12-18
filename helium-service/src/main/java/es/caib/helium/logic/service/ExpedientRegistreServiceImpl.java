@@ -667,6 +667,52 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		return resultat;
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public List<AuditoriaConsultaDto> registreConsultesArxivades(Long expedientId, Long consultaId) {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.LOG_READ,
+						ExtendedPermission.ADMINISTRATION});
+		AuditoriaConsulta resum = resumConsultes(consultaId);
+		if (!expedient.getId().equals(resum.getExpedientId())) {
+			throw new NoTrobatException(AuditoriaConsulta.class, consultaId);
+		}
+		String nomTipus = expedient.getTipus() != null ? expedient.getTipus().getNom() : null;
+		List<AuditoriaConsultaDto> resposta = new ArrayList<AuditoriaConsultaDto>();
+		for (AuditoriaConsulta consulta : auditoriaArxiuHelper.consultesArxivades(resum)) {
+			resposta.add(toDto(consulta, nomTipus));
+		}
+		return resposta;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AuditoriaConsultaDto> auditoriaConsultesArxivades(Long entornId, Long consultaId) {
+		AmbitAuditoria ambit = ambitAuditoria(entornId, new AuditoriaFiltreDto());
+		AuditoriaConsulta resum = resumConsultes(consultaId);
+		boolean permes = entornId.equals(resum.getEntornId())
+				&& (ambit.totsTipus || ambit.tipusIds.contains(resum.getExpedientTipusId()));
+		if (!permes) {
+			throw new PermisDenegatException(consultaId, AuditoriaConsulta.class, new Permission[] {ExtendedPermission.ADMINISTRATION});
+		}
+		List<AuditoriaConsultaDto> resposta = new ArrayList<AuditoriaConsultaDto>();
+		for (AuditoriaConsulta consulta : auditoriaArxiuHelper.consultesArxivades(resum)) {
+			resposta.add(toDto(consulta, ambit.noms.get(consulta.getExpedientTipusId())));
+		}
+		return resposta;
+	}
+
+	/** Fila "Resum del dia" de les consultes. */
+	private AuditoriaConsulta resumConsultes(Long consultaId) {
+		AuditoriaConsulta resum = auditoriaConsultaRepository.findById(consultaId).orElse(null);
+		if (resum == null || resum.getElement() != AuditoriaConsultaElementEnumDto.RESUM_DIA) {
+			throw new NoTrobatException(AuditoriaConsulta.class, consultaId);
+		}
+		return resum;
+	}
+
 	private static AuditoriaConsultaDto toDto(AuditoriaConsulta consulta, String nomTipus) {
 		AuditoriaConsultaDto dto = new AuditoriaConsultaDto();
 		dto.setId(consulta.getId());

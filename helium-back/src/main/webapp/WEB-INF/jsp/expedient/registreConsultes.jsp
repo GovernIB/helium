@@ -37,7 +37,12 @@
 							<td><fmt:formatDate value="${consulta.data}" pattern="dd/MM/yyyy HH:mm:ss"/></td>
 							<td>${fn:escapeXml(consulta.usuari)}</td>
 							<td><spring:message code="auditoria.consulta.element.${consulta.element}"/></td>
-							<td>${fn:escapeXml(consulta.descripcio)}</td>
+							<td>
+								${fn:escapeXml(consulta.descripcio)}
+								<c:if test="${consulta.element == 'RESUM_DIA'}">
+									<br/><a href="consultes/${consulta.id}/detall"><span class="fa fa-search"></span> <spring:message code="expedient.registre.consultes.detall"/></a>
+								</c:if>
+							</td>
 							<td><c:if test="${not empty consulta.origen}"><spring:message code="expedient.log.origen.${consulta.origen}"/></c:if></td>
 						</tr>
 					</c:forEach>

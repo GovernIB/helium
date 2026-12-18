@@ -388,12 +388,81 @@ public class AuditoriaArxiuHelper {
 			resum.setEntornId(primera.getEntornId());
 			resum.setExpedientNumero(primera.getExpedientNumero());
 			resum.setElement(AuditoriaConsultaElementEnumDto.RESUM_DIA);
+			// El bloc amb el detall (per mostrar-lo)
+			resum.setElementId(String.valueOf(bloc.getId()));
 			resum.setConsultes(dia.size());
 			resum.setDescripcio(dia.size() + " consultes: " + (descripcio.length() > 900 ? descripcio.substring(0, 900) : descripcio));
 			auditoriaConsultaRepository.save(resum);
 		}
 		auditoriaConsultaRepository.deleteAll(detall);
 		return detall.size();
+	}
+
+	/**
+	 * Detall arxivat d'una fila {@code RESUM_DIA}: les consultes del bloc del mateix usuari i dia, per data.
+	 *
+	 * @throws IllegalStateException si el bloc no existeix, no es pot llegir o no supera la verificació del hash.
+	 */
+	public List<AuditoriaConsulta> consultesArxivades(AuditoriaConsulta resum) {
+		Long blocId = blocDelResum(resum);
+		AuditoriaBloc bloc = blocId != null ? auditoriaBlocRepository.findById(blocId).orElse(null) : null;
+		if (bloc == null || !AuditoriaBloc.CONSULTES.equals(bloc.getContingutTipus())) {
+			throw new IllegalStateException("El detall d'aquestes consultes ja no es conserva (bloc " + blocId + ").");
+		}
+		java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyyMMdd");
+		String dia = format.format(resum.getData());
+		List<AuditoriaConsulta> consultes = new ArrayList<>();
+		try (BufferedReader lector = new BufferedReader(new InputStreamReader(
+				new GZIPInputStream(new ByteArrayInputStream(llegirBloc(bloc))), StandardCharsets.UTF_8))) {
+			String linia;
+			while ((linia = lector.readLine()) != null) {
+				if (linia.isBlank()) {
+					continue;
+				}
+				com.fasterxml.jackson.databind.JsonNode fila = MAPPER.readTree(linia);
+				AuditoriaConsulta consulta = new AuditoriaConsulta();
+				consulta.setId(fila.path("id").isNumber() ? fila.get("id").asLong() : null);
+				consulta.setData(fila.path("data").isNumber() ? new Date(fila.get("data").asLong()) : null);
+				consulta.setUsuari(text(fila, "usuari"));
+				consulta.setExpedientId(resum.getExpedientId());
+				consulta.setExpedientTipusId(resum.getExpedientTipusId());
+				consulta.setEntornId(resum.getEntornId());
+				consulta.setExpedientNumero(text(fila, "expedientNumero"));
+				String element = text(fila, "element");
+				consulta.setElement(element != null ? AuditoriaConsultaElementEnumDto.valueOf(element) : null);
+				consulta.setElementId(text(fila, "elementId"));
+				consulta.setDescripcio(text(fila, "descripcio"));
+				String origen = text(fila, "origen");
+				consulta.setOrigen(origen != null ? OrigenOperacioEnumDto.valueOf(origen) : null);
+				if (resum.getUsuari().equals(consulta.getUsuari()) && consulta.getData() != null
+						&& dia.equals(format.format(consulta.getData()))) {
+					consultes.add(consulta);
+				}
+			}
+		} catch (IOException ex) {
+			throw new IllegalStateException("No s'ha pogut llegir el bloc " + bloc.getId() + " de consultes", ex);
+		}
+		consultes.sort(Comparator.comparing(AuditoriaConsulta::getData));
+		return consultes;
+	}
+
+	/** Id del bloc d'una fila resum ({@code elementId}; les primeres el duien només a la descripció). */
+	static Long blocDelResum(AuditoriaConsulta resum) {
+		try {
+			if (resum.getElementId() != null) {
+				return Long.valueOf(resum.getElementId());
+			}
+			java.util.regex.Matcher m = java.util.regex.Pattern.compile("bloc (\\d+)\\)").matcher(
+					resum.getDescripcio() != null ? resum.getDescripcio() : "");
+			return m.find() ? Long.valueOf(m.group(1)) : null;
+		} catch (NumberFormatException ex) {
+			return null;
+		}
+	}
+
+	private static String text(com.fasterxml.jackson.databind.JsonNode fila, String camp) {
+		com.fasterxml.jackson.databind.JsonNode valor = fila.get(camp);
+		return valor == null || valor.isNull() ? null : valor.asText();
 	}
 
 	private static final Map<String, String> NOMS_ELEMENTS = Map.of(

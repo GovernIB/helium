@@ -278,6 +278,16 @@ public class AuditoriaArxiuHelperTest {
 		verify(auditoriaConsultaRepository).deleteAll(detall);
 		// Els blocs de consultes no surten amb les operacions
 		assertEquals(0, helper.logsArxivats(expedient).size());
+
+		// El detall arxivat d'una fila resum: les consultes del mateix usuari i dia
+		when(auditoriaBlocRepository.findById(blocs.get(0).getId())).thenReturn(Optional.of(blocs.get(0)));
+		assertEquals(String.valueOf(blocs.get(0).getId()), anna.getElementId());
+		List<AuditoriaConsulta> llegides = helper.consultesArxivades(anna);
+		assertEquals(List.of(1L, 2L, 3L), llegides.stream().map(AuditoriaConsulta::getId).collect(java.util.stream.Collectors.toList()));
+		assertEquals(AuditoriaConsultaElementEnumDto.DOCUMENT, llegides.get(1).getElement());
+		// Si el bloc es modifica, no es llegeix
+		blocs.get(0).getContingut()[10] ^= 0x01;
+		assertThrows(IllegalStateException.class, () -> helper.consultesArxivades(anna));
 	}
 
 	private AuditoriaConsulta consulta(Long id, String usuari, AuditoriaConsultaElementEnumDto element, String data) {

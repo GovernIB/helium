@@ -196,6 +196,19 @@ public interface ExpedientRegistreService {
 			AuditoriaFiltreDto filtre,
 			PaginacioParamsDto paginacioParams) throws PermisDenegatException;
 
+	/**
+	 * Detall arxivat d'una fila "Resum del dia" de les consultes d'un expedient (mateix permís que
+	 * {@link #registreConsultesFind}).
+	 */
+	public java.util.List<AuditoriaConsultaDto> registreConsultesArxivades(
+			Long expedientId,
+			Long consultaId) throws NoTrobatException, PermisDenegatException;
+
+	/** Detall arxivat d'una fila "Resum del dia" de la consulta transversal (tipus que l'usuari pot auditar). */
+	public java.util.List<AuditoriaConsultaDto> auditoriaConsultesArxivades(
+			Long entornId,
+			Long consultaId) throws NoTrobatException, PermisDenegatException;
+
 	/** Consultes registrades d'un expedient (cal permís de consulta del registre o d'administració). */
 	public PaginaDto<AuditoriaConsultaDto> registreConsultesFind(
 			Long expedientId,

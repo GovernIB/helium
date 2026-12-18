@@ -173,7 +173,7 @@
 						</script>
 					</th>
 					<th data-col-name="element" data-template="#cellConsultaElementTemplate"><spring:message code="expedient.registre.consultes.element"/>
-						<script id="cellConsultaElementTemplate" type="text/x-jsrender">{{:~textElement(element)}}{{if descripcio}}<br/><small>{{>descripcio}}</small>{{/if}}</script>
+						<script id="cellConsultaElementTemplate" type="text/x-jsrender">{{:~textElement(element)}}{{if descripcio}}<br/><small>{{>descripcio}}</small>{{/if}}{{if element == 'RESUM_DIA'}}<br/><a href="<c:url value="/auditoria/consultes"/>/{{:id}}/detall" data-toggle="modal"><span class="fa fa-search"></span> <spring:message code="expedient.registre.consultes.detall"/></a>{{/if}}</script>
 					</th>
 					<th data-col-name="origen" data-template="#cellConsultaOrigenTemplate" width="8%"><spring:message code="expedient.registre.origen"/>
 						<script id="cellConsultaOrigenTemplate" type="text/x-jsrender">{{if origen}}{{:~textOrigen(origen)}}{{/if}}</script>

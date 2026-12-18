@@ -130,6 +130,20 @@ public class AuditoriaController extends BaseController {
 						paginacioParams));
 	}
 
+	/** Detall arxivat d'una fila "Resum del dia" del registre de consultes (modal). */
+	@RequestMapping(value = "/consultes/{consultaId}/detall", method = RequestMethod.GET)
+	public String consultesDetall(
+			HttpServletRequest request,
+			@org.springframework.web.bind.annotation.PathVariable Long consultaId,
+			org.springframework.ui.Model model) {
+		try {
+			model.addAttribute("detall", expedientRegistreService.auditoriaConsultesArxivades(entornId(request), consultaId));
+		} catch (Exception ex) {
+			model.addAttribute("error", ex.getMessage());
+		}
+		return "expedient/registreConsultesDetall";
+	}
+
 	/** Exporta a CSV les files del filtre actual (com a màxim {@value #MAX_FILES_CSV}). */
 	@RequestMapping(value = "/csv", method = RequestMethod.GET)
 	public void csv(HttpServletRequest request, HttpServletResponse response) throws IOException {

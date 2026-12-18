@@ -216,4 +216,17 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 		return delegateService.registreVerificarIntegritat(expedientId);
 	}
 
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public java.util.List<AuditoriaConsultaDto> registreConsultesArxivades(Long expedientId, Long consultaId) {
+		return delegateService.registreConsultesArxivades(expedientId, consultaId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public java.util.List<AuditoriaConsultaDto> auditoriaConsultesArxivades(Long entornId, Long consultaId) {
+		return delegateService.auditoriaConsultesArxivades(entornId, consultaId);
+	}
+
 }

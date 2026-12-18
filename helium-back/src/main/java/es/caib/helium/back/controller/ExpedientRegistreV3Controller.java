@@ -164,6 +164,24 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		return "expedient/registreConsultes";
 	}
 
+	/** Detall arxivat d'una fila "Resum del dia" del registre de consultes (a la mateixa modal, amb "Tornar"). */
+	@RequestMapping(value = "/{expedientId}/registre/consultes/{consultaId}/detall", method = RequestMethod.GET)
+	public String consultesDetall(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@PathVariable Long consultaId,
+			Model model) {
+		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
+		model.addAttribute("tornar", true);
+		try {
+			model.addAttribute("detall", expedientRegistreService.registreConsultesArxivades(expedientId, consultaId));
+		} catch (Exception ex) {
+			logger.error("No s'ha pogut llegir el detall arxivat de les consultes (consultaId=" + consultaId + ")", ex);
+			model.addAttribute("error", missatge(ex));
+		}
+		return "expedient/registreConsultesDetall";
+	}
+
 	/**
 	 * Flux de l'expedient (modal): diagrames de les definicions de procés de l'expedient amb els nodes en curs i el
 	 * recorregut que ha fet, que es pot reproduir pas a pas. Les dades es carreguen de {@code flux/dades}.
