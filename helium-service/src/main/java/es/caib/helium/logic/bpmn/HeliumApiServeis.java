@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.logic.helper.NotificacioHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -50,5 +51,7 @@ public class HeliumApiServeis {
 	private DominiRepository dominiRepository;
 	@Autowired @Lazy
 	private DominiHelper dominiHelper;
+	@Autowired @Lazy
+	private NotificacioHelper notificacioHelper;
 
 }

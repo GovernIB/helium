@@ -103,6 +103,8 @@ public class PropertyConfig {
 	public static final String PROP_REGISTRE_PLUGIN_WS_USUARI = PROPERTY_PLUGIN_PREFIX + "registre.ws.usuari";
 	public static final String PROP_REGISTRE_PLUGIN_WS_PASSWORD = PROPERTY_PLUGIN_PREFIX + "registre.ws.password";
 
+	public static final String PROP_REGISTRE_ENTITAT = PROPERTY_PREFIX + "registre.codi.entitat";
+
 	public static final String PROP_NOTIFICACIO_PLUGIN_CLASS = PROPERTY_PLUGIN_PREFIX + "notificacio.class";
 	public static final String PROP_NOTIFICACIO_PLUGIN_URL = PROPERTY_PLUGIN_PREFIX + "notificacio.url";
 	public static final String PROP_NOTIFICACIO_PLUGIN_USERNAME = PROPERTY_PLUGIN_PREFIX + "notificacio.username";

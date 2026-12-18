@@ -73,6 +73,9 @@ public class EjbClientConfig {
 	@Bean
 	@ConditionalOnWarDeployment
 	public LocalStatelessSessionProxyFactoryBean expedientDadaService() {return getLocalEjbFactoyBean(ExpedientDadaService.class);}
+	@Bean
+	@ConditionalOnWarDeployment
+	public LocalStatelessSessionProxyFactoryBean portasignaturesService() {return getLocalEjbFactoyBean(PortasignaturesService.class);}
 
 	private LocalStatelessSessionProxyFactoryBean getLocalEjbFactoyBean(Class<?> serviceClass) {
 		String jndiName = jndiServiceName(serviceClass, false);

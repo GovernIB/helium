@@ -382,7 +382,7 @@ public class PluginHelper {
 		}
 		return peticionsPendents;
 	}
-	
+
 	public PersonaDto personaFindAmbCodi(String codi) {
 		Cache personaCache = cacheManager.getCache(CACHE_PERSONA_ID);
 		if (personaCache.get(codi) == null) {
@@ -1081,7 +1081,7 @@ public class PluginHelper {
 			RespostaAnotacioRegistre resposta = getRegistrePluginRegWeb3().registrarSortida(
 					toRegistreAssentament(anotacio),
 					"Helium",
-					"3.3");
+					"4.0");
 			if (!resposta.isOk()) {
 				String errorDescripcio = "No s'ha pogut registrar la sortida (" +
 						"errorCodi=" + resposta.getErrorCodi() + ", " +
@@ -1506,7 +1506,7 @@ public class PluginHelper {
 					ex);
 		}
 	}
-	
+
 	/** Un cop firmat es pot recuperar el document firmat. */
 	public List<byte[]> portasignaturesObtenirSignaturesDocument(Expedient expedient, Integer portafirmesId) {
 

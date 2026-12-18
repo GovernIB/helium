@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import javax.persistence.EntityNotFoundException;
 
+import es.caib.helium.commons.config.PropertyConfig;
 import es.caib.helium.logic.intf.bpmn.ExecucioHandler;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.engine.WProcessInstance;
@@ -57,18 +58,7 @@ import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientInteressatHelper;
 import es.caib.helium.logic.helper.MailHelper;
 import es.caib.helium.logic.helper.PluginHelper;
-import es.caib.helium.persistence.entity.DefinicioProces;
-import es.caib.helium.persistence.entity.Document;
-import es.caib.helium.persistence.entity.Domini;
-import es.caib.helium.persistence.entity.Enumeracio;
-import es.caib.helium.persistence.entity.EnumeracioValors;
-import es.caib.helium.persistence.entity.DocumentStore;
-import es.caib.helium.persistence.entity.Estat;
-import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientTipus;
-import es.caib.helium.persistence.entity.Interessat;
-import es.caib.helium.persistence.entity.Termini;
-import es.caib.helium.persistence.entity.TerminiIniciat;
+import es.caib.helium.persistence.entity.*;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -720,11 +710,11 @@ public class HeliumApiImpl implements HeliumApi {
 	}
 
 	public void notificacioCrear(long expedientId, DadesNotificacio dadesNotificacio) {
-
 		DadesNotificacioDto notificacio = ConversioTipusHelper.toDadesNotificacioDto(expedientId, dadesNotificacio);
-
-		RespostaEnviar respostaPlugin = pluginHelper.altaNotificacio(this.expedient, notificacio);
-		if (respostaPlugin.isError()) {
+		DocumentNotificacio documentNotificacio = serveis
+													.getNotificacioHelper()
+													.altaNotificacio(this.expedient, notificacio);
+		if (documentNotificacio.isError()) {
 			throw new SistemaExternException(
 				expedient.getEntorn().getId(),
 				expedient.getEntorn().getCodi(),
@@ -736,7 +726,7 @@ public class HeliumApiImpl implements HeliumApi {
 				expedient.getTipus().getCodi(),
 				expedient.getTipus().getNom(),
 				"(Registre data de justificant)",
-				respostaPlugin.getErrorDescripcio());
+				documentNotificacio.getErrorDescripcio());
 		}
 	}
 
@@ -934,7 +924,7 @@ public class HeliumApiImpl implements HeliumApi {
 		anotacio.setAnnexos(new ArrayList<>(List.of(annex)));
 
 		RegistreIdDto registreId = pluginHelper.registreAnotacioSortida(anotacio, expedient);
-		String entitatRegistre = GlobalProperties.getInstance().getProperty("app.registre.codi.entitat");
+		String entitatRegistre = GlobalProperties.getInstance().getProperty(PropertyConfig.PROP_REGISTRE_ENTITAT);
 		String oficinaNom = pluginHelper.registreOficinaNom(
 			registreId.getNumero(),
 			usuariCodi,
