@@ -43,9 +43,7 @@ public class ConfiguracioParametresController extends BaseController {
 
 	/** Si la informació de retrocés va al sistema de fitxers (llavors no es mostren els llindars de captura). */
 	private boolean retrocesFitxers() {
-		String arrel = environment.getProperty("es.caib.helium.fitxers.arrel");
-		return arrel != null && !arrel.isBlank()
-				&& Boolean.parseBoolean(environment.getProperty("es.caib.helium.retroces.fitxers", "false").trim());
+		return retrocesFitxers(environment, parametreService.retrocesParametresFind(), parametreService.retrocesParametresDefecte());
 	}
 
 	public enum Accions {
@@ -94,6 +92,7 @@ public class ConfiguracioParametresController extends BaseController {
 		model.addAttribute("parametresRetroces", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.RETROCES, false, retrocesFitxers()));
 		model.addAttribute("parametresAuditoria", RetrocesParametreEnumDto.perGrup(RetrocesParametreEnumDto.Grup.AUDITORIA, false, retrocesFitxers()));
 		model.addAttribute("errorsRetroces", errorsRetroces);
+		model.addAttribute("defectesRetroces", parametreService.retrocesParametresDefecte());
 		model.addAttribute("perfilsRetroces", es.caib.helium.commons.dto.RetrocesPerfilEnumDto.values());
 	}
 

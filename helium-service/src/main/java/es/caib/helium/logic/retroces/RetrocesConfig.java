@@ -65,16 +65,17 @@ public class RetrocesConfig {
 	@Resource
 	private org.springframework.core.env.Environment environment;
 
-	/** Propietat global: l'Arxiu conserva les versions dels documents no definitius. */
-	public static final String PROPIETAT_ARXIU_VERSIONAT = "es.caib.helium.arxiu.versionat";
-
 	/**
-	 * Si l'Arxiu conserva les versions dels documents no definitius ({@value #PROPIETAT_ARXIU_VERSIONAT}, per defecte
-	 * no). Amb versions, el retrocés només en desa l'identificador i les metadades; sense, en copia el contingut.
+	 * Si l'Arxiu conserva les versions dels documents no definitius (paràmetre global {@code ARXIU_VERSIONAT}, per
+	 * defecte no). Amb versions, el retrocés només en desa l'identificador i les metadades; sense, en copia el contingut.
 	 */
 	public boolean isArxiuVersionat() {
-		return environment != null
-				&& Boolean.parseBoolean(environment.getProperty(PROPIETAT_ARXIU_VERSIONAT, "false").trim());
+		return getBoolean(RetrocesParametreEnumDto.ARXIU_VERSIONAT, null);
+	}
+
+	/** Si els manifests de l'auditoria arxivada se signen (paràmetre global {@code AUDITORIA_MANIFEST_SIGNAR}). */
+	public boolean isManifestSignar() {
+		return getBoolean(RetrocesParametreEnumDto.AUDITORIA_MANIFEST_SIGNAR, null);
 	}
 
 	/** Retrocés actiu per al tipus d'expedient (paràmetre global i marques del tipus; necessita l'auditoria). */
@@ -230,6 +231,31 @@ public class RetrocesConfig {
 		return perNom(valors().globals);
 	}
 
+	/**
+	 * Valors per defecte que no surten de l'enum (nom del paràmetre → valor): els dels paràmetres que abans eren
+	 * propietats del sistema i encara hi tenen valor ({@link RetrocesParametreEnumDto#isPropietatInicial()}).
+	 */
+	public Map<String, String> getValorsDefecte() {
+		return perNom(valors().propietats);
+	}
+
+	/** Valors de les propietats del sistema dels paràmetres que abans ho eren (codi → valor). */
+	private Map<String, String> propietats() {
+		Map<String, String> resultat = new HashMap<>();
+		if (environment == null) {
+			return resultat;
+		}
+		for (RetrocesParametreEnumDto parametre : RetrocesParametreEnumDto.values()) {
+			if (parametre.isPropietatInicial()) {
+				String propietat = buit(environment.getProperty(parametre.getCodi()));
+				if (propietat != null) {
+					resultat.put(parametre.getCodi(), propietat.trim().toLowerCase());
+				}
+			}
+		}
+		return resultat;
+	}
+
 	/** Valors desats al tipus d'expedient (nom del paràmetre → valor); els que no hi són prenen el global. */
 	public Map<String, String> getValorsTipus(Long expedientTipusId) {
 		Map<String, String> perCodi = valors().perTipus.get(expedientTipusId);
@@ -309,11 +335,14 @@ public class RetrocesConfig {
 		} catch (Exception ex) {
 			log.warn("No s'han pogut llegir els paràmetres del retrocés i l'auditoria: " + ex.getMessage());
 			if (valors == null) {
-				valors = new Valors(Collections.<String, String>emptyMap(), Collections.<Long, Map<String, String>>emptyMap(), System.currentTimeMillis());
+				valors = new Valors(Collections.<String, String>emptyMap(), Collections.<Long, Map<String, String>>emptyMap(), propietats(), System.currentTimeMillis());
 			}
 			return;
 		}
 		valors = nous;
+		// El magatzem (helium-persistence) no llegeix els paràmetres: se li passa el mode en cada recàrrega
+		es.caib.helium.persistence.fitxers.MagatzemFitxers.setRetroces(
+				Boolean.parseBoolean(getValor(nous, RetrocesParametreEnumDto.RETROCES_FITXERS, null)));
 		String cron = cron(nous);
 		if (cronAnterior != null && !Objects.equals(cronAnterior, cron)) {
 			log.info("Nova programació de la purga del retrocés i l'auditoria: " + cron);
@@ -346,6 +375,11 @@ public class RetrocesConfig {
 			}
 			try {
 				String valor = parametre.normalitzar(entrada.getValue());
+				if (parametre == RetrocesParametreEnumDto.RETROCES_FITXERS && "true".equals(valor)
+						&& !es.caib.helium.persistence.fitxers.MagatzemFitxers.isActiuRetrocesAuditoria()) {
+					errors.put(parametre.name(), "SENSE_ARREL");
+					continue;
+				}
 				if (valor != null && parametre.getTipus() == RetrocesParametreEnumDto.Tipus.CRON
 						&& !CronExpression.isValidExpression(valor)) {
 					throw new IllegalArgumentException(valor);
@@ -378,6 +412,7 @@ public class RetrocesConfig {
 				globals.put(entitat.getCodi(), entitat.getValor().trim());
 			}
 		}
+
 		Map<Long, Map<String, String>> perTipus = new HashMap<>();
 		for (Object[] fila : expedientTipusRepository.findParametresRetroces()) {
 			String valor = buit((String) fila[2]);
@@ -385,7 +420,7 @@ public class RetrocesConfig {
 				perTipus.computeIfAbsent((Long) fila[0], id -> new HashMap<>()).put((String) fila[1], valor.trim());
 			}
 		}
-		return new Valors(globals, perTipus, System.currentTimeMillis());
+		return new Valors(globals, perTipus, propietats(), System.currentTimeMillis());
 	}
 
 	private Valors valors() {
@@ -420,6 +455,9 @@ public class RetrocesConfig {
 		if (valor == null) {
 			valor = actuals.globals.get(parametre.getCodi());
 		}
+		if (valor == null) {
+			valor = actuals.propietats.get(parametre.getCodi());
+		}
 		return valor != null ? valor : parametre.getDefecte();
 	}
 
@@ -453,10 +491,13 @@ public class RetrocesConfig {
 	private static class Valors {
 		final Map<String, String> globals;
 		final Map<Long, Map<String, String>> perTipus;
+		/** Valors de les propietats dels paràmetres que abans ho eren (codi → valor), entre el global i el defecte. */
+		final Map<String, String> propietats;
 		final long carregat;
-		Valors(Map<String, String> globals, Map<Long, Map<String, String>> perTipus, long carregat) {
+		Valors(Map<String, String> globals, Map<Long, Map<String, String>> perTipus, Map<String, String> propietats, long carregat) {
 			this.globals = globals;
 			this.perTipus = perTipus;
+			this.propietats = propietats;
 			this.carregat = carregat;
 		}
 	}

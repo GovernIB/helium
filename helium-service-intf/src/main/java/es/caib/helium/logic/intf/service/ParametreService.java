@@ -53,6 +53,14 @@ public interface ParametreService {
 	public Map<String, String> retrocesParametresFind();
 
 	/**
+	 * Valors per defecte dels paràmetres del retrocés i l'auditoria que no surten de l'enum: els dels que abans eren
+	 * propietats del sistema i encara hi tenen valor ({@code RetrocesParametreEnumDto.isPropietatInicial}).
+	 *
+	 * @return nom del paràmetre → valor.
+	 */
+	public Map<String, String> retrocesParametresDefecte();
+
+	/**
 	 * Desa els valors globals dels paràmetres del retrocés i l'auditoria (buit = valor per defecte). Els canvis
 	 * s'apliquen sense reiniciar, i la purga programada es reprograma si en canvia la programació.
 	 *

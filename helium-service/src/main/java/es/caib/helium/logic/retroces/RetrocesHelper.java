@@ -561,7 +561,7 @@ public class RetrocesHelper {
 	// ---------------------------------------------------------------------------------------------------------------
 	// Tancament de la transacció
 
-	void tancar(OperacioContext context) {
+	public void tancar(OperacioContext context) {
 		for (OperacioExpedient operacio : context.getOperacions().values()) {
 			long inici = System.nanoTime();
 			try {
@@ -723,7 +723,7 @@ public class RetrocesHelper {
 	 * Escriu els intents fallits a l'auditoria, en una transacció nova (la de l'operació s'ha desfet). Només les
 	 * operacions que havien arribat a crear la seva fila d'auditoria.
 	 */
-	void registrarErrors(OperacioContext context) {
+	public void registrarErrors(OperacioContext context) {
 		for (OperacioExpedient operacio : context.getOperacions().values()) {
 			ExpedientLog original = operacio.getArrel();
 			if (original == null) {
@@ -817,7 +817,7 @@ public class RetrocesHelper {
 	}
 
 	/** Les variables i documents "No retrocedir valor" no es capturen ni es restauren. */
-	boolean ignorat(Expedient expedient, String codi, String processInstanceId, boolean document, Map<String, Set<String>> cache) {
+	public boolean ignorat(Expedient expedient, String codi, String processInstanceId, boolean document, Map<String, Set<String>> cache) {
 		if (codi == null) {
 			return false;
 		}

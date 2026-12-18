@@ -42,9 +42,7 @@ public class ExpedientTipusRetrocesController extends BaseExpedientTipusControll
 
 	/** Si la informació de retrocés va al sistema de fitxers (llavors no es mostren els llindars de captura). */
 	private boolean retrocesFitxers() {
-		String arrel = environment.getProperty("es.caib.helium.fitxers.arrel");
-		return arrel != null && !arrel.isBlank()
-				&& Boolean.parseBoolean(environment.getProperty("es.caib.helium.retroces.fitxers", "false").trim());
+		return retrocesFitxers(environment, parametreService.retrocesParametresFind(), parametreService.retrocesParametresDefecte());
 	}
 
 	@RequestMapping(value = "/{expedientTipusId}/retroces")

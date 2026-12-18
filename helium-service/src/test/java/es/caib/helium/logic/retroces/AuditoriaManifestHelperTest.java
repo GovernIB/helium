@@ -25,7 +25,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.env.Environment;
 
 import es.caib.helium.integracio.plugins.firma.FirmaResposta;
 import es.caib.helium.logic.helper.PluginHelper;
@@ -47,7 +46,7 @@ public class AuditoriaManifestHelperTest {
 	@Mock
 	private PluginHelper pluginHelper;
 	@Mock
-	private Environment environment;
+	private RetrocesConfig config;
 	@Mock
 	private AuditoriaArxiuHelper arxiu;
 
@@ -61,7 +60,7 @@ public class AuditoriaManifestHelperTest {
 	@BeforeEach
 	void setUp() {
 		MagatzemFitxers.configurar(null);
-		when(environment.getProperty(eq(AuditoriaManifestHelper.PROPIETAT_SIGNAR), anyString())).thenReturn("false");
+		when(config.isManifestSignar()).thenReturn(false);
 		when(auditoriaManifestRepository.save(any())).thenAnswer(inv -> {
 			AuditoriaManifest manifest = inv.getArgument(0);
 			if (manifest.getId() == null) {
@@ -128,7 +127,7 @@ public class AuditoriaManifestHelperTest {
 	@Test
 	void ambSignaturaEsSignaIEsDesaAlSistemaDeFitxers(@org.junit.jupiter.api.io.TempDir java.nio.file.Path arrel) {
 		MagatzemFitxers.configurar(arrel);
-		when(environment.getProperty(eq(AuditoriaManifestHelper.PROPIETAT_SIGNAR), anyString())).thenReturn("true");
+		when(config.isManifestSignar()).thenReturn(true);
 		FirmaResposta resposta = new FirmaResposta();
 		resposta.setContingut(new byte[] {1, 2, 3});
 		resposta.setTipusFirmaEni("TF04");

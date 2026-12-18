@@ -44,6 +44,8 @@ public class RetrocesConfigTest {
 	private ExpedientTipusRepository expedientTipusRepository;
 	@Mock
 	private ApplicationEventPublisher applicationEventPublisher;
+	@Mock
+	private org.springframework.core.env.Environment environment;
 
 	@InjectMocks
 	private RetrocesConfig config;
@@ -186,6 +188,34 @@ public class RetrocesConfigTest {
 		verify(applicationEventPublisher).publishEvent(event.capture());
 		assertEquals("0 30 3 * * *", ((RetrocesConfig.PurgaCronCanviat) event.getValue()).getCron());
 		assertEquals("0 30 3 * * *", config.getPurgaCron());
+	}
+
+	@Test
+	void elsParametresQueEreOPropietatsPrenenLaPropietatSiNoEsDesen() {
+		when(environment.getProperty(RetrocesParametreEnumDto.ARXIU_VERSIONAT.getCodi())).thenReturn(" TRUE ");
+		when(environment.getProperty(RetrocesParametreEnumDto.AUDITORIA_MANIFEST_SIGNAR.getCodi())).thenReturn("true");
+		config.recarregar();
+		assertTrue(config.isArxiuVersionat());
+		assertTrue(config.isManifestSignar());
+		// La propietat és el valor per defecte (no un valor desat)
+		assertFalse(config.getValorsGlobals().containsKey(RetrocesParametreEnumDto.ARXIU_VERSIONAT.name()));
+		assertEquals("true", config.getValorsDefecte().get(RetrocesParametreEnumDto.ARXIU_VERSIONAT.name()));
+		// El valor desat mana sobre la propietat
+		global(RetrocesParametreEnumDto.AUDITORIA_MANIFEST_SIGNAR, "false");
+		config.recarregar();
+		assertFalse(config.isManifestSignar());
+		// Les altres propietats no compten
+		when(environment.getProperty(RetrocesParametreEnumDto.PURGA_DIES.getCodi())).thenReturn("5");
+		config.recarregar();
+		assertEquals(90, config.getPurgaDies(tipus));
+	}
+
+	@Test
+	void elRetrocesAlSistemaDeFitxersNoEsPotActivarSenseArrel() {
+		Map<String, String> valors = new HashMap<>();
+		valors.put(RetrocesParametreEnumDto.RETROCES_FITXERS.name(), "true");
+		Map<String, String> errors = config.desarGlobals(valors);
+		assertEquals("SENSE_ARREL", errors.get(RetrocesParametreEnumDto.RETROCES_FITXERS.name()));
 	}
 
 	private void global(RetrocesParametreEnumDto parametre, String valor) {

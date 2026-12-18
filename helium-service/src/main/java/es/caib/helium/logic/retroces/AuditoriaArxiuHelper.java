@@ -131,7 +131,7 @@ public class AuditoriaArxiuHelper {
 			try {
 				if (config.getAuditoriaArxivarMode(tipus) == RetrocesConfig.ModeArxivat.DOCUMENT) {
 					arxivats += arxivarTipus(tipus, limit);
-					arxivarAntiguitat(tipus, limit);
+					arxivats += arxivarAntiguitat(tipus, limit);
 				}
 				arxivarConsultesTipus(tipus, limit);
 				degradarIPurgar(tipus);
@@ -152,11 +152,16 @@ public class AuditoriaArxiuHelper {
 		return arxivats;
 	}
 
-	/** Arxiva les operacions antigues sense informació de retrocés dels expedients oberts del tipus. */
-	private void arxivarAntiguitat(ExpedientTipus tipus, long limit) {
+	/**
+	 * Arxiva les operacions antigues sense informació de retrocés dels expedients oberts del tipus.
+	 *
+	 * @return el nombre d'expedients amb operacions arxivades.
+	 */
+	private int arxivarAntiguitat(ExpedientTipus tipus, long limit) {
+		int arxivats = 0;
 		int dies = config.getAuditoriaArxivarDiesAntiguitat(tipus);
 		if (dies <= 0) {
-			return;
+			return arxivats;
 		}
 		Date data = menysDies(new Date(), dies);
 		List<Long> expedients = expedientLoggerRepository.findExpedientsObertsAmbAuditoriaArxivable(
@@ -165,14 +170,18 @@ public class AuditoriaArxiuHelper {
 				PageRequest.of(0, Math.max(1, config.getPurgaLot())));
 		for (Long expedientId : expedients) {
 			if (System.currentTimeMillis() > limit) {
-				return;
+				return arxivats;
 			}
 			try {
-				transaccioNova().execute(status -> arxivarAntigues(expedientId, data));
+				Integer files = transaccioNova().execute(status -> arxivarAntigues(expedientId, data));
+				if (files != null && files > 0) {
+					arxivats++;
+				}
 			} catch (Exception ex) {
 				log.error("No s'han pogut arxivar les operacions antigues de l'expedient {}", expedientId, ex);
 			}
 		}
+		return arxivats;
 	}
 
 	private int arxivarTipus(ExpedientTipus tipus, long limit) {
@@ -740,7 +749,7 @@ public class AuditoriaArxiuHelper {
 	}
 
 	/** Contingut (gzip) d'un bloc amb el hash comprovat. */
-	byte[] llegirBloc(AuditoriaBloc bloc) {
+	public byte[] llegirBloc(AuditoriaBloc bloc) {
 		if (bloc.getFitxer() != null) {
 			try {
 				return MagatzemFitxers.llegirBlocAuditoria(bloc.getFitxer(), bloc.getPosicio() != null ? bloc.getPosicio() : 0L,

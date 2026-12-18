@@ -169,6 +169,11 @@ public class ParametreServiceImpl implements ParametreService {
 	}
 
 	@Override
+	public Map<String, String> retrocesParametresDefecte() {
+		return retrocesConfig.getValorsDefecte();
+	}
+
+	@Override
 	@Transactional
 	public Map<String, String> retrocesParametresUpdate(Map<String, String> valors) {
 		logger.debug("Modificant els paràmetres globals del retrocés i l'auditoria (valors=" + valors + ")");

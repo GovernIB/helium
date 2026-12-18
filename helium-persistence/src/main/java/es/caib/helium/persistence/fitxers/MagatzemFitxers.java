@@ -29,7 +29,8 @@ import lombok.extern.slf4j.Slf4j;
  * <li>{@code <arrel>/documents/<codi tipus>/<número expedient>/<nom>_<id curt>.<ext>} per als documents d'expedient;</li>
  * <li>{@code <arrel>/auditoria/<codi tipus>/<número expedient>/...} per a l'auditoria arxivada;</li>
  * <li>{@code <arrel>/retroces/<codi entorn>/<codi tipus>/<número expedient>/<yyyyMM>-<node>.pack} per a les dades de
- * retrocés, només amb la propietat {@value #PROPIETAT_RETROCES} (vegeu {@link PaquetsRetroces}; els fitxers antics,
+ * retrocés, només amb el paràmetre global {@code RETROCES_FITXERS} (que en recarregar-lo fixa {@link #setRetroces}; a
+ * l'arrencada, la propietat {@value #PROPIETAT_RETROCES}) (vegeu {@link PaquetsRetroces}; els fitxers antics,
  * un per operació, {@code <codi tipus>/<número expedient>/<data>_<id curt>.gz}, es continuen llegint);</li>
  * <li>{@code <arrel>/<carpeta>/_altres/<any>/<mes>/...} si no se'n troba l'expedient.</li>
  * </ul>

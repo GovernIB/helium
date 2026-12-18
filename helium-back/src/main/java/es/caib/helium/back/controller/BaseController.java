@@ -198,6 +198,27 @@ public class BaseController implements MessageSourceAware {
 	 *            nom del paràmetre → tipus del paràmetre (resposta del servei).
 	 * @return nom del paràmetre → missatge.
 	 */
+	/**
+	 * Si la informació de retrocés de les operacions noves va al sistema de fitxers (llavors no es mostren els
+	 * llindars de captura): cal la carpeta arrel i el paràmetre global {@code RETROCES_FITXERS} (desat o, si no
+	 * n'hi ha, el de la propietat).
+	 */
+	protected boolean retrocesFitxers(
+			org.springframework.core.env.Environment environment,
+			java.util.Map<String, String> globals,
+			java.util.Map<String, String> defectes) {
+		String arrel = environment.getProperty("es.caib.helium.fitxers.arrel");
+		if (arrel == null || arrel.isBlank()) {
+			return false;
+		}
+		String nom = es.caib.helium.commons.dto.RetrocesParametreEnumDto.RETROCES_FITXERS.name();
+		String valor = globals != null ? globals.get(nom) : null;
+		if (valor == null && defectes != null) {
+			valor = defectes.get(nom);
+		}
+		return Boolean.parseBoolean(valor);
+	}
+
 	protected java.util.Map<String, String> getMissatgesErrorsParametresRetroces(
 			HttpServletRequest request,
 			java.util.Map<String, String> errors) {

@@ -194,6 +194,9 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	private List<ExpedientLogDto> operacions(Expedient expedient) {
 		List<ExpedientLog> logs = new ArrayList<ExpedientLog>(auditoriaArxiuHelper.logsArxivats(expedient));
 		logs.addAll(expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId()));
+		// L'arxivat per antiguitat deixa a la taula operacions anteriors a les arxivades: cal ordenar-les juntes
+		logs.sort(Comparator.comparing(ExpedientLog::getData, Comparator.nullsFirst(Comparator.naturalOrder()))
+				.thenComparing(ExpedientLog::getId, Comparator.nullsFirst(Comparator.naturalOrder())));
 		Map<Long, ExpedientLogDto> arrels = new LinkedHashMap<Long, ExpedientLogDto>();
 		List<ExpedientLog> fills = new ArrayList<ExpedientLog>();
 		Set<Long> ids = new HashSet<Long>();

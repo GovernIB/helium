@@ -11,6 +11,7 @@
 <%@ attribute name="globals" required="false" type="java.util.Map" description="Valors globals desats (només perTipus)"%>
 <%@ attribute name="errors" required="false" type="java.util.Map" description="Nom del paràmetre → missatge d'error"%>
 <%@ attribute name="perTipus" required="false" type="java.lang.Boolean"%>
+<%@ attribute name="defectes" required="false" type="java.util.Map" description="Valors per defecte que no són els de l'enum (els de les propietats del sistema)"%>
 <c:set var="seccioActual" value=""/>
 <c:forEach var="p" items="${parametres}">
 	<c:if test="${p.seccio != seccioActual}">
@@ -21,6 +22,7 @@
 	<c:set var="error" value="${errors[p.nom]}"/>
 	<c:choose>
 		<c:when test="${perTipus and not empty globals[p.nom]}"><c:set var="heretat" value="${globals[p.nom]}"/></c:when>
+		<c:when test="${not empty defectes[p.nom]}"><c:set var="heretat" value="${defectes[p.nom]}"/></c:when>
 		<c:otherwise><c:set var="heretat" value="${p.defecte}"/></c:otherwise>
 	</c:choose>
 	<%-- Text del valor heretat (global o per defecte) --%>

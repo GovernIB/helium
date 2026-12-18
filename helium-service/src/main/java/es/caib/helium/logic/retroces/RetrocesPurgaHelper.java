@@ -278,7 +278,7 @@ public class RetrocesPurgaHelper {
 	}
 
 	/** Purga tota la informació de retrocés de l'expedient (en arxivar-ne l'auditoria), dins la transacció en curs. */
-	void purgarTot(Long expedientId) {
+	public void purgarTot(Long expedientId) {
 		purgarExpedient(expedientId, senseLimit(), new long[3]);
 	}
 

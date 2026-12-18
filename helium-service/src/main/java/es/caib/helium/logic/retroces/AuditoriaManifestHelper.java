@@ -11,7 +11,6 @@ import java.util.Map;
 import javax.annotation.Resource;
 
 import org.springframework.context.annotation.Lazy;
-import org.springframework.core.env.Environment;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -36,7 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Manifests de l'auditoria arxivada. Cada dia tancat, els blocs arxivats aquell dia (fins a {@value #MAX_BLOCS} per
  * manifest) es llisten en un manifest JSON amb el seu hash i el hash del manifest anterior (cadena global): modificar,
- * treure o afegir un bloc o un manifest trenca la cadena. Amb la propietat {@value #PROPIETAT_SIGNAR}, cada manifest
+ * treure o afegir un bloc o un manifest trenca la cadena. Amb el paràmetre {@code AUDITORIA_MANIFEST_SIGNAR}, cada manifest
  * es signa amb el plugin de signatura en servidor (segell d'òrgan); si falla, es reintenta a la propera execució.
  * S'executa dins la purga programada (bloqueig entre nodes), per això la cadena és única.
  */
@@ -44,7 +43,6 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class AuditoriaManifestHelper {
 
-	public static final String PROPIETAT_SIGNAR = "es.caib.helium.auditoria.manifest.signar";
 	static final int MAX_BLOCS = 1000;
 	private static final ObjectMapper MAPPER = new ObjectMapper().disable(SerializationFeature.INDENT_OUTPUT);
 
@@ -56,7 +54,7 @@ public class AuditoriaManifestHelper {
 	@Lazy
 	private PluginHelper pluginHelper;
 	@Resource
-	private Environment environment;
+	private RetrocesConfig config;
 	@Resource
 	private PlatformTransactionManager transactionManager;
 
@@ -284,7 +282,7 @@ public class AuditoriaManifestHelper {
 	}
 
 	public boolean isSignar() {
-		return Boolean.parseBoolean(environment.getProperty(PROPIETAT_SIGNAR, "false").trim());
+		return config.isManifestSignar();
 	}
 
 	private static LocalDate dia(Date data) {

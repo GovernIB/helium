@@ -22,6 +22,8 @@ public enum RetrocesParametreEnumDto {
 	ACTIU(Grup.RETROCES, "general", "es.caib.helium.retroces.actiu", Tipus.BOOLEA, "true", false, 0),
 	VALOR_MAX_BYTES(Grup.RETROCES, "general", "es.caib.helium.retroces.valor.max.bytes", Tipus.ENTER, String.valueOf(256 * 1024), true, 0),
 	DOCUMENT_MAX_BYTES(Grup.RETROCES, "general", "es.caib.helium.retroces.document.max.bytes", Tipus.ENTER, String.valueOf(1024 * 1024), true, 0),
+	RETROCES_FITXERS(Grup.RETROCES, "emmagatzematge", "es.caib.helium.retroces.fitxers", Tipus.BOOLEA, "false", false, 0),
+	ARXIU_VERSIONAT(Grup.RETROCES, "emmagatzematge", "es.caib.helium.arxiu.versionat", Tipus.BOOLEA, "false", false, 0),
 	LIMIT_OPERACIONS(Grup.RETROCES, "limits", "es.caib.helium.retroces.limit.operacions", Tipus.ENTER, "0", true, 0),
 	LIMIT_DIES(Grup.RETROCES, "limits", "es.caib.helium.retroces.limit.dies", Tipus.ENTER, "0", true, 0),
 	PURGA_DIES(Grup.RETROCES, "purga", "es.caib.helium.retroces.purga.dies", Tipus.ENTER, "90", true, 0),
@@ -41,6 +43,7 @@ public enum RetrocesParametreEnumDto {
 	AUDITORIA_DEGRADAR_ANYS(Grup.AUDITORIA, "retencio", "es.caib.helium.auditoria.degradar.anys", Tipus.ENTER, "0", true, 0),
 	AUDITORIA_PURGA_ANYS(Grup.AUDITORIA, "retencio", "es.caib.helium.auditoria.purga.anys", Tipus.ENTER, "0", true, 0),
 	AUDITORIA_REVERIFICAR_DIES(Grup.AUDITORIA, "integritat", "es.caib.helium.auditoria.reverificar.dies", Tipus.ENTER, "30", false, 0),
+	AUDITORIA_MANIFEST_SIGNAR(Grup.AUDITORIA, "integritat", "es.caib.helium.auditoria.manifest.signar", Tipus.BOOLEA, "false", false, 0),
 	AUDITORIA_CONSULTES(Grup.AUDITORIA, "consultes", "es.caib.helium.auditoria.consultes", Tipus.BOOLEA, "false", true, 0),
 	AUDITORIA_CONSULTES_ARXIVAR_DIES(Grup.AUDITORIA, "consultes", "es.caib.helium.auditoria.consultes.arxivar.dies", Tipus.ENTER, "0", true, 0),
 	AUDITORIA_CONSULTES_PURGA_DIES(Grup.AUDITORIA, "consultes", "es.caib.helium.auditoria.consultes.purga.dies", Tipus.ENTER, "0", true, 0);
@@ -102,7 +105,7 @@ public enum RetrocesParametreEnumDto {
 
 	/**
 	 * Com {@link #perGrup(Grup, boolean)}; amb la informació de retrocés al sistema de fitxers
-	 * ({@code es.caib.helium.retroces.fitxers}) sense els llindars de captura, que no s'hi apliquen.
+	 * (paràmetre {@link #RETROCES_FITXERS}) sense els llindars de captura, que no s'hi apliquen.
 	 */
 	public static List<RetrocesParametreEnumDto> perGrup(Grup grup, boolean nomesPerTipus, boolean retrocesFitxers) {
 		List<RetrocesParametreEnumDto> resultat = perGrup(grup, nomesPerTipus);
@@ -110,6 +113,14 @@ public enum RetrocesParametreEnumDto {
 			resultat.removeIf(RetrocesParametreEnumDto::isLlindarCaptura);
 		}
 		return resultat;
+	}
+
+	/**
+	 * Paràmetres que abans eren propietats del sistema: sense valor global desat, s'agafa el de la propietat amb el
+	 * mateix codi (si n'hi ha) en lloc del per defecte, perquè les instal·lacions que ja la tenen no canviïn.
+	 */
+	public boolean isPropietatInicial() {
+		return this == RETROCES_FITXERS || this == ARXIU_VERSIONAT || this == AUDITORIA_MANIFEST_SIGNAR;
 	}
 
 	/** Llindar de mida per capturar un valor o un document: només s'aplica amb el retrocés a la base de dades. */
