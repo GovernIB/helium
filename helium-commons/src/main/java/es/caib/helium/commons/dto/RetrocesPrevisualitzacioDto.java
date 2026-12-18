@@ -22,6 +22,8 @@ public class RetrocesPrevisualitzacioDto {
 	/** Operacions que es desfaran (la triada i, en mode temporal, les posteriors). */
 	private List<ExpedientLogDto> operacions = new ArrayList<>();
 	private List<RetrocesCanviDto> canvis = new ArrayList<>();
+	/** Documents dels quals l'usuari tria la versió (per defecte, la del punt de destí). */
+	private List<RetrocesDocumentDto> documents = new ArrayList<>();
 	/** Motius que impedeixen el retrocés. */
 	private List<String> errors = new ArrayList<>();
 	/** Operacions bloquejants que només es poden travessar forçant-ho (permís d'administració). */

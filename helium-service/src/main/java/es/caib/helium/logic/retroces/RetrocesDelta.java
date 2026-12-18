@@ -47,6 +47,8 @@ public class RetrocesDelta {
 	private boolean nr;
 	/** Document que va deixar l'operació (enllaços), per a la purga dels documents orfes. */
 	private Long d;
+	/** Versió de l'Arxiu que va deixar l'operació (DOCUMENT_CONTINGUT d'un document de l'Arxiu). */
+	private String v;
 
 	public RetrocesDelta(Tipus t, String p, String k, String c) {
 		this.t = t;

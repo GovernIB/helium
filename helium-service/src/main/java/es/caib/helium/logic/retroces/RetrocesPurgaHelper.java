@@ -72,6 +72,8 @@ public class RetrocesPurgaHelper {
 	@Resource
 	private RetrocesPurgaRepository retrocesPurgaRepository;
 	@Resource
+	private es.caib.helium.persistence.repository.RetrocesDocumentRepository retrocesDocumentRepository;
+	@Resource
 	private ExpedientTipusRepository expedientTipusRepository;
 	@Resource
 	private ExpedientRepository expedientRepository;
@@ -325,6 +327,7 @@ public class RetrocesPurgaHelper {
 		}
 		List<String> fitxers = retrocesOperacioRepository.findFitxersFins(expedientId, tall);
 		int esborrades = retrocesOperacioRepository.deleteFins(expedientId, tall);
+		retrocesDocumentRepository.deleteFins(expedientId, tall);
 		esborrarFitxersSenseUs(fitxers);
 		comptadors[0]++;
 		comptadors[1] += esborrades;

@@ -1493,9 +1493,70 @@ public class DocumentHelperV3 {
 		documentStore.setNtiEstadoElaboracion(metadades.get("ntiEstadoElaboracion") != null ? NtiEstadoElaboracionEnumDto.valueOf((String) metadades.get("ntiEstadoElaboracion")) : null);
 		documentStore.setNtiTipoDocumental(metadades.get("ntiTipoDocumental") != null ? NtiTipoDocumentalEnumDto.valueOf((String) metadades.get("ntiTipoDocumental")) : null);
 		documentStore.setNtiIdDocumentoOrigen((String) metadades.get("ntiIdDocumentoOrigen"));
-		if (metadades.get("contingut") != null) {
-			documentStore.setArxiuContingut(java.util.Base64.getDecoder().decode((String) metadades.get("contingut")));
+		if (metadades.get("ntiNombreFormato") != null) {
+			documentStore.setNtiNombreFormato(NtiDocumentoFormato.valueOf((String) metadades.get("ntiNombreFormato")));
 		}
+		byte[] contingut = metadades.get("contingut") != null
+				? java.util.Base64.getDecoder().decode((String) metadades.get("contingut"))
+				: null;
+		Object arxiuVersio = metadades.get(RetrocesHelper.CLAU_ARXIU_VERSIO);
+		if (documentStore.getArxiuUuid() != null && !documentStore.getArxiuUuid().isEmpty()) {
+			// A l'Arxiu: es torna a pujar el contingut d'aquella versió (l'Arxiu en crea una de nova)
+			String contentType = (String) metadades.get(RetrocesHelper.CLAU_CONTENT_TYPE);
+			if (arxiuVersio != null) {
+				es.caib.pluginsib.arxiu.api.Document versio = pluginHelper.arxiuDocumentInfo(
+						documentStore.getArxiuUuid(), arxiuVersio.toString(), true, false);
+				if (versio == null || versio.getContingut() == null || versio.getContingut().getContingut() == null) {
+					throw new ValidacioException("L'Arxiu no té la versió " + arxiuVersio + " del document "
+							+ documentStore.getArxiuNom() + ".");
+				}
+				contingut = versio.getContingut().getContingut();
+				contentType = versio.getContingut().getTipusMime();
+			}
+			if (contingut != null) {
+				postProcessarDocument(
+						expedient,
+						documentStore,
+						null,
+						documentStore.getProcessInstanceId(),
+						documentStore.getArxiuNom(),
+						contingut,
+						null,
+						contentType != null ? contentType : getContentType(documentStore.getArxiuNom()),
+						false,
+						false,
+						null,
+						documentStore.getNtiOrigen(),
+						documentStore.getNtiEstadoElaboracion(),
+						documentStore.getNtiTipoDocumental(),
+						documentStore.getNtiIdDocumentoOrigen());
+			}
+		} else if (contingut != null) {
+			documentStore.setArxiuContingut(contingut);
+		}
+	}
+
+	/**
+	 * Contingut d'un estat anterior d'un document (descarregar una versió): de l'Arxiu si se'n va desar la versió, o
+	 * el desat amb la informació de retrocés.
+	 */
+	public ArxiuDto contingutVersio(DocumentStore documentStore, Map<String, Object> metadades) {
+		String nom = (String) metadades.get("arxiuNom");
+		Object arxiuVersio = metadades.get(RetrocesHelper.CLAU_ARXIU_VERSIO);
+		if (arxiuVersio != null) {
+			es.caib.pluginsib.arxiu.api.Document versio = pluginHelper.arxiuDocumentInfo(
+					documentStore.getArxiuUuid(), arxiuVersio.toString(), true, false);
+			if (versio == null || versio.getContingut() == null) {
+				throw new ValidacioException("L'Arxiu no té la versió " + arxiuVersio + " del document.");
+			}
+			return new ArxiuDto(nom, versio.getContingut().getContingut(), versio.getContingut().getTipusMime());
+		}
+		if (metadades.get("contingut") == null) {
+			throw new ValidacioException("No es va desar el contingut d'aquesta versió del document.");
+		}
+		byte[] contingut = java.util.Base64.getDecoder().decode((String) metadades.get("contingut"));
+		String contentType = (String) metadades.get(RetrocesHelper.CLAU_CONTENT_TYPE);
+		return new ArxiuDto(nom, contingut, contentType != null ? contentType : getContentType(nom));
 	}
 
 	private static Date data(Object valor) {
@@ -2718,6 +2779,8 @@ public class DocumentHelperV3 {
 							true);
 			}
 			documentStore.setNtiIdentificador(documentArxiu.getMetadades().getIdentificador());
+			// Retrocés: versió que deixa l'operació a l'Arxiu
+			retrocesHelper.documentArxiuActualitzat(expedient, documentStore, documentArxiu.getVersio());
 			if(ambFirma) {
 				this.actualitzarNtiFirma(documentStore, documentArxiu);
 			}

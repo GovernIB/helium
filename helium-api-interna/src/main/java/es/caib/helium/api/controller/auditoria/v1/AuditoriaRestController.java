@@ -94,8 +94,21 @@ public class AuditoriaRestController {
 			@PathVariable Long logId,
 			@RequestParam RetrocesModeEnumDto mode,
 			@Parameter(description = "Sobreescriure conflictes; amb permís d'administració, travessar bloquejos i ometre compensacions fallides")
-			@RequestParam(defaultValue = "false") boolean forcar) {
-		expedientRegistreService.registreRetrocedir(expedientId, logId, mode, forcar);
+			@RequestParam(defaultValue = "false") boolean forcar,
+			@Parameter(description = "Versió de cada document de la previsualització (documents): <id del document>:<ACTUAL o valor "
+					+ "d'una opció>. Els que no hi són, amb la versió seleccionada per defecte")
+			@RequestParam(required = false) java.util.List<String> documents) {
+		java.util.Map<Long, String> versions = new java.util.HashMap<>();
+		if (documents != null) {
+			for (String document : documents) {
+				int separador = document.indexOf(':');
+				if (separador <= 0) {
+					throw new IllegalArgumentException("Format del paràmetre documents: <id>:<versió> (" + document + ")");
+				}
+				versions.put(Long.valueOf(document.substring(0, separador).trim()), document.substring(separador + 1).trim());
+			}
+		}
+		expedientRegistreService.registreRetrocedir(expedientId, logId, mode, forcar, versions);
 		return ResponseEntity.noContent().build();
 	}
 

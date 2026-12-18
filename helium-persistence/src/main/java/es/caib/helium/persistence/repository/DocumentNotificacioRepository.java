@@ -36,6 +36,9 @@ public interface DocumentNotificacioRepository extends JpaRepository<DocumentNot
 	List<DocumentNotificacio> findByExpedientOrderByEnviatDataDesc(Expedient expedient);
 	
 	List<DocumentNotificacio> findByExpedientAndDocumentId(Expedient expedient, Long documentStoreId);
+
+	/** Notificacions del document (també les ja processades). */
+	long countByDocumentId(Long documentStoreId);
 	
 	@Query("select dn from DocumentNotificacio dn "
 			+ " left join dn.document.continguts as contingut "

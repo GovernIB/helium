@@ -149,6 +149,35 @@ public class ExpedientDocumentServiceBean extends AbstractServiceEjb<ExpedientDo
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public es.caib.helium.commons.dto.DocumentVersionsRetrocesDto findVersionsRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId) {
+		return delegateService.findVersionsRetroces(expedientId, processInstanceId, documentStoreId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public ArxiuDto arxiuFindVersioRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId,
+			Long logId) {
+		return delegateService.arxiuFindVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public void restaurarVersioRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId,
+			Long logId) {
+		delegateService.restaurarVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public List<ExpedientDocumentDto> findAmbInstanciaProces(
 			Long expedientId,
 			String processInstanceId) {

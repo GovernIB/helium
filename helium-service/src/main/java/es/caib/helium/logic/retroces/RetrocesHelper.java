@@ -51,6 +51,8 @@ import es.caib.helium.persistence.repository.RetrocesPuntRepository;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogResultat;
 import es.caib.helium.persistence.entity.ExpedientTipus;
+import es.caib.helium.persistence.entity.RetrocesDocument;
+import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.persistence.repository.CampRepository;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
@@ -118,6 +120,13 @@ public class RetrocesHelper {
 	private RetrocesPuntRepository retrocesPuntRepository;
 	@Autowired(required = false)
 	private MetricRegistry metricRegistry;
+	@Autowired
+	@org.springframework.context.annotation.Lazy
+	private es.caib.helium.logic.helper.PluginHelper pluginHelper;
+	@Autowired
+	private es.caib.helium.persistence.repository.DocumentNotificacioRepository documentNotificacioRepository;
+	@Autowired
+	private es.caib.helium.persistence.repository.RetrocesDocumentRepository retrocesDocumentRepository;
 
 	// ---------------------------------------------------------------------------------------------------------------
 	// Operacions i auditoria
@@ -383,6 +392,19 @@ public class RetrocesHelper {
 		if (documentStore.getArxiuUuid() != null && !documentStore.getArxiuUuid().isEmpty()) {
 			return true;
 		}
+		if (MagatzemFitxers.isActiuRetroces() && documentStore.getFitxer() == null
+				&& documentStore.getArxiuContingut() != null && motiuDocumentNoRestaurable(documentStore) == null) {
+			// Retrocés al sistema de fitxers: el contingut passa a la informació de retrocés de l'operació (delta
+			// DOCUMENT_CONTINGUT, que el torna a posar si es desfà) i no queda a la base de dades
+			OperacioExpedient operacio = operacio(expedient);
+			if (operacio != null && operacio.isRetrocesActiu()) {
+				documentContingutModificat(expedient, documentStore);
+				if (operacio.teContingut(documentStore.getId())) {
+					documentStore.setArxiuContingut(null);
+					return true;
+				}
+			}
+		}
 		byte[] contingut = documentStore.getArxiuContingut();
 		if (contingut == null || contingut.length <= config.getDocumentMaxBytes(expedient.getTipus())) {
 			return true;
@@ -404,16 +426,136 @@ public class RetrocesHelper {
 			operacio.getCodisDocuments().add(documentStore.getCodi());
 			return;
 		}
-		boolean noRestaurable = documentStore.getArxiuUuid() != null
-				|| (documentStore.getArxiuContingut() != null
-					&& documentStore.getArxiuContingut().length > operacio.getDocumentMaxBytes());
-		String anterior = noRestaurable ? null : escriure(metadadesDocument(documentStore, true));
+		if (operacio.teContingut(documentStore.getId())) {
+			operacio.getCodisDocuments().add(documentStore.getCodi());
+			return;
+		}
+		String anterior = estatAnteriorDocument(expedient, documentStore, operacio.getDocumentMaxBytes());
+		boolean noRestaurable = anterior == null;
 		operacio.registrarContingut(
 				documentStore.getId(),
 				documentStore.getCodi(),
 				documentStore.getProcessInstanceId(),
 				anterior,
 				noRestaurable);
+	}
+
+	/**
+	 * Estat anterior d'un document (JSON de {@link #metadadesDocument} amb el contingut), o null si no es pot
+	 * restaurar:
+	 * <ul>
+	 * <li>signats, registrats o notificats: el contingut ja s'ha fet servir fora de Helium;</li>
+	 * <li>a l'Arxiu: amb versionat ({@link RetrocesConfig#isArxiuVersionat()}), la versió actual
+	 * ({@code arxiuVersio}); sense, el contingut descarregat. No es pot si l'Arxiu falla (l'expedient hi ha d'estar
+	 * obert, perquè el document s'hi modificarà just després);</li>
+	 * <li>fora de l'Arxiu: el contingut, si no supera el màxim (sense màxim amb el retrocés al sistema de
+	 * fitxers).</li>
+	 * </ul>
+	 */
+	private String estatAnteriorDocument(Expedient expedient, DocumentStore documentStore, int maxBytes) {
+		String motiu = motiuDocumentNoRestaurable(documentStore);
+		if (motiu != null) {
+			return null;
+		}
+		Map<String, Object> metadades = metadadesDocument(documentStore, true);
+		if (documentStore.getArxiuUuid() != null && !documentStore.getArxiuUuid().isEmpty()) {
+			try {
+				if (config.isArxiuVersionat()) {
+					es.caib.pluginsib.arxiu.api.Document actual = pluginHelper.arxiuDocumentInfo(
+							documentStore.getArxiuUuid(), null, false, false);
+					if (actual == null || actual.getVersio() == null) {
+						return null;
+					}
+					metadades.put(CLAU_ARXIU_VERSIO, actual.getVersio());
+				} else {
+					es.caib.pluginsib.arxiu.api.Document actual = pluginHelper.arxiuDocumentInfo(
+							documentStore.getArxiuUuid(), null, true, false);
+					byte[] contingut = actual != null && actual.getContingut() != null ? actual.getContingut().getContingut() : null;
+					if (contingut == null || contingut.length > maxBytes) {
+						return null;
+					}
+					metadades.put("contingut", Base64.getEncoder().encodeToString(contingut));
+					metadades.put(CLAU_CONTENT_TYPE, actual.getContingut().getTipusMime());
+				}
+			} catch (RuntimeException ex) {
+				log.warn("Retrocés: no s'ha pogut desar l'estat anterior del document {} de l'Arxiu: {}",
+						documentStore.getId(), ex.getMessage());
+				return null;
+			}
+			return escriure(metadades);
+		}
+		if (documentStore.getArxiuContingut() != null && documentStore.getArxiuContingut().length > maxBytes) {
+			return null;
+		}
+		return escriure(metadades);
+	}
+
+	/** Índex de les versions dels documents que desa l'operació ({@link RetrocesDocument}). */
+	private void desarVersionsDocuments(Expedient expedient, RetrocesOperacio retroces, List<RetrocesDelta> deltes) {
+		for (RetrocesDelta delta : deltes) {
+			if (delta.getT() != RetrocesDelta.Tipus.DOCUMENT_CONTINGUT || delta.isNr() || delta.getA() == null) {
+				continue;
+			}
+			Map<String, Object> metadades = llegirMetadades(delta.getA());
+			RetrocesDocument versio = new RetrocesDocument();
+			versio.setExpedientId(expedient.getId());
+			versio.setDocumentStoreId(Long.valueOf(delta.getC()));
+			versio.setLogId(retroces.getLogId());
+			versio.setData(retroces.getData());
+			Object arxiuVersio = metadades.get(CLAU_ARXIU_VERSIO);
+			versio.setOrigen(arxiuVersio != null ? RetrocesDocument.Origen.ARXIU : RetrocesDocument.Origen.HELIUM);
+			versio.setArxiuVersio(arxiuVersio != null ? arxiuVersio.toString() : null);
+			Object nom = metadades.get("arxiuNom");
+			versio.setArxiuNom(nom != null ? abreujarNom(nom.toString()) : null);
+			retrocesDocumentRepository.save(versio);
+		}
+	}
+
+	private static String abreujarNom(String nom) {
+		return nom.length() > 255 ? nom.substring(0, 255) : nom;
+	}
+
+	/** Metadades d'un estat anterior de document (JSON de {@link #metadadesDocument}); buit si no es pot llegir. */
+	@SuppressWarnings("unchecked")
+	public static Map<String, Object> llegirMetadades(String json) {
+		if (json == null) {
+			return new LinkedHashMap<>();
+		}
+		try {
+			return MAPPER.readValue(json, LinkedHashMap.class);
+		} catch (Exception ex) {
+			return new LinkedHashMap<>();
+		}
+	}
+
+	/** Metadada de l'estat anterior d'un document: versió de l'Arxiu. */
+	public static final String CLAU_ARXIU_VERSIO = "arxiuVersio";
+	/** Metadada de l'estat anterior d'un document: tipus MIME del contingut descarregat de l'Arxiu. */
+	public static final String CLAU_CONTENT_TYPE = "contentType";
+
+	/**
+	 * Per què no es pot tornar a una versió anterior del document (signat, registrat o notificat: el contingut ja
+	 * s'ha fet servir fora de Helium), o null.
+	 */
+	public String motiuDocumentNoRestaurable(DocumentStore documentStore) {
+		if (documentStore.isSignat()) {
+			return "El document està signat.";
+		}
+		if (documentStore.getRegistreNumero() != null) {
+			return "El document està registrat.";
+		}
+		if (documentStore.getId() != null && documentNotificacioRepository.countByDocumentId(documentStore.getId()) > 0) {
+			return "El document s'ha notificat.";
+		}
+		return null;
+	}
+
+	/** Després de pujar un document a l'Arxiu: versió que hi ha deixat l'operació (per detectar canvis posteriors). */
+	public void documentArxiuActualitzat(Expedient expedient, DocumentStore documentStore, String versio) {
+		OperacioExpedient operacio = operacio(expedient);
+		if (operacio != null && documentStore.getId() != null && versio != null) {
+			operacio.registrarVersioArxiu(documentStore.getId(), versio);
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
@@ -522,6 +664,7 @@ public class RetrocesHelper {
 		retroces.setMida(blob.length);
 		retroces.setDades(blob);
 		retrocesOperacioRepository.save(retroces);
+		desarVersionsDocuments(expedient, retroces, dades.getDeltes());
 		if (metricRegistry != null) {
 			metricRegistry.histogram(MetricRegistry.name(RetrocesHelper.class, "bytes")).update(blob.length);
 			metricRegistry.histogram(MetricRegistry.name(RetrocesHelper.class, "bytes", expedient.getTipus().getCodi()))
@@ -786,6 +929,7 @@ public class RetrocesHelper {
 		camps.put("ntiEstadoElaboracion", documentStore.getNtiEstadoElaboracion() != null ? documentStore.getNtiEstadoElaboracion().name() : null);
 		camps.put("ntiTipoDocumental", documentStore.getNtiTipoDocumental() != null ? documentStore.getNtiTipoDocumental().name() : null);
 		camps.put("ntiIdDocumentoOrigen", documentStore.getNtiIdDocumentoOrigen());
+		camps.put("ntiNombreFormato", documentStore.getNtiNombreFormato() != null ? documentStore.getNtiNombreFormato().name() : null);
 		if (ambContingut && documentStore.getArxiuContingut() != null) {
 			camps.put("contingut", Base64.getEncoder().encodeToString(documentStore.getArxiuContingut()));
 		}

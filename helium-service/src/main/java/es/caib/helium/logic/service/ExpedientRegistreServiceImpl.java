@@ -342,6 +342,17 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 			Long logId,
 			RetrocesModeEnumDto mode,
 			boolean forcar) throws NoTrobatException, PermisDenegatException {
+		registreRetrocedir(expedientId, logId, mode, forcar, null);
+	}
+
+	@Override
+	@Transactional
+	public void registreRetrocedir(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar,
+			java.util.Map<Long, String> versionsDocuments) throws NoTrobatException, PermisDenegatException {
 		logger.debug("Retrocedint l'expedient (expedientId=" + expedientId + ", logId=" + logId + ", mode=" + mode
 				+ ", forcar=" + forcar + ")");
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
@@ -357,7 +368,8 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 					logId,
 					mode,
 					forcar,
-					isAdministrador(expedient));
+					isAdministrador(expedient),
+					versionsDocuments);
 		} catch (RuntimeException ex) {
 			RetrocesHelper.marcarError(ex);
 			throw ex;

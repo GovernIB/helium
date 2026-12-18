@@ -115,6 +115,10 @@ public class RetrocesExecucioHelperTest {
 	private HeliumApi heliumApi;
 	@Mock
 	private EstatRepository estatRepository;
+	@Mock
+	private es.caib.helium.persistence.repository.RetrocesDocumentRepository retrocesDocumentRepository;
+	@Mock
+	private es.caib.helium.logic.helper.PluginHelper pluginHelper;
 
 	@InjectMocks
 	private RetrocesExecucioHelper helper;
@@ -659,6 +663,96 @@ public class RetrocesExecucioHelperTest {
 		assertEquals(ResumCanvis.Seccio.EXPEDIENT, elements.get(5).getSeccio());
 		assertEquals("comentari", elements.get(5).getCodi());
 		assertTrue(ResumCanvis.llegir(null).isEmpty());
+	}
+
+	@Test
+	void elsDocumentsEsRetrocedeixenALaVersioTriada() {
+		es.caib.helium.persistence.entity.DocumentStore document = document(50L);
+		// Op 4: v1 → v2; op 5: v2 → v3 (actual). Es desfà la 5: per defecte torna a v2; es pot triar v1 o deixar v3
+		operacio(4L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v1.pdf", document));
+		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		when(retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(50L)).thenReturn(List.of(
+				versio(50L, 5L, "v2.pdf"), versio(50L, 4L, "v1.pdf")));
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
+
+		assertEquals(1, prev.getDocuments().size());
+		es.caib.helium.commons.dto.RetrocesDocumentDto triable = prev.getDocuments().get(0);
+		assertEquals("5", triable.getSeleccionada());
+		assertEquals(List.of("ACTUAL", "5", "4"),
+				triable.getOpcions().stream().map(es.caib.helium.commons.dto.RetrocesDocumentDto.Opcio::getValor)
+						.collect(java.util.stream.Collectors.toList()));
+
+		// Per defecte: la del punt
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of());
+		verify(documentHelper).restaurarDocument(eq(expedient), eq(document),
+				org.mockito.ArgumentMatchers.argThat(m -> "v2.pdf".equals(m.get("arxiuNom"))));
+		org.mockito.Mockito.clearInvocations(documentHelper);
+
+		// Una altra versió conservada: la d'abans de l'operació 4
+		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of(50L, "4"));
+		verify(documentHelper).restaurarDocument(eq(expedient), eq(document),
+				org.mockito.ArgumentMatchers.argThat(m -> "v1.pdf".equals(m.get("arxiuNom"))));
+		org.mockito.Mockito.clearInvocations(documentHelper);
+
+		// Deixar l'actual
+		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of(50L, "ACTUAL"));
+		verify(documentHelper, never()).restaurarDocument(any(), any(), any());
+
+		// Una opció que no és de la llista
+		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		assertThrows(ValidacioException.class,
+				() -> helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of(50L, "77")));
+	}
+
+	@Test
+	void unDocumentSignatNoTornaAUnaVersioAnterior() {
+		es.caib.helium.persistence.entity.DocumentStore document = document(51L);
+		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(51L, "v1.pdf", document));
+		when(retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(51L)).thenReturn(List.of(versio(51L, 5L, "v1.pdf")));
+		when(retrocesHelper.motiuDocumentNoRestaurable(document)).thenReturn("El document està signat.");
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
+
+		es.caib.helium.commons.dto.RetrocesDocumentDto triable = prev.getDocuments().get(0);
+		assertEquals("ACTUAL", triable.getSeleccionada());
+		assertEquals(1, triable.getOpcions().size());
+		assertEquals(RetrocesCanviDto.Estat.NO_RESTAURABLE, prev.getCanvis().get(0).getEstat());
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of(51L, "5"));
+		verify(documentHelper, never()).restaurarDocument(any(), any(), any());
+	}
+
+	private es.caib.helium.persistence.entity.DocumentStore document(Long id) {
+		es.caib.helium.persistence.entity.DocumentStore document = new es.caib.helium.persistence.entity.DocumentStore();
+		document.setId(id);
+		document.setCodi("doc" + id);
+		document.setArxiuNom("v3.pdf");
+		document.setProcessInstanceId(PROCES_ID);
+		document.setArxiuContingut(new byte[] {3});
+		document.setDataModificacio(new Date());
+		when(documentStoreRepository.findById(id)).thenReturn(Optional.of(document));
+		return document;
+	}
+
+	private static RetrocesDelta contingut(Long documentStoreId, String nomAnterior,
+			es.caib.helium.persistence.entity.DocumentStore actual) {
+		RetrocesDelta delta = new RetrocesDelta(RetrocesDelta.Tipus.DOCUMENT_CONTINGUT, PROCES_ID, null, documentStoreId.toString());
+		delta.setA("{\"arxiuNom\":\"" + nomAnterior + "\",\"contingut\":\"AQ==\"}");
+		delta.setH(RetrocesHelper.empremtaDocument(actual));
+		return delta;
+	}
+
+	private static es.caib.helium.persistence.entity.RetrocesDocument versio(Long documentStoreId, Long logId, String nom) {
+		es.caib.helium.persistence.entity.RetrocesDocument versio = new es.caib.helium.persistence.entity.RetrocesDocument();
+		versio.setExpedientId(1L);
+		versio.setDocumentStoreId(documentStoreId);
+		versio.setLogId(logId);
+		versio.setData(new Date(1_000_000L * logId));
+		versio.setOrigen(es.caib.helium.persistence.entity.RetrocesDocument.Origen.HELIUM);
+		versio.setArxiuNom(nom);
+		return versio;
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

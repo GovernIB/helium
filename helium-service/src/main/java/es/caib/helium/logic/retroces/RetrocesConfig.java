@@ -62,6 +62,20 @@ public class RetrocesConfig {
 	private ApplicationEventPublisher applicationEventPublisher;
 
 	private volatile Valors valors;
+	@Resource
+	private org.springframework.core.env.Environment environment;
+
+	/** Propietat global: l'Arxiu conserva les versions dels documents no definitius. */
+	public static final String PROPIETAT_ARXIU_VERSIONAT = "es.caib.helium.arxiu.versionat";
+
+	/**
+	 * Si l'Arxiu conserva les versions dels documents no definitius ({@value #PROPIETAT_ARXIU_VERSIONAT}, per defecte
+	 * no). Amb versions, el retrocés només en desa l'identificador i les metadades; sense, en copia el contingut.
+	 */
+	public boolean isArxiuVersionat() {
+		return environment != null
+				&& Boolean.parseBoolean(environment.getProperty(PROPIETAT_ARXIU_VERSIONAT, "false").trim());
+	}
 
 	/** Retrocés actiu per al tipus d'expedient (paràmetre global i marques del tipus; necessita l'auditoria). */
 	public boolean isActiu(ExpedientTipus tipus) {

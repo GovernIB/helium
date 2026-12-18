@@ -154,6 +154,18 @@ public interface ExpedientRegistreService {
 			boolean forcar) throws NoTrobatException, PermisDenegatException;
 
 	/**
+	 * Com {@link #registreRetrocedir(Long, Long, RetrocesModeEnumDto, boolean)}, amb la versió triada per a cada
+	 * document de la previsualització ({@code RetrocesPrevisualitzacioDto.documents}): id del document →
+	 * {@code ACTUAL} o el valor d'una de les seves opcions. Els que no hi són, amb la versió seleccionada per defecte.
+	 */
+	public void registreRetrocedir(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar,
+			java.util.Map<Long, String> versionsDocuments) throws NoTrobatException, PermisDenegatException;
+
+	/**
 	 * Tipus d'expedient de l'entorn sobre els quals l'usuari pot consultar l'auditoria transversal: tots si és
 	 * administrador de l'entorn, o els que administra.
 	 */

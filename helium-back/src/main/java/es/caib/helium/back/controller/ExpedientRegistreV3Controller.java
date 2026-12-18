@@ -313,7 +313,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			@RequestParam(value = "forcar", required = false, defaultValue = "false") boolean forcar,
 			Model model) {
 		try {
-			expedientRegistreService.registreRetrocedir(expedientId, logId, mode, forcar);
+			expedientRegistreService.registreRetrocedir(expedientId, logId, mode, forcar, versionsDocuments(request));
 			MissatgesHelper.success(
 					request,
 					getMessage(request, mode == RetrocesModeEnumDto.REFER ? "expedient.registre.refer.correcte" : "expedient.registre.correcte"));
@@ -323,6 +323,21 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			MissatgesHelper.error(request, getMessage(request, "error.executar.retroces") + ": " + missatge(ex));
 			return retrocesPrevisualitzar(request, expedientId, logId, mode, model);
 		}
+	}
+
+	/** Versió triada per a cada document de la previsualització (paràmetres {@code document_<id>}). */
+	private static java.util.Map<Long, String> versionsDocuments(HttpServletRequest request) {
+		java.util.Map<Long, String> versions = new java.util.HashMap<>();
+		for (java.util.Map.Entry<String, String[]> parametre : request.getParameterMap().entrySet()) {
+			if (parametre.getKey().startsWith("document_") && parametre.getValue().length > 0) {
+				try {
+					versions.put(Long.valueOf(parametre.getKey().substring("document_".length())), parametre.getValue()[0]);
+				} catch (NumberFormatException ex) {
+					// Paràmetre que no és d'un document
+				}
+			}
+		}
+		return versions;
 	}
 
 	private static RegistreFiltreDto filtre(

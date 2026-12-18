@@ -409,6 +409,33 @@ GRANT SELECT ON HEL_RETROCES_PUNT_SEQ TO WWW_HELIUM2;
 
 
 -- =====================================================================================================================
+-- Helium 4.0.1 · Versions de documents conservades per al retrocés
+--   Una fila per estat anterior d'un document modificat per una operació amb retrocés (contingut dins la informació de
+--   retrocés o versió de l'Arxiu). S'esborra amb la informació de retrocés (purga) i amb l'expedient.
+-- =====================================================================================================================
+
+CREATE TABLE HEL_RETROCES_DOCUMENT(
+  ID                   NUMBER(19)               NOT NULL,
+  EXPEDIENT_ID         NUMBER(19)               NOT NULL,
+  DOCUMENT_STORE_ID    NUMBER(19)               NOT NULL,
+  LOG_ID               NUMBER(19)               NOT NULL,
+  DATA                 TIMESTAMP(6)             NOT NULL,
+  ORIGEN               VARCHAR2(16 CHAR)        NOT NULL,
+  ARXIU_VERSIO         VARCHAR2(64 CHAR),
+  ARXIU_NOM            VARCHAR2(255 CHAR),
+  CONSTRAINT HEL_RETROCES_DOCUMENT_PK PRIMARY KEY (ID)
+);
+
+CREATE INDEX HEL_RETDOC_DOCUMENT_I ON HEL_RETROCES_DOCUMENT (DOCUMENT_STORE_ID);
+CREATE INDEX HEL_RETDOC_EXPEDIENT_I ON HEL_RETROCES_DOCUMENT (EXPEDIENT_ID, DATA);
+
+CREATE SEQUENCE HEL_RETROCES_DOCUMENT_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_DOCUMENT TO WWW_HELIUM2;
+GRANT SELECT ON HEL_RETROCES_DOCUMENT_SEQ TO WWW_HELIUM2;
+
+
+-- =====================================================================================================================
 -- Helium 4.0.1 · Expedients amb l'auditoria arxivada a la darrera purga
 --   La pantalla d'administració del retrocés el mostra amb els altres comptadors (abans, una purga que només arxivava
 --   auditoria hi deia "0 expedients").

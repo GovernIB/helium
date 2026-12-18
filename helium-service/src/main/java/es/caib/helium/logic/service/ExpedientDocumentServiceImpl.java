@@ -146,6 +146,9 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 
 	@org.springframework.beans.factory.annotation.Autowired
 	private AuditoriaConsultaHelper auditoriaConsultaHelper;
+	@org.springframework.beans.factory.annotation.Autowired
+	@org.springframework.context.annotation.Lazy
+	private es.caib.helium.logic.retroces.RetrocesExecucioHelper retrocesExecucioHelper;
 
 	private static List<Long> currentlyMigratingDocuments = Collections.synchronizedList(new ArrayList<Long>());
 
@@ -606,6 +609,59 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				null, 
 				procesId, 
 				documentStoreId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public es.caib.helium.commons.dto.DocumentVersionsRetrocesDto findVersionsRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId) {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, true, false, false, false);
+		DocumentStore documentStore = documentDeLExpedient(expedient, documentStoreId);
+		return retrocesExecucioHelper.versionsDocument(expedient, documentStore);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ArxiuDto arxiuFindVersioRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId,
+			Long logId) {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, true, false, false, false);
+		DocumentStore documentStore = documentDeLExpedient(expedient, documentStoreId);
+		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENT, documentStoreId.toString(),
+				documentStore.getCodi() + " (versió anterior)");
+		return retrocesExecucioHelper.contingutVersio(expedient, documentStore, logId);
+	}
+
+	@Override
+	@Transactional
+	public void restaurarVersioRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId,
+			Long logId) {
+		logger.debug("Restaura una versió anterior del document (expedientId=" + expedientId
+				+ ", documentStoreId=" + documentStoreId + ", logId=" + logId + ")");
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
+				expedientId,
+				new Permission[] {
+						ExtendedPermission.DOC_MANAGE,
+						ExtendedPermission.ADMINISTRATION});
+		DocumentStore documentStore = documentDeLExpedient(expedient, documentStoreId);
+		retrocesExecucioHelper.restaurarVersio(expedient, documentStore, logId);
+	}
+
+	/** Document d'alguna instància de procés de l'expedient. */
+	private DocumentStore documentDeLExpedient(Expedient expedient, Long documentStoreId) {
+		DocumentStore documentStore = documentStoreRepository.findById(documentStoreId).orElse(null);
+		if (documentStore == null) {
+			throw new NoTrobatException(DocumentStore.class, documentStoreId);
+		}
+		expedientHelper.comprovarInstanciaProces(expedient, documentStore.getProcessInstanceId());
+		return documentStore;
 	}
 
     @Override

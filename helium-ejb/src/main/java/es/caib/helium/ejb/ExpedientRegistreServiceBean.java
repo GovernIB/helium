@@ -152,6 +152,17 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public void registreRetrocedir(
+			Long expedientId,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar,
+			java.util.Map<Long, String> versionsDocuments) throws NoTrobatException, PermisDenegatException {
+		delegateService.registreRetrocedir(expedientId, logId, mode, forcar, versionsDocuments);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public List<ExpedientTipusDto> auditoriaFindTipusPermesos(Long entornId) {
 		return delegateService.auditoriaFindTipusPermesos(entornId);
 	}

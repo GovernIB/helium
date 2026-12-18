@@ -121,6 +121,38 @@
 
 	<form id="retrocesForm" method="post" action="<c:url value="/modal/expedient/${prev.expedientId}/registre/${prev.logId}/retroces"/>">
 		<input type="hidden" name="mode" value="${prev.mode}"/>
+		<c:if test="${not empty prev.documents}">
+			<div class="retroces-seccio">
+				<h4><spring:message code="expedient.registre.retroces.documents"/></h4>
+				<p class="text-muted"><small><spring:message code="expedient.registre.retroces.documents.info"/></small></p>
+				<table class="table table-condensed table-bordered retroces-canvis">
+					<thead>
+						<tr>
+							<th><spring:message code="expedient.registre.retroces.element"/></th>
+							<th><spring:message code="expedient.registre.retroces.valorActual"/></th>
+							<th><spring:message code="expedient.registre.retroces.documents.versio"/></th>
+						</tr>
+					</thead>
+					<tbody>
+						<c:forEach var="document" items="${prev.documents}">
+							<tr class="${not empty document.motiu ? 'NO_RESTAURABLE' : ''}">
+								<td><strong>${fn:escapeXml(document.codi)}</strong></td>
+								<td>${fn:escapeXml(document.actual)}</td>
+								<td>
+									<select name="document_${document.documentStoreId}" class="form-control input-sm" ${not empty document.motiu ? 'disabled' : ''}>
+										<c:forEach var="opcio" items="${document.opcions}">
+											<option value="${fn:escapeXml(opcio.valor)}" ${opcio.valor == document.seleccionada ? 'selected' : ''}>${fn:escapeXml(opcio.descripcio)}</option>
+										</c:forEach>
+									</select>
+									<c:if test="${not empty document.motiu}"><small>${fn:escapeXml(document.motiu)}</small></c:if>
+									<c:if test="${not empty document.avis}"><small class="text-warning"><span class="fa fa-exclamation-triangle"></span> ${fn:escapeXml(document.avis)}</small></c:if>
+								</td>
+							</tr>
+						</c:forEach>
+					</tbody>
+				</table>
+			</div>
+		</c:if>
 		<c:if test="${prev.possible && (prev.numConflictes > 0 || ((not empty prev.bloquejos || prev.compensacionsAmbError) && prev.potForcar))}">
 			<div class="checkbox">
 				<label>

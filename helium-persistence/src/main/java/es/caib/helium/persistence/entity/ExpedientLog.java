@@ -105,7 +105,9 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		/** Canvi de permisos (tipus d'expedient, estats, entorn). */
 		ADMIN_PERMIS,					// 55
 		/** Canvi de configuració de l'entorn o de l'aplicació (paràmetres, àrees, càrrecs...). */
-		ADMIN_CONFIGURACIO
+		ADMIN_CONFIGURACIO,
+		/** Restaurar una versió anterior d'un document (pestanya Documents). */
+		PROCES_DOCUMENT_VERSIO_RESTAURAR
 		}
 
 	/** Resultat d'una operació. */

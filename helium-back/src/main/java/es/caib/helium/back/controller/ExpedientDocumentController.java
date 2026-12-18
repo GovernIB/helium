@@ -1586,15 +1586,66 @@ public class ExpedientDocumentController extends BaseExpedientController {
 					model.addAttribute("errorArxiuNoUuid", Boolean.TRUE);
 				}
 			} else {
-				MissatgesHelper.warning(request, "L'expedient no està integrat amb l'Arxiu, de manera que no es guarden les versions");
+				model.addAttribute("senseArxiu", Boolean.TRUE);
 			}
 		} catch(Exception e) {
 			String errMsg = "Error consultant les dades de l'Arxiu del document: " + e.getMessage();
 			logger.error(errMsg, e);
 			MissatgesHelper.error(request, errMsg, e);
 		}
-
+		try {
+			model.addAttribute(
+					"versionsRetroces",
+					expedientDocumentService.findVersionsRetroces(expedientId, processInstanceId, documentStoreId));
+		} catch(Exception e) {
+			logger.error("Error consultant les versions conservades del document " + documentStoreId, e);
+			MissatgesHelper.error(request, e.getMessage(), e);
+		}
+		model.addAttribute("processInstanceId", processInstanceId);
+		model.addAttribute("documentStoreId", documentStoreId);
 		return "expedientDocumentVersions";
+	}
+
+	/** Descarrega una versió anterior del document conservada per la informació de retrocés. */
+	@RequestMapping(value = "/{expedientId}/proces/{processInstanceId}/document/{documentStoreId}/versionsRetroces/{logId}/descarregar", method = RequestMethod.GET)
+	public View descarregarVersioRetroces(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@PathVariable String processInstanceId,
+			@PathVariable Long documentStoreId,
+			@PathVariable Long logId,
+			Model model) {
+		try {
+			ArxiuDto arxiu = expedientDocumentService.arxiuFindVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+			model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_FILENAME, arxiu.getNom());
+			model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_DATA, arxiu.getContingut());
+			return arxiuView;
+		} catch (Exception e) {
+			logger.error("Error descarregant la versió del document " + documentStoreId + " (logId=" + logId + ")", e);
+			MissatgesHelper.error(request, e.getMessage(), e);
+			model.addAttribute("pipellaActiva", "documents");
+			return new RedirectView("/expedient/" + expedientId);
+		}
+	}
+
+	/** Torna el document a una versió conservada per la informació de retrocés (operació que es pot desfer). */
+	@RequestMapping(value = "/{expedientId}/proces/{processInstanceId}/document/{documentStoreId}/versionsRetroces/{logId}/restaurar", method = RequestMethod.POST)
+	public String restaurarVersioRetroces(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@PathVariable String processInstanceId,
+			@PathVariable Long documentStoreId,
+			@PathVariable Long logId,
+			Model model) {
+		try {
+			expedientDocumentService.restaurarVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+			MissatgesHelper.success(request, getMessage(request, "expedient.document.versions.retroces.restaurada"));
+			return modalUrlTancar();
+		} catch (Exception e) {
+			logger.error("Error restaurant la versió del document " + documentStoreId + " (logId=" + logId + ")", e);
+			MissatgesHelper.error(request, e.getMessage(), e);
+			return versions(request, expedientId, processInstanceId, documentStoreId, model);
+		}
 	}
 
 	/** Mètode per incoporar el document a l'Arxiu en el cas que l'expedient estigui integrat però el document no. Acció des

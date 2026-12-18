@@ -133,6 +133,19 @@ public class OperacioExpedient {
 		}
 	}
 
+	/** Si ja s'ha desat l'estat anterior del document en aquesta operació. */
+	boolean teContingut(Long documentStoreId) {
+		return deltes.containsKey(RetrocesDelta.clau(RetrocesDelta.Tipus.DOCUMENT_CONTINGUT, null, null, documentStoreId.toString()));
+	}
+
+	/** Versió de l'Arxiu que deixa l'operació en un document del qual s'ha desat el contingut anterior. */
+	void registrarVersioArxiu(Long documentStoreId, String versio) {
+		RetrocesDelta delta = deltes.get(RetrocesDelta.clau(RetrocesDelta.Tipus.DOCUMENT_CONTINGUT, null, null, documentStoreId.toString()));
+		if (delta != null) {
+			delta.setV(versio);
+		}
+	}
+
 	boolean teCanvis() {
 		return !deltes.isEmpty() || !codisDades.isEmpty() || !codisDocuments.isEmpty() || !compensacions.isEmpty();
 	}

@@ -176,6 +176,33 @@ public interface ExpedientDocumentService {
 			Long documentStoreId) throws NoTrobatException, PermisDenegatException, SistemaExternException;
 
 	/**
+	 * Versions anteriors del document conservades per la informació de retrocés (de la més recent a la més antiga) i,
+	 * si no se'n pot restaurar cap, per què (signat, registrat, notificat, retrocés inactiu, expedient tancat a
+	 * l'Arxiu).
+	 */
+	public es.caib.helium.commons.dto.DocumentVersionsRetrocesDto findVersionsRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId) throws NoTrobatException, PermisDenegatException;
+
+	/** Contingut d'una versió conservada del document: l'estat d'abans de l'operació {@code logId}. */
+	public ArxiuDto arxiuFindVersioRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId,
+			Long logId) throws NoTrobatException, PermisDenegatException, SistemaExternException;
+
+	/**
+	 * Torna el document a una versió conservada (l'estat d'abans de l'operació {@code logId}). És una operació de
+	 * l'expedient que es pot desfer.
+	 */
+	public void restaurarVersioRetroces(
+			Long expedientId,
+			String processInstanceId,
+			Long documentStoreId,
+			Long logId) throws NoTrobatException, PermisDenegatException, SistemaExternException;
+
+	/**
 	 * Retorna la llista de documents d'una instància de procés de
 	 * l'expedient.
 	 *

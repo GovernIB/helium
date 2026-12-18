@@ -59,7 +59,11 @@ import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientDocument;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.RetrocesDocument;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
+import es.caib.helium.commons.dto.RetrocesDocumentDto;
+import es.caib.helium.commons.dto.DocumentVersionsRetrocesDto;
+import es.caib.helium.commons.dto.ArxiuDto;
 import es.caib.helium.persistence.fitxers.FitxerNoDisponibleException;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 import es.caib.helium.persistence.fitxers.PaquetsRetroces;
@@ -129,6 +133,11 @@ public class RetrocesExecucioHelper {
 	@Resource
 	private DocumentHelperV3 documentHelper;
 	@Resource
+	@Lazy
+	private es.caib.helium.logic.helper.PluginHelper pluginHelper;
+	@Resource
+	private es.caib.helium.persistence.repository.RetrocesDocumentRepository retrocesDocumentRepository;
+	@Resource
 	private AlertaHelper alertaHelper;
 	@Resource
 	@Lazy
@@ -170,6 +179,21 @@ public class RetrocesExecucioHelper {
 			RetrocesModeEnumDto mode,
 			boolean forcar,
 			boolean administrador) {
+		executar(expedient, logId, mode, forcar, administrador, null);
+	}
+
+	/**
+	 * Executa el retrocés amb la versió triada per a cada document de la secció «Documents» de la previsualització
+	 * ({@link RetrocesDocumentDto}: {@link RetrocesDocumentDto#ACTUAL} o l'id de l'operació d'abans de la qual és la
+	 * versió). Els documents que no hi són tenen la versió seleccionada per defecte.
+	 */
+	public void executar(
+			Expedient expedient,
+			Long logId,
+			RetrocesModeEnumDto mode,
+			boolean forcar,
+			boolean administrador,
+			Map<Long, String> versionsDocuments) {
 		Pla pla = calcularPla(expedient, logId, mode, administrador);
 		RetrocesPrevisualitzacioDto previsualitzacio = pla.previsualitzacio;
 		if (!previsualitzacio.isPossible()) {
@@ -217,7 +241,19 @@ public class RetrocesExecucioHelper {
 		RetrocesDades extra = new RetrocesDades();
 
 		// 1. Dades, documents i camps de l'expedient
+		Map<Long, RetrocesDocumentDto> documents = new HashMap<>();
+		for (RetrocesDocumentDto document : previsualitzacio.getDocuments()) {
+			documents.put(document.getDocumentStoreId(), document);
+		}
 		for (CanviPla canvi : pla.canvis) {
+			RetrocesDocumentDto document = canvi.delta.getT() == RetrocesDelta.Tipus.DOCUMENT_CONTINGUT
+					? documents.get(Long.valueOf(canvi.delta.getC()))
+					: null;
+			if (document != null) {
+				restaurarVersioTriada(expedient, canvi, document,
+						versionsDocuments != null ? versionsDocuments.get(document.getDocumentStoreId()) : null);
+				continue;
+			}
 			RetrocesCanviDto.Estat estat = canvi.dto.getEstat();
 			if (estat == RetrocesCanviDto.Estat.RESTAURAR || (estat == RetrocesCanviDto.Estat.CONFLICTE && forcar)) {
 				restaurar(expedient, canvi.delta);
@@ -448,6 +484,7 @@ public class RetrocesExecucioHelper {
 			for (RetrocesDelta delta : dades.getDeltes()) {
 				CanviPla canvi = new CanviPla();
 				canvi.delta = delta;
+				canvi.logId = operacio.getLogId();
 				canvis.put(delta.getClau(), canvi);
 			}
 		}
@@ -457,6 +494,13 @@ public class RetrocesExecucioHelper {
 			canvi.dto = previsualitzarCanvi(expedient, canvi.delta, ambConflictes, ignorats);
 			prev.getCanvis().add(canvi.dto);
 			pla.canvis.add(canvi);
+			if (canvi.delta.getT() == RetrocesDelta.Tipus.DOCUMENT_CONTINGUT
+					&& canvi.dto.getEstat() != RetrocesCanviDto.Estat.MANTINGUT) {
+				RetrocesDocumentDto document = documentAmbVersions(canvi);
+				if (document != null) {
+					prev.getDocuments().add(document);
+				}
+			}
 		}
 		// Motor
 		if (pla.motor != null) {
@@ -658,6 +702,215 @@ public class RetrocesExecucioHelper {
 			default:
 				break;
 		}
+	}
+
+	/**
+	 * Document de la secció «Documents» de la previsualització: versions que es poden triar (l'actual i les
+	 * conservades), amb la del punt de destí seleccionada. Null si no s'hi ha de mostrar: el document ja no existeix
+	 * o se'n va treure el contingut en esborrar-lo (es restaura sempre amb l'enllaç).
+	 */
+	private RetrocesDocumentDto documentAmbVersions(CanviPla canvi) {
+		DocumentStore documentStore = documentStoreRepository.findById(Long.valueOf(canvi.delta.getC())).orElse(null);
+		if (documentStore == null || senseContingut(documentStore)) {
+			return null;
+		}
+		RetrocesDocumentDto document = new RetrocesDocumentDto();
+		document.setDocumentStoreId(documentStore.getId());
+		document.setCodi(documentStore.getCodi());
+		document.setActual(documentStore.getArxiuNom() + " (" + data(documentStore.getDataModificacio()) + ")");
+		document.getOpcions().add(new RetrocesDocumentDto.Opcio(RetrocesDocumentDto.ACTUAL, "Deixar la versió actual"));
+		String motiu = retrocesHelper.motiuDocumentNoRestaurable(documentStore);
+		if (motiu != null) {
+			document.setMotiu(motiu + " No es pot tornar a una versió anterior: el contingut ja s'ha fet servir fora de Helium.");
+			document.setSeleccionada(RetrocesDocumentDto.ACTUAL);
+			canvi.dto.setEstat(RetrocesCanviDto.Estat.NO_RESTAURABLE);
+			canvi.dto.setMotiu(motiu);
+			return document;
+		}
+		String perDefecte = RetrocesDocumentDto.ACTUAL;
+		for (RetrocesDocument versio : retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(documentStore.getId())) {
+			String valor = versio.getLogId().toString();
+			document.getOpcions().add(new RetrocesDocumentDto.Opcio(valor, descripcioVersio(versio)));
+			if (versio.getLogId().equals(canvi.logId)) {
+				perDefecte = valor;
+			}
+		}
+		document.setSeleccionada(perDefecte);
+		if (canvi.delta.getV() != null && documentStore.getArxiuUuid() != null) {
+			document.setAvis(avisVersioArxiu(documentStore, canvi.delta.getV()));
+		}
+		if (canvi.dto.getEstat() == RetrocesCanviDto.Estat.CONFLICTE) {
+			// L'usuari tria explícitament la versió: no és un conflicte que s'hagi de forçar
+			canvi.dto.setEstat(RetrocesCanviDto.Estat.RESTAURAR);
+			canvi.dto.setMotiu("Ha canviat després de l'operació: es restaura la versió triada a «Documents».");
+			document.setAvis((document.getAvis() != null ? document.getAvis() + " " : "")
+					+ "El document ha canviat després de l'operació.");
+		}
+		return document;
+	}
+
+	/** Contingut tret de la base de dades en esborrar-lo (retrocés al sistema de fitxers): ni Arxiu ni contingut. */
+	private static boolean senseContingut(DocumentStore documentStore) {
+		return (documentStore.getArxiuUuid() == null || documentStore.getArxiuUuid().isEmpty())
+				&& documentStore.getFitxer() == null
+				&& documentStore.getArxiuContingut() == null;
+	}
+
+	/** "Abans de <acció> (data, usuari) · nom [Arxiu, versió v]". */
+	String descripcioVersio(RetrocesDocument versio) {
+		ExpedientLog log = expedientLoggerRepository.findById(versio.getLogId()).orElse(null);
+		return "Abans de: " + (log != null ? nomAccio(log) + " (" + data(versio.getData()) + ", " + log.getUsuari() + ")"
+						: data(versio.getData()))
+				+ " · " + versio.getArxiuNom()
+				+ (versio.getOrigen() == RetrocesDocument.Origen.ARXIU ? " [Arxiu, versió " + versio.getArxiuVersio() + "]" : "");
+	}
+
+	/** Avís si la versió actual de l'Arxiu no és la que va deixar Helium (modificat fora de Helium). */
+	private String avisVersioArxiu(DocumentStore documentStore, String versioDeixada) {
+		try {
+			es.caib.pluginsib.arxiu.api.Document actual = pluginHelper.arxiuDocumentInfo(
+					documentStore.getArxiuUuid(), null, false, false);
+			if (actual != null && actual.getVersio() != null && !actual.getVersio().equals(versioDeixada)) {
+				return "El document s'ha modificat a l'Arxiu fora de Helium (versió actual " + actual.getVersio()
+						+ ", Helium va deixar la " + versioDeixada + ").";
+			}
+		} catch (RuntimeException ex) {
+			log.warn("No s'ha pogut consultar la versió del document {} a l'Arxiu: {}", documentStore.getId(), ex.getMessage());
+		}
+		return null;
+	}
+
+	/**
+	 * Restaura la versió triada d'un document: la del delta del pla (la del punt de destí), una altra versió
+	 * conservada (l'estat d'abans d'una altra operació) o cap ({@link RetrocesDocumentDto#ACTUAL}).
+	 */
+	private void restaurarVersioTriada(Expedient expedient, CanviPla canvi, RetrocesDocumentDto document, String triada) {
+		String valor = triada != null ? triada : document.getSeleccionada();
+		if (document.getMotiu() != null || RetrocesDocumentDto.ACTUAL.equals(valor)) {
+			return;
+		}
+		if (document.getOpcions().stream().noneMatch(o -> o.getValor().equals(valor))) {
+			throw new ValidacioException("La versió triada per al document " + document.getCodi() + " no és vàlida.");
+		}
+		if (valor.equals(String.valueOf(canvi.logId))) {
+			restaurar(expedient, canvi.delta);
+			return;
+		}
+		RetrocesDelta delta = deltaVersio(Long.valueOf(valor), document.getDocumentStoreId());
+		restaurar(expedient, delta);
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Versions d'un document (pestanya Documents)
+
+	/** Versions conservades del document, de la més recent a la més antiga, i si es poden restaurar. */
+	public DocumentVersionsRetrocesDto versionsDocument(Expedient expedient, DocumentStore documentStore) {
+		DocumentVersionsRetrocesDto versions = new DocumentVersionsRetrocesDto();
+		versions.setDocumentStoreId(documentStore.getId());
+		versions.setCodi(documentStore.getCodi());
+		versions.setActual(documentStore.getArxiuNom() + " (" + data(documentStore.getDataModificacio()) + ")");
+		for (RetrocesDocument versio : versionsDelDocument(expedient, documentStore)) {
+			DocumentVersionsRetrocesDto.Versio dto = new DocumentVersionsRetrocesDto.Versio();
+			dto.setLogId(versio.getLogId());
+			dto.setData(versio.getData());
+			dto.setArxiuNom(versio.getArxiuNom());
+			dto.setArxiuVersio(versio.getArxiuVersio());
+			expedientLoggerRepository.findById(versio.getLogId()).ifPresent(log -> {
+				dto.setUsuari(log.getUsuari());
+				dto.setOperacio(nomAccio(log));
+			});
+			versions.getVersions().add(dto);
+		}
+		versions.setMotiu(motiuNoRestaurarVersio(expedient, documentStore));
+		return versions;
+	}
+
+	/** Contingut d'una versió conservada (descarregar-la). */
+	public ArxiuDto contingutVersio(Expedient expedient, DocumentStore documentStore, Long logId) {
+		comprovarVersio(expedient, documentStore, logId);
+		RetrocesDelta delta = deltaVersio(logId, documentStore.getId());
+		return documentHelper.contingutVersio(documentStore, metadades(delta.getA()));
+	}
+
+	/**
+	 * Torna el document a una versió conservada. És una operació més de l'expedient
+	 * ({@code PROCES_DOCUMENT_VERSIO_RESTAURAR}): desa la versió que substitueix, per això es pot tornar a la nova
+	 * restaurant-la o desfent l'operació.
+	 */
+	public void restaurarVersio(Expedient expedient, DocumentStore documentStore, Long logId) {
+		String motiu = motiuNoRestaurarVersio(expedient, documentStore);
+		if (motiu != null) {
+			throw new ValidacioException(motiu);
+		}
+		comprovarVersio(expedient, documentStore, logId);
+		RetrocesDelta delta = deltaVersio(logId, documentStore.getId());
+		ExpedientLog log = expedientLoggerHelper.afegirLogExpedientPerProces(
+				expedient.getId(),
+				documentStore.getProcessInstanceId(),
+				ExpedientLogAccioTipus.PROCES_DOCUMENT_VERSIO_RESTAURAR,
+				documentStore.getCodi());
+		log.setDescripcio(documentStore.getCodi() + ": versió d'abans de " + data(retrocesDocumentData(documentStore, logId)));
+		restaurar(expedient, delta);
+	}
+
+	private List<RetrocesDocument> versionsDelDocument(Expedient expedient, DocumentStore documentStore) {
+		List<RetrocesDocument> versions = new ArrayList<>();
+		for (RetrocesDocument versio : retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(documentStore.getId())) {
+			if (expedient.getId().equals(versio.getExpedientId())) {
+				versions.add(versio);
+			}
+		}
+		return versions;
+	}
+
+	private void comprovarVersio(Expedient expedient, DocumentStore documentStore, Long logId) {
+		if (versionsDelDocument(expedient, documentStore).stream().noneMatch(v -> v.getLogId().equals(logId))) {
+			throw new ValidacioException("Aquesta versió del document no es conserva (o ja s'ha purgat).");
+		}
+	}
+
+	private Date retrocesDocumentData(DocumentStore documentStore, Long logId) {
+		return retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(documentStore.getId()).stream()
+				.filter(v -> v.getLogId().equals(logId))
+				.map(RetrocesDocument::getData)
+				.findFirst()
+				.orElse(null);
+	}
+
+	/** Per què no es pot restaurar cap versió del document, o null. */
+	private String motiuNoRestaurarVersio(Expedient expedient, DocumentStore documentStore) {
+		if (!config.isActiu(expedient.getTipus())) {
+			return config.motiuInactiu(expedient.getTipus());
+		}
+		String motiu = retrocesHelper.motiuDocumentNoRestaurable(documentStore);
+		if (motiu != null) {
+			return motiu + " El contingut ja s'ha fet servir fora de Helium.";
+		}
+		if (documentStore.getArxiuUuid() != null && !documentStore.getArxiuUuid().isEmpty()) {
+			String estatArxiu = expedientHelper.estatArxiuNoObert(expedient);
+			if (estatArxiu != null) {
+				return "L'expedient no està obert a l'Arxiu (" + estatArxiu + ").";
+			}
+		}
+		return null;
+	}
+
+	/** Delta {@code DOCUMENT_CONTINGUT} del document a l'operació (estat del document d'abans de l'operació). */
+	RetrocesDelta deltaVersio(Long logId, Long documentStoreId) {
+		RetrocesOperacio operacio = retrocesOperacioRepository.findByLogId(logId);
+		if (operacio == null) {
+			throw new ValidacioException("La versió del document ja no es conserva (informació de retrocés purgada).");
+		}
+		List<String> noDisponibles = new ArrayList<>();
+		RetrocesDades dades = dades(operacio, noDisponibles);
+		if (dades == null) {
+			throw new ValidacioException(noDisponibles.get(0));
+		}
+		return dades.getDeltes().stream()
+				.filter(d -> d.getT() == RetrocesDelta.Tipus.DOCUMENT_CONTINGUT
+						&& documentStoreId.toString().equals(d.getC()) && !d.isNr() && d.getA() != null)
+				.findFirst()
+				.orElseThrow(() -> new ValidacioException("Aquesta operació no conserva la versió del document."));
 	}
 
 	private void restaurarCampExpedient(Expedient expedient, String camp, String valor) {
@@ -1379,6 +1632,8 @@ public class RetrocesExecucioHelper {
 	private static class CanviPla {
 		private RetrocesDelta delta;
 		private RetrocesCanviDto dto;
+		/** Operació (log) del delta. */
+		private Long logId;
 	}
 
 }
