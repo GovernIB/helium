@@ -606,6 +606,20 @@ public class ExpedientTipusHelper {
 
 	@Transactional(readOnly = true)
 	public boolean tePermisosSobreUnitatOrganitzativaOrParents(Long expedientTipusId, String unitatOrganitzativaCodi, Permission[] permissions) {
+		Authentication authOriginal = SecurityContextHolder.getContext().getAuthentication();
+		return tePermisosSobreUnitatOrganitzativaOrParents(
+			expedientTipusId,
+			unitatOrganitzativaCodi,
+			permissions,
+			authOriginal);
+	}
+
+
+	public boolean tePermisosSobreUnitatOrganitzativaOrParents(
+		Long expedientTipusId,
+		String unitatOrganitzativaCodi,
+		Permission[] permissions,
+		Authentication auth) {
 		ExpedientTipusUnitatOrganitzativa expTipusUnitOrg = expedientTipusUnitatOrganitzativaRepository.findByExpedientTipusIdAndUnitatOrganitzativaCodi(
 				expedientTipusId,
 				unitatOrganitzativaCodi);
@@ -635,9 +649,8 @@ public class ExpedientTipusHelper {
 			permisos.addAll(permisosHelper.findPermisos(
 					expTipusUnitOrg.getId(),
 					ExpedientTipusUnitatOrganitzativa.class));
-		Authentication authOriginal = SecurityContextHolder.getContext().getAuthentication();
 		for(PermisDto permis: permisos) {
-			if (this.comprovarPermisosAndRoleOrUser(permis, authOriginal, permissions)) {
+			if (this.comprovarPermisosAndRoleOrUser(permis, auth, permissions)) {
 				return true;
 			}
 		}
