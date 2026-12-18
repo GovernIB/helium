@@ -6,6 +6,7 @@ import { getHandlersSync } from '../flowable/handlers';
 import { Desplegable, type ElementDesplegable } from './Desplegable';
 import {
     PARAMETRE_TYPE,
+    assignarParametreCataleg,
     assignarTextParametre,
     carregarParametres,
     descripcioParametre,
@@ -127,13 +128,15 @@ const ParametresGroup = (props: GroupProps) => {
     const modeling = useService('modeling');
     const translate = useService('translate');
     const [open, setOpen] = useLayoutState(['groups', id, 'open'], false);
-    const parametres: any[] = getHeliumHandler(element.businessObject)?.parametres || [];
-    const hasItems = parametres.length > 0;
+    const heliumHandler = getHeliumHandler(element.businessObject);
+    const informats = (heliumHandler?.parametres || []).length;
+    const hasItems = filesParametres(heliumHandler).length > 0;
 
     const afegir = (event: any) => {
         event.stopPropagation();
         const handler = ensureHeliumHandler(element, modeling);
-        const parametre = element.businessObject.$model.create(PARAMETRE_TYPE, { nom: '', valor: '' });
+        // Sense valor="": el valor s'afegeix quan se n'escriu un
+        const parametre = element.businessObject.$model.create(PARAMETRE_TYPE, { nom: '' });
         parametre.$parent = handler;
         modeling.updateModdleProperties(element, handler, {
             parametres: [...(handler.parametres || []), parametre],
@@ -156,10 +159,10 @@ const ParametresGroup = (props: GroupProps) => {
                 },
                     h(CreateIcon, null),
                     !hasItems && h('span', { class: 'bio-properties-panel-add-entry-label' }, translate('Create'))),
-                hasItems && h('div', {
+                informats > 0 && h('div', {
                     class: 'bio-properties-panel-list-badge',
-                    title: `${parametres.length} paràmetre${parametres.length !== 1 ? 's' : ''} configurat${parametres.length !== 1 ? 's' : ''}`,
-                }, parametres.length),
+                    title: `${informats} paràmetre${informats !== 1 ? 's' : ''} configurat${informats !== 1 ? 's' : ''}`,
+                }, informats),
                 hasItems && h('button', {
                     type: 'button',
                     title: translate('Toggle section'),
@@ -181,6 +184,37 @@ const clauFila = (parametre: object): number => {
     return clau;
 };
 
+type FilaParametre = {
+    clau: string | number;
+    nom: string;
+    /** El helium:parametre de l'XML, o undefined si és un paràmetre del catàleg encara no informat. */
+    parametre?: any;
+    cataleg: boolean;
+};
+
+/**
+ * Files de la taula: primer els paràmetres del catàleg del handler, informats o no, en l'ordre del catàleg, i després
+ * la resta de paràmetres de l'XML. Els paràmetres no informats no són a l'XML: la fila surt del catàleg i el
+ * helium:parametre no es crea fins que se li dona un valor.
+ */
+const filesParametres = (heliumHandler: any): FilaParametre[] => {
+    const parametres: any[] = heliumHandler?.parametres || [];
+    const handlerCataleg = getHandlersSync().find((h) => h.classe === heliumHandler?.classe);
+    const usats = new Set<any>();
+    const files: FilaParametre[] = (handlerCataleg ? nomsParametres(handlerCataleg) : []).map((nom) => {
+        const parametre = parametres.find((p) => p.nom === nom && !usats.has(p));
+        if (parametre) usats.add(parametre);
+        // Clau per nom: la fila (i el focus del camp) es conserva quan el paràmetre es crea o s'elimina
+        return { clau: `cataleg-${nom}`, nom, parametre, cataleg: true };
+    });
+    for (const parametre of parametres) {
+        if (!usats.has(parametre)) {
+            files.push({ clau: clauFila(parametre), nom: parametre.nom || '', parametre, cataleg: false });
+        }
+    }
+    return files;
+};
+
 const ParametresTaula = (props: { element: BpmnElement }) => {
     const { element } = props;
     const modeling = useService('modeling');
@@ -188,6 +222,7 @@ const ParametresTaula = (props: { element: BpmnElement }) => {
     const parametres: any[] = heliumHandler?.parametres || [];
     const handlerCataleg = getHandlersSync().find((h) => h.classe === heliumHandler?.classe);
     const nomsCataleg = handlerCataleg ? nomsParametres(handlerCataleg) : [];
+    const files = filesParametres(heliumHandler);
     const idLlista = `helium-parametres-noms-${element.businessObject.id}`;
 
     const eliminar = (parametre: any) => {
@@ -197,22 +232,25 @@ const ParametresTaula = (props: { element: BpmnElement }) => {
     };
 
     return h('div', { class: 'helium-parametres' },
-        parametres.length > 0 && h('table', { class: 'helium-parametres-taula' },
+        files.length > 0 && h('table', { class: 'helium-parametres-taula' },
             h('thead', null,
                 h('tr', null,
                     h('th', { class: 'helium-parametres-nom' }, 'Nom'),
                     h('th', null, 'Valor'),
                     h('th', { class: 'helium-parametres-accions' }))),
             h('tbody', null,
-                parametres.map((parametre) => {
-                    const descripcio = descripcioParametre(handlerCataleg, parametre.nom);
+                files.map((fila) => {
+                    const { nom, parametre } = fila;
+                    const descripcio = descripcioParametre(handlerCataleg, nom);
                     const text = textParametre(parametre);
-                    return h('tr', { key: clauFila(parametre) },
+                    return h('tr', { key: fila.clau },
                         h('td', { class: 'helium-parametres-nom' },
                             h(CellaText, {
-                                valor: parametre.nom || '',
-                                title: descripcio || parametre.nom,
+                                valor: nom,
+                                title: descripcio || nom,
                                 list: idLlista,
+                                // El nom dels paràmetres del catàleg és fix
+                                readOnly: fila.cataleg,
                                 onCanvi: (valor: string) => modeling.updateModdleProperties(element, parametre, { nom: valor }),
                             })),
                         h('td', null,
@@ -221,16 +259,18 @@ const ParametresTaula = (props: { element: BpmnElement }) => {
                                 placeholder: descripcio,
                                 title: descripcio,
                                 expressio: esExpressio(text),
-                                onCanvi: (valor: string) => assignarTextParametre(element, modeling, parametre, valor),
+                                onCanvi: (valor: string) => fila.cataleg
+                                    ? assignarParametreCataleg(element, modeling, heliumHandler, handlerCataleg, nom, parametre, valor)
+                                    : assignarTextParametre(element, modeling, parametre, valor),
                             }),
-                            parametre.expressio && parametre.valor && h('div', { class: 'helium-parametres-defecte' },
+                            parametre?.expressio && parametre.valor && h('div', { class: 'helium-parametres-defecte' },
                                 `Si l'expressió no té valor: ${parametre.valor}`)),
                         h('td', { class: 'helium-parametres-accions' },
-                            h('button', {
+                            parametre && h('button', {
                                 type: 'button',
                                 class: 'helium-parametres-eliminar',
-                                title: 'Eliminar el paràmetre',
-                                'aria-label': `Eliminar el paràmetre ${parametre.nom || ''}`,
+                                title: fila.cataleg ? 'Buidar el paràmetre' : 'Eliminar el paràmetre',
+                                'aria-label': `${fila.cataleg ? 'Buidar' : 'Eliminar'} el paràmetre ${nom}`,
                                 onClick: () => eliminar(parametre),
                             }, '\u00d7')));
                 }))),
@@ -246,11 +286,12 @@ type CellaTextProps = {
     title?: string;
     list?: string;
     expressio?: boolean;
+    readOnly?: boolean;
 };
 
 /** Camp de text d'una cel·la: desa el valor amb debounce, com els camps del panell de propietats. */
 export const CellaText = (props: CellaTextProps) => {
-    const { valor, onCanvi, placeholder, title, list, expressio } = props;
+    const { valor, onCanvi, placeholder, title, list, expressio, readOnly } = props;
     const debounce = useService('debounceInput');
     const [text, setText] = useState(valor);
     const onCanviRef = useRef(onCanvi);
@@ -266,6 +307,7 @@ export const CellaText = (props: CellaTextProps) => {
         placeholder: placeholder || undefined,
         title: title || undefined,
         list,
+        readOnly: readOnly || undefined,
         spellcheck: false,
         autocomplete: 'off',
         onInput: (event: any) => {

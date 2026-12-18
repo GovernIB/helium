@@ -609,7 +609,7 @@ function refrescaEstatSegonPla() {
 					{{/if}}
 					<div class="pull-right">
 						{{if ambErrors}}
-							<a class="no-deco-link" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="../expedient/{{:id}}/errors"/>">
+							<a class="no-deco-link" data-toggle="modal" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/{{:id}}/errors"/>">
 								<span class="fa fa-exclamation-triangle error-triangle" title="<spring:message code="expedient.consulta.errors"/>"></span>
 							</a>
 						{{/if}}
@@ -627,7 +627,7 @@ function refrescaEstatSegonPla() {
 							{{/if}}
 						{{/if}} -->
 						{{if alertesTotals}}
-							<a class="no-deco-link" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="../expedient/{{:id}}/alertes"/>">
+							<a class="no-deco-link" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true" href="<c:url value="/modal/expedient/{{:id}}/alertes"/>">
 								<span class="fa fa-envelope alert-envelope show-modal-alertes" title="<spring:message code="expedient.consulta.alertes.totals"/>"></span>
 								{{if alertesPendents}}
 									<span class="badge sup-count">{{:alertesPendents}}</span>

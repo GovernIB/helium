@@ -121,24 +121,17 @@ public class HeliumApiImpl implements HeliumApi {
 	}
 
 	public Integer getVariableDefaultValueAsInteger(String codi, Object defaultValue) {
-		if (defaultValue != null) {
-			if (defaultValue instanceof Integer) {
-				return (Integer) defaultValue;
+		// Com les altres variants: primer la dada i, si no té valor, el per defecte
+		Object value = getVariableValue(codi, defaultValue);
+		if (value != null) {
+			if (value instanceof Integer) {
+				return (Integer)value;
 			} else {
-				return Integer.parseInt(defaultValue.toString());
+				return Integer.parseInt(value.toString());
 			}
+		} else {
+			return null;
 		}
-		if (codi != null && !codi.isEmpty()) {
-			Object valor = getVariable(codi);
-			if (valor != null) {
-				if (valor instanceof Integer) {
-					return (Integer) valor;
-				} else {
-					return Integer.parseInt(valor.toString());
-				}
-			}
-		}
-		return null;
 	}
 
 	public Boolean getVariableDefaultValueAsBoolean(String codi, Object defaultValue) {

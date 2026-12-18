@@ -110,6 +110,13 @@ export const esExpressio = (text: string | undefined | null): boolean =>
 export const textParametre = (parametre: any): string => parametre?.expressio || parametre?.valor || '';
 
 /**
+ * Un helium:parametre està informat si té una expressió o un valor literal no buit. Els paràmetres no informats no es
+ * desen a l'XML (no s'hi ha d'escriure valor="").
+ */
+export const teValorParametre = (parametre: any): boolean =>
+    !!parametre?.expressio || (parametre?.valor != null && parametre.valor !== '');
+
+/**
  * Assigna el valor d'un helium:parametre a partir del text de l'editor: si és una expressió es desa a l'atribut
  * expressio (i es conserva el valor literal, que fa de valor per defecte), si no a l'atribut valor.
  */
@@ -117,13 +124,60 @@ export const assignarTextParametre = (element: BpmnElement, modeling: Modeling, 
     if (esExpressio(text)) {
         modeling.updateModdleProperties(element, parametre, { expressio: text });
     } else {
-        modeling.updateModdleProperties(element, parametre, { valor: text, expressio: undefined });
+        // Un text buit no es desa com a valor=""
+        modeling.updateModdleProperties(element, parametre, { valor: text || undefined, expressio: undefined });
     }
 };
 
 /**
- * Substitueix els paràmetres del helium:Handler pels del handler del catàleg. Conserva el valor
- * dels paràmetres que ja existien amb el mateix nom.
+ * Assigna el text d'un paràmetre del catàleg del handler. Si el paràmetre encara no és a l'XML es crea (en l'ordre
+ * del catàleg) i, si el text queda buit, s'elimina: a l'XML només hi ha els paràmetres informats.
+ *
+ * @param parametre el helium:parametre amb aquest nom, o undefined si encara no existeix.
+ */
+export const assignarParametreCataleg = (
+    element: BpmnElement,
+    modeling: Modeling,
+    heliumHandler: any,
+    handler: HandlerDto | undefined,
+    nom: string,
+    parametre: any | undefined,
+    text: string
+) => {
+    const parametres: any[] = heliumHandler.parametres || [];
+    if (!text) {
+        if (parametre) {
+            modeling.updateModdleProperties(element, heliumHandler, {
+                parametres: parametres.filter((p) => p !== parametre),
+            });
+        }
+        return;
+    }
+    if (parametre) {
+        assignarTextParametre(element, modeling, parametre, text);
+        return;
+    }
+    const nou = element.businessObject.$model.create(
+        PARAMETRE_TYPE,
+        esExpressio(text) ? { nom, expressio: text } : { nom, valor: text }
+    );
+    nou.$parent = heliumHandler;
+    // Es col·loca davant del primer paràmetre que va després en el catàleg (o que no hi és)
+    const ordre = handler ? nomsParametres(handler) : [];
+    const index = ordre.indexOf(nom);
+    const posicio = parametres.findIndex((p) => {
+        const i = ordre.indexOf(p.nom);
+        return i < 0 || i > index;
+    });
+    const nous = [...parametres];
+    nous.splice(posicio < 0 ? nous.length : posicio, 0, nou);
+    modeling.updateModdleProperties(element, heliumHandler, { parametres: nous });
+};
+
+/**
+ * Substitueix els paràmetres del helium:Handler pels del handler del catàleg. Només conserva els paràmetres que ja
+ * existien amb el mateix nom i que estan informats: els no informats no s'afegeixen a l'XML (l'editor els mostra
+ * igualment a partir del catàleg).
  */
 export const carregarParametres = (
     element: BpmnElement,
@@ -135,16 +189,18 @@ export const carregarParametres = (
     const existents = new Map<string, any>(
         (heliumHandler.parametres || []).map((p: any) => [p.nom, p])
     );
-    const parametres = nomsParametres(handler).map((nom) => {
-        const anterior = existents.get(nom);
-        const parametre = moddle.create(PARAMETRE_TYPE, {
-            nom,
-            valor: anterior?.expressio && !anterior?.valor ? undefined : (anterior?.valor ?? ''),
-            expressio: anterior?.expressio,
+    const parametres = nomsParametres(handler)
+        .map((nom) => existents.get(nom))
+        .filter((anterior) => teValorParametre(anterior))
+        .map((anterior) => {
+            const parametre = moddle.create(PARAMETRE_TYPE, {
+                nom: anterior.nom,
+                valor: anterior.valor || undefined,
+                expressio: anterior.expressio || undefined,
+            });
+            parametre.$parent = heliumHandler;
+            return parametre;
         });
-        parametre.$parent = heliumHandler;
-        return parametre;
-    });
     modeling.updateModdleProperties(element, heliumHandler, { parametres });
 };
 
@@ -303,6 +359,29 @@ export const migrarHandlersFlowable = (definitions: any, moddle: any, classesHan
         }
     }
     return migrades;
+};
+
+/**
+ * Elimina els helium:parametre no informats (valor="" i sense expressió) que les versions anteriors de l'editor
+ * afegien per a tots els paràmetres del handler.
+ *
+ * @return el nombre de paràmetres eliminats.
+ */
+export const netejarParametresBuits = (definitions: any): number => {
+    let eliminats = 0;
+    const processos = (definitions?.rootElements || []).filter((e: any) => e.$type === 'bpmn:Process');
+    for (const proces of processos) {
+        for (const tasca of flowElements(proces)) {
+            const heliumHandler = getHeliumHandler(tasca);
+            const parametres: any[] = heliumHandler?.parametres || [];
+            const informats = parametres.filter(teValorParametre);
+            if (informats.length !== parametres.length) {
+                eliminats += parametres.length - informats.length;
+                heliumHandler.parametres = informats;
+            }
+        }
+    }
+    return eliminats;
 };
 
 const IDENTIFICADOR = /^[A-Za-z_][A-Za-z0-9_]*$/;
