@@ -18,8 +18,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -217,8 +215,6 @@ import net.conselldemallorca.helium.v3.core.repository.UnitatOrganitzativaReposi
 @Service("expedientServiceV3")
 public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListener {
 	
-	private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2);
-
 	private static List<Long> currentlyMigratingExpedients = Collections.synchronizedList(new ArrayList<Long>());
 	
 	private ExpedientService self;
@@ -3411,35 +3407,45 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				arxiuDetall.setEniOrgans(metadades.getOrgans());
 				arxiuDetall.setMetadadesAddicionals(metadades.getMetadadesAddicionals());
 			}
-			if (continguts != null) {
-				List<ArxiuContingutDto> detallFills = new ArrayList<ArxiuContingutDto>();
-				for (ContingutArxiu cont: continguts) {
-					ArxiuContingutDto detallFill = new ArxiuContingutDto();
-					detallFill.setIdentificador(
-							cont.getIdentificador());
-					detallFill.setNom(
-							cont.getNom());
-					if (cont.getTipus() != null) {
-						switch (cont.getTipus()) {
-						case EXPEDIENT:
-							detallFill.setTipus(ArxiuContingutTipusEnumDto.EXPEDIENT);
-							break;
-						case DOCUMENT:
-							detallFill.setTipus(ArxiuContingutTipusEnumDto.DOCUMENT);
-							break;
-						case CARPETA:
-							detallFill.setTipus(ArxiuContingutTipusEnumDto.CARPETA);
-							break;
-						}
-					}
-					detallFills.add(detallFill);
-				}
-				arxiuDetall.setFills(detallFills);
-			}
+			// Consulta recursivament els fills de l'expedient
+			arxiuDetall.setFills(this.getArxiuFills(continguts));
 		}
 		return arxiuDetall;
 	}
 
+
+	/** Consulta recursivament els continguts a l'Arixu. */
+	private List<ArxiuContingutDto> getArxiuFills(List<ContingutArxiu> continguts) {
+		List<ArxiuContingutDto> detallFills = new ArrayList<ArxiuContingutDto>();
+		if (continguts != null) {
+			for (ContingutArxiu cont: continguts) {
+				ArxiuContingutDto detallFill = new ArxiuContingutDto();
+				detallFill.setIdentificador(
+						cont.getIdentificador());
+				detallFill.setNom(
+						cont.getNom());
+				if (cont.getTipus() != null) {
+					switch (cont.getTipus()) {
+					case EXPEDIENT:
+						detallFill.setTipus(ArxiuContingutTipusEnumDto.EXPEDIENT);
+						es.caib.plugins.arxiu.api.Expedient expedient = pluginHelper.arxiuExpedientInfo(cont.getIdentificador());
+						detallFill.setFills(this.getArxiuFills(expedient.getContinguts()));
+						break;
+					case DOCUMENT:
+						detallFill.setTipus(ArxiuContingutTipusEnumDto.DOCUMENT);
+						break;
+					case CARPETA:
+						detallFill.setTipus(ArxiuContingutTipusEnumDto.CARPETA);
+						es.caib.plugins.arxiu.api.Carpeta carpeta = pluginHelper.getArxiuPlugin().carpetaDetalls(cont.getIdentificador());
+						detallFill.setFills(this.getArxiuFills(carpeta.getContinguts()));
+						break;
+					}
+				}
+				detallFills.add(detallFill);
+			}
+		}
+		return detallFills;
+	}
 
 	@Transactional(readOnly = true)
 	@Override

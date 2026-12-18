@@ -279,9 +279,26 @@
 				<div role="tabpanel" class="tab-pane" id="fills">
 					<table class="table table-striped table-bordered">
 						<c:forEach var="fill" items="${arxiuDetall.fills}" varStatus="status">
-							<tr>
-								<td width="10%">${fill.tipus}</td>
-								<td>${fill.nom}</td>
+							<tr data-identificador="${fill.identificador}">
+								<td width="15%">
+									${fill.tipus}
+									<c:if test="${fill.tipus == 'CARPETA'}">
+										<span class="badge badge-default">${fn:length(fill.fills)}</span>
+									</c:if>
+								</td>
+								<td>
+									${fill.nom}
+									<!-- Si és una carpeta itera pels fills -->
+									<c:if test="${fill.tipus == 'CARPETA'}">
+										<c:forEach var="fillCarpeta" items="${fill.fills}" varStatus="status">
+											<ul>
+												<li data-identificador="${fillCarpeta.identificador}">
+													${fillCarpeta.nom}
+												</li>
+											</ul>
+										</c:forEach>
+									</c:if>
+								</td>
 							</tr>
 						</c:forEach>
 					</table>
