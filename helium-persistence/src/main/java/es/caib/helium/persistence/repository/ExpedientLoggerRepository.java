@@ -97,6 +97,35 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 	int deleteByExpedientId(@Param("expedientId") Long expedientId);
 
 	/**
+	 * Condició d'una operació (fila arrel) que es pot arxivar mentre l'expedient és obert: no té informació de
+	 * retrocés, no n'és el retrocés d'una que en té (per refer-la) i no hi ha cap punt de retrocés ancorat.
+	 */
+	String ARXIVABLE = "l.operacioPareId is null and l.data < :data "
+			+ "and not exists (select r.id from RetrocesOperacio r where r.logId = l.id or r.retrocesLogId = l.id) "
+			+ "and not exists (select p.id from RetrocesPunt p where p.logId = l.id)";
+
+	/** Expedients oberts del tipus amb operacions anteriors a la data que es poden arxivar (arxivat per antiguitat). */
+	@Query("select distinct l.expedient.id from ExpedientLog l where l.expedient.tipus.id = :expedientTipusId "
+			+ "and l.expedient.dataFi is null and " + ARXIVABLE)
+	List<Long> findExpedientsObertsAmbAuditoriaArxivable(
+			@Param("expedientTipusId") Long expedientTipusId,
+			@Param("data") Date data,
+			Pageable pageable);
+
+	/** Operacions (files arrel) de l'expedient anteriors a la data que es poden arxivar. */
+	@Query("select l from ExpedientLog l where l.expedient.id = :expedientId and " + ARXIVABLE + " order by l.data, l.id")
+	List<ExpedientLog> findOperacionsArxivables(
+			@Param("expedientId") Long expedientId,
+			@Param("data") Date data);
+
+	@Query("select l from ExpedientLog l where l.operacioPareId in (:ids) order by l.data, l.id")
+	List<ExpedientLog> findByOperacioPareIdIn(@Param("ids") java.util.Collection<Long> ids);
+
+	@Modifying
+	@Query("delete from ExpedientLog l where l.id in (:ids)")
+	int deleteByIdIn(@Param("ids") java.util.Collection<Long> ids);
+
+	/**
 	 * Degradació: esborra el resum de canvis (la part que ocupa més) de les files del tipus (o de les que no en tenen,
 	 * amb {@code senseTipus}) anteriors a la data.
 	 */

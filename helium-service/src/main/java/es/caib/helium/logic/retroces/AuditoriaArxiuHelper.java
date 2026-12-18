@@ -36,7 +36,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.persistence.entity.AuditoriaResum;
+import es.caib.helium.persistence.entity.AuditoriaBloc;
+import es.caib.helium.persistence.entity.AuditoriaConsulta;
+import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import es.caib.helium.persistence.entity.DocumentStore;
+import es.caib.helium.persistence.fitxers.FitxerNoDisponibleException;
+import es.caib.helium.persistence.fitxers.MagatzemFitxers;
+import es.caib.helium.persistence.fitxers.PaquetsRetroces;
+import es.caib.helium.persistence.repository.AuditoriaBlocRepository;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientLog;
 import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
@@ -100,6 +107,13 @@ public class AuditoriaArxiuHelper {
 	@Resource
 	@Lazy
 	private AuditoriaConsultaHelper auditoriaConsultaHelper;
+	@Resource
+	private AuditoriaBlocRepository auditoriaBlocRepository;
+	@Resource
+	private es.caib.helium.persistence.repository.AuditoriaConsultaRepository auditoriaConsultaRepository;
+	@Resource
+	@Lazy
+	private AuditoriaManifestHelper auditoriaManifestHelper;
 
 	/**
 	 * Execució programada (dins la purga, amb el seu bloqueig entre nodes): arxiva els expedients finalitzats que
@@ -117,9 +131,12 @@ public class AuditoriaArxiuHelper {
 			try {
 				if (config.getAuditoriaArxivarMode(tipus) == RetrocesConfig.ModeArxivat.DOCUMENT) {
 					arxivats += arxivarTipus(tipus, limit);
+					arxivarAntiguitat(tipus, limit);
 				}
+				arxivarConsultesTipus(tipus, limit);
 				degradarIPurgar(tipus);
 				auditoriaConsultaHelper.purgar(tipus);
+				purgarBlocsConsultes(tipus);
 			} catch (Exception ex) {
 				log.error("Error arxivant o purgant l'auditoria del tipus d'expedient {}", tipus.getCodi(), ex);
 			}
@@ -127,7 +144,35 @@ public class AuditoriaArxiuHelper {
 		// Files sense tipus (p. ex. les purgues del retrocés): valors globals
 		degradarIPurgar(null);
 		auditoriaConsultaHelper.purgar(null);
+		try {
+			auditoriaManifestHelper.generar(limit);
+		} catch (Exception ex) {
+			log.error("Error generant els manifests de l'auditoria arxivada", ex);
+		}
 		return arxivats;
+	}
+
+	/** Arxiva les operacions antigues sense informació de retrocés dels expedients oberts del tipus. */
+	private void arxivarAntiguitat(ExpedientTipus tipus, long limit) {
+		int dies = config.getAuditoriaArxivarDiesAntiguitat(tipus);
+		if (dies <= 0) {
+			return;
+		}
+		Date data = menysDies(new Date(), dies);
+		List<Long> expedients = expedientLoggerRepository.findExpedientsObertsAmbAuditoriaArxivable(
+				tipus.getId(),
+				data,
+				PageRequest.of(0, Math.max(1, config.getPurgaLot())));
+		for (Long expedientId : expedients) {
+			if (System.currentTimeMillis() > limit) {
+				return;
+			}
+			try {
+				transaccioNova().execute(status -> arxivarAntigues(expedientId, data));
+			} catch (Exception ex) {
+				log.error("No s'han pogut arxivar les operacions antigues de l'expedient {}", expedientId, ex);
+			}
+		}
 	}
 
 	private int arxivarTipus(ExpedientTipus tipus, long limit) {
@@ -154,9 +199,8 @@ public class AuditoriaArxiuHelper {
 	}
 
 	/**
-	 * Arxiva l'auditoria de l'expedient: genera el document amb totes les files (les d'un document anterior, si es va
-	 * desfinalitzar, i les de la taula), en desa el hash i l'índex resum i esborra les files de la taula i la
-	 * informació de retrocés que quedi.
+	 * Arxiva l'auditoria d'un expedient finalitzat: totes les files de la taula passen a un bloc nou (els blocs
+	 * anteriors no es toquen), s'actualitza l'índex resum i s'esborra la informació de retrocés que quedi.
 	 *
 	 * @return el nombre de files arxivades, o 0 si no n'hi havia cap a la taula.
 	 */
@@ -174,39 +218,226 @@ public class AuditoriaArxiuHelper {
 			log.info("L'auditoria de l'expedient {} té files sense segellar: no s'arxiva encara", expedientId);
 			return 0;
 		}
-		List<Fila> totes = new ArrayList<>(llegirDocument(expedient));
-		for (ExpedientLog log : files) {
-			totes.add(Fila.de(log));
-		}
-		totes.sort(Comparator.comparing(Fila::getData, Comparator.nullsFirst(Comparator.naturalOrder()))
-				.thenComparing(Fila::getId, Comparator.nullsFirst(Comparator.naturalOrder())));
-		byte[] contingut = escriure(totes);
-		// Document nou (una versió nova si ja n'hi havia un)
-		Long anterior = expedient.getAuditoriaDocumentId();
-		Date ara = new Date();
-		DocumentStore document = new DocumentStore(
-				PREFIX_PROCES + expedient.getId(),
-				CODI_DOCUMENT,
-				ara,
-				ara,
-				"auditoria-" + expedient.getId() + ".jsonl.gz");
-		document.setArxiuContingut(contingut);
-		document = documentStoreRepository.save(document);
-		expedient.setAuditoriaDocumentId(document.getId());
-		expedient.setAuditoriaHash(hash(contingut));
-		expedient.setAuditoriaDataArxivat(ara);
-		expedient.setAuditoriaOperacions((int) totes.stream().filter(f -> f.getOperacioPareId() == null).count());
-		if (anterior != null) {
-			documentStoreRepository.deleteById(anterior);
-		}
-		if (config.isAuditoriaArxivarResum(expedient.getTipus())) {
-			desarResum(expedient, totes);
-		}
+		desarBloc(expedient, files);
 		// La informació de retrocés que quedi referencia les files: ja no es pot retrocedir
 		retrocesPurgaHelper.purgarTot(expedientId);
 		expedientLoggerRepository.deleteByExpedientId(expedientId);
-		log.info("Auditoria de l'expedient {} arxivada ({} files)", expedientId, totes.size());
+		log.info("Auditoria de l'expedient {} arxivada ({} files)", expedientId, files.size());
 		return files.size();
+	}
+
+	/**
+	 * Arxiva les operacions d'un expedient obert anteriors a la data que no tenen informació de retrocés (ni en són
+	 * el retrocés d'una que en té, ni tenen cap punt de retrocés ancorat), amb les seves accions incloses.
+	 *
+	 * @return el nombre de files arxivades.
+	 */
+	public int arxivarAntigues(Long expedientId, Date data) {
+		Expedient expedient = expedientRepository.findById(expedientId).orElse(null);
+		if (expedient == null || expedient.getDataFi() != null || auditoriaSegellHelper.tePendents(expedientId)) {
+			return 0;
+		}
+		List<ExpedientLog> arrels = expedientLoggerRepository.findOperacionsArxivables(expedientId, data);
+		if (arrels.isEmpty()) {
+			return 0;
+		}
+		List<Long> arrelIds = new ArrayList<>();
+		for (ExpedientLog arrel : arrels) {
+			arrelIds.add(arrel.getId());
+		}
+		List<ExpedientLog> fills = new ArrayList<>();
+		for (int i = 0; i < arrelIds.size(); i += 1000) {
+			fills.addAll(expedientLoggerRepository.findByOperacioPareIdIn(arrelIds.subList(i, Math.min(i + 1000, arrelIds.size()))));
+		}
+		List<ExpedientLog> files = new ArrayList<>(arrels);
+		files.addAll(fills);
+		desarBloc(expedient, files);
+		// Primer les accions incloses (referencien l'operació)
+		List<Long> fillIds = new ArrayList<>();
+		for (ExpedientLog fill : fills) {
+			fillIds.add(fill.getId());
+		}
+		for (List<Long> ids : List.of(fillIds, arrelIds)) {
+			for (int i = 0; i < ids.size(); i += 1000) {
+				expedientLoggerRepository.deleteByIdIn(ids.subList(i, Math.min(i + 1000, ids.size())));
+			}
+		}
+		log.info("Operacions antigues de l'expedient {} arxivades ({} files)", expedientId, files.size());
+		return files.size();
+	}
+
+	/**
+	 * Desa les files en un bloc nou: al segment del tipus (sistema de fitxers) o, sense sistema de fitxers, a la base
+	 * de dades. Actualitza els comptadors de l'expedient i l'índex resum.
+	 */
+	private void desarBloc(Expedient expedient, List<ExpedientLog> logs) {
+		List<Fila> files = new ArrayList<>();
+		for (ExpedientLog log : logs) {
+			files.add(Fila.de(log));
+		}
+		files.sort(ORDRE);
+		AuditoriaBloc bloc = nouBloc(expedient, AuditoriaBloc.OPERACIONS);
+		bloc.setDataInici(files.get(0).getData());
+		bloc.setDataFi(files.get(files.size() - 1).getData());
+		bloc.setFiles(files.size());
+		int operacions = (int) files.stream().filter(f -> f.getOperacioPareId() == null).count();
+		bloc.setOperacions(operacions);
+		bloc.setSegellOrdreMaxim(files.stream().map(Fila::getSegellOrdre).filter(java.util.Objects::nonNull)
+				.max(Long::compare).orElse(null));
+		desarContingut(bloc, expedient, escriure(files));
+		expedient.setAuditoriaDataArxivat(bloc.getDataArxivat());
+		expedient.setAuditoriaOperacions((expedient.getAuditoriaOperacions() != null ? expedient.getAuditoriaOperacions() : 0) + operacions);
+		if (expedient.getTipus() != null && config.isAuditoriaArxivarResum(expedient.getTipus())) {
+			List<Fila> totes = new ArrayList<>(llegirFiles(expedient));
+			desarResum(expedient, totes);
+		}
+	}
+
+	private static AuditoriaBloc nouBloc(Expedient expedient, String contingutTipus) {
+		AuditoriaBloc bloc = new AuditoriaBloc();
+		bloc.setContingutTipus(contingutTipus);
+		bloc.setExpedientId(expedient.getId());
+		bloc.setExpedientTipusId(expedient.getTipus() != null ? expedient.getTipus().getId() : null);
+		bloc.setEntornId(expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
+		bloc.setExpedientNumero(RetrocesHelper.numeroExpedient(expedient));
+		bloc.setDataArxivat(new Date());
+		return bloc;
+	}
+
+	/** Desa el contingut del bloc al segment del tipus (sistema de fitxers) o a la base de dades, i el bloc. */
+	private void desarContingut(AuditoriaBloc bloc, Expedient expedient, byte[] contingut) {
+		if (MagatzemFitxers.isActiuRetrocesAuditoria()) {
+			PaquetsRetroces.Referencia referencia = MagatzemFitxers.desarBlocAuditoria(
+					expedient.getTipus() != null ? expedient.getTipus().getCodi() : null,
+					AuditoriaBloc.CONSULTES.equals(bloc.getContingutTipus()),
+					contingut);
+			bloc.setFitxer(referencia.getFitxer());
+			bloc.setPosicio(referencia.getPosicio());
+			bloc.setLongitud(referencia.getLongitud());
+			bloc.setHash(referencia.getHash());
+		} else {
+			bloc.setContingut(contingut);
+			bloc.setLongitud(contingut.length);
+			bloc.setHash(hash(contingut));
+		}
+		auditoriaBlocRepository.save(bloc);
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Consultes
+
+	/**
+	 * Resumeix les consultes de l'expedient anteriors a la data: el detall passa a un bloc de consultes i en queda
+	 * una fila {@code RESUM_DIA} per usuari i dia, amb el nombre de consultes i de quins elements.
+	 *
+	 * @return el nombre de consultes resumides.
+	 */
+	public int arxivarConsultes(Long expedientId, Date data) {
+		Expedient expedient = expedientRepository.findById(expedientId).orElse(null);
+		if (expedient == null) {
+			return 0;
+		}
+		List<AuditoriaConsulta> detall = auditoriaConsultaRepository.findDetallFins(expedientId, data);
+		if (detall.isEmpty()) {
+			return 0;
+		}
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		Map<String, List<AuditoriaConsulta>> perDia = new LinkedHashMap<>();
+		java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyyMMdd");
+		try (GZIPOutputStream gzip = new GZIPOutputStream(bytes)) {
+			for (AuditoriaConsulta consulta : detall) {
+				Map<String, Object> fila = new LinkedHashMap<>();
+				fila.put("id", consulta.getId());
+				fila.put("data", consulta.getData());
+				fila.put("usuari", consulta.getUsuari());
+				fila.put("expedientId", consulta.getExpedientId());
+				fila.put("expedientTipusId", consulta.getExpedientTipusId());
+				fila.put("entornId", consulta.getEntornId());
+				fila.put("expedientNumero", consulta.getExpedientNumero());
+				fila.put("element", consulta.getElement() != null ? consulta.getElement().name() : null);
+				fila.put("elementId", consulta.getElementId());
+				fila.put("descripcio", consulta.getDescripcio());
+				fila.put("origen", consulta.getOrigen() != null ? consulta.getOrigen().name() : null);
+				gzip.write(MAPPER.writeValueAsBytes(fila));
+				gzip.write('\n');
+				perDia.computeIfAbsent(consulta.getUsuari() + "|" + format.format(consulta.getData()), k -> new ArrayList<>()).add(consulta);
+			}
+		} catch (IOException ex) {
+			throw new IllegalStateException("No s'ha pogut generar el bloc de consultes", ex);
+		}
+		AuditoriaBloc bloc = nouBloc(expedient, AuditoriaBloc.CONSULTES);
+		bloc.setDataInici(detall.get(0).getData());
+		bloc.setDataFi(detall.get(detall.size() - 1).getData());
+		bloc.setFiles(detall.size());
+		desarContingut(bloc, expedient, bytes.toByteArray());
+		for (List<AuditoriaConsulta> dia : perDia.values()) {
+			AuditoriaConsulta primera = dia.get(0);
+			Map<String, Integer> perElement = new TreeMap<>();
+			for (AuditoriaConsulta consulta : dia) {
+				perElement.merge(consulta.getElement() != null ? consulta.getElement().name() : "-", 1, Integer::sum);
+			}
+			StringBuilder descripcio = new StringBuilder();
+			perElement.forEach((element, n) -> descripcio.append(descripcio.length() > 0 ? ", " : "")
+					.append(NOMS_ELEMENTS.getOrDefault(element, element)).append(" ×").append(n));
+			descripcio.append(" (detall arxivat, bloc ").append(bloc.getId()).append(')');
+			AuditoriaConsulta resum = new AuditoriaConsulta();
+			resum.setData(primera.getData());
+			resum.setUsuari(primera.getUsuari());
+			resum.setExpedientId(primera.getExpedientId());
+			resum.setExpedientTipusId(primera.getExpedientTipusId());
+			resum.setEntornId(primera.getEntornId());
+			resum.setExpedientNumero(primera.getExpedientNumero());
+			resum.setElement(AuditoriaConsultaElementEnumDto.RESUM_DIA);
+			resum.setConsultes(dia.size());
+			resum.setDescripcio(dia.size() + " consultes: " + (descripcio.length() > 900 ? descripcio.substring(0, 900) : descripcio));
+			auditoriaConsultaRepository.save(resum);
+		}
+		auditoriaConsultaRepository.deleteAll(detall);
+		return detall.size();
+	}
+
+	private static final Map<String, String> NOMS_ELEMENTS = Map.of(
+			"EXPEDIENT", "fitxa",
+			"DADES", "dades",
+			"DOCUMENTS", "llista de documents",
+			"DOCUMENT", "descàrrega de document",
+			"TASCA", "tasca",
+			"INTERESSATS", "interessats",
+			"REGISTRE", "registre");
+
+	/** Resumeix les consultes antigues dels expedients del tipus (dins l'execució programada). */
+	private void arxivarConsultesTipus(ExpedientTipus tipus, long limit) {
+		int dies = config.getAuditoriaConsultesArxivarDies(tipus);
+		if (dies <= 0) {
+			return;
+		}
+		Date data = menysDies(new Date(), dies);
+		for (Long expedientId : auditoriaConsultaRepository.findExpedientsAmbDetallFins(
+				tipus.getId(), data, PageRequest.of(0, Math.max(1, config.getPurgaLot())))) {
+			if (System.currentTimeMillis() > limit) {
+				return;
+			}
+			try {
+				transaccioNova().execute(status -> arxivarConsultes(expedientId, data));
+			} catch (Exception ex) {
+				log.error("No s'han pogut resumir les consultes de l'expedient {}", expedientId, ex);
+			}
+		}
+	}
+
+	/** Retenció dels blocs de consultes (mateixa durada que les consultes). */
+	public void purgarBlocsConsultes(ExpedientTipus tipus) {
+		int dies = config.getAuditoriaConsultesPurgaDies(tipus);
+		if (tipus == null || dies <= 0) {
+			return;
+		}
+		Date data = menysDies(new Date(), dies);
+		transaccioNova().executeWithoutResult(status -> purgarBlocs(tipus.getId(), AuditoriaBloc.CONSULTES, data));
+	}
+
+	/** Si l'expedient té auditoria arxivada (document del format anterior o blocs). */
+	public boolean teArxivada(Expedient expedient) {
+		return expedient.getAuditoriaDocumentId() != null || expedient.getAuditoriaDataArxivat() != null;
 	}
 
 	/**
@@ -217,7 +448,7 @@ public class AuditoriaArxiuHelper {
 	 */
 	public List<ExpedientLog> logsArxivats(Expedient expedient) {
 		List<ExpedientLog> logs = new ArrayList<>();
-		for (Fila fila : llegirDocument(expedient)) {
+		for (Fila fila : llegirFiles(expedient)) {
 			logs.add(fila.aLog(expedient));
 		}
 		return logs;
@@ -225,7 +456,7 @@ public class AuditoriaArxiuHelper {
 
 	/** Una fila d'auditoria arxivada de l'expedient, o null. */
 	public ExpedientLog logArxivat(Expedient expedient, Long logId) {
-		for (Fila fila : llegirDocument(expedient)) {
+		for (Fila fila : llegirFiles(expedient)) {
 			if (logId.equals(fila.getId())) {
 				return fila.aLog(expedient);
 			}
@@ -238,11 +469,11 @@ public class AuditoriaArxiuHelper {
 	 * desvinculada com la de qualsevol altre expedient) i esborra el document. L'índex resum es conserva.
 	 */
 	public void desarxivar(Expedient expedient) {
-		if (expedient.getAuditoriaDocumentId() == null) {
+		if (!teArxivada(expedient)) {
 			return;
 		}
 		Map<Long, Long> idsNous = new HashMap<>();
-		List<Fila> files = llegirDocument(expedient);
+		List<Fila> files = llegirFiles(expedient);
 		// Primer les operacions i després les accions niades (que referencien l'id nou de la seva operació)
 		for (boolean niades : new boolean[] {false, true}) {
 			for (Fila fila : files) {
@@ -262,7 +493,11 @@ public class AuditoriaArxiuHelper {
 		expedient.setAuditoriaHash(null);
 		expedient.setAuditoriaDataArxivat(null);
 		expedient.setAuditoriaOperacions(null);
-		documentStoreRepository.deleteById(documentId);
+		if (documentId != null) {
+			documentStoreRepository.deleteById(documentId);
+		}
+		// Els bytes dels blocs queden com a espai mort al segment fins que caduca
+		auditoriaBlocRepository.deleteOperacionsByExpedientId(expedient.getId());
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
@@ -288,7 +523,8 @@ public class AuditoriaArxiuHelper {
 				auditoriaCadenaRepository.marcarPurgat(data, tipusId == null, tipusId);
 				int files = expedientLoggerRepository.purgarFins(data, tipusId == null, tipusId);
 				if (tipusId != null) {
-					// Documents d'auditoria arxivada dels expedients finalitzats abans de la data
+					purgarBlocs(tipusId, AuditoriaBloc.OPERACIONS, data);
+					// Documents d'auditoria arxivada (format anterior als blocs) arxivats abans de la data
 					for (Long expedientId : expedientRepository.findAmbAuditoriaArxivadaFins(tipusId, data)) {
 						expedientRepository.findById(expedientId).ifPresent(expedient -> {
 							Long documentId = expedient.getAuditoriaDocumentId();
@@ -297,7 +533,10 @@ public class AuditoriaArxiuHelper {
 							expedient.setAuditoriaHash(null);
 							expedient.setAuditoriaOperacions(null);
 							documentStoreRepository.deleteById(documentId);
-							auditoriaResumRepository.deleteByExpedientId(expedientId);
+							if (auditoriaBlocRepository.countByExpedientIdAndContingutTipus(expedientId, AuditoriaBloc.OPERACIONS) == 0) {
+								expedient.setAuditoriaDataArxivat(null);
+								auditoriaResumRepository.deleteByExpedientId(expedientId);
+							}
 							auditoriaSegellHelper.marcarCadenaPurgada(expedientId, ordreArxivat);
 						});
 					}
@@ -307,6 +546,44 @@ public class AuditoriaArxiuHelper {
 				}
 			}
 		});
+	}
+
+	/**
+	 * Retenció de l'auditoria arxivada en blocs, des de la data d'arxivat: cada segment s'esborra sencer quan el seu
+	 * bloc més recent és anterior a la data; els blocs de la base de dades, un a un.
+	 */
+	private void purgarBlocs(Long tipusId, String contingutTipus, Date data) {
+		Map<Long, Long> ordrePerExpedient = new HashMap<>();
+		List<AuditoriaBloc> caducats = new ArrayList<>();
+		for (String segment : auditoriaBlocRepository.findSegmentsCaducats(tipusId, contingutTipus, data)) {
+			caducats.addAll(auditoriaBlocRepository.findByFitxer(segment));
+			MagatzemFitxers.esborrarEnConfirmar(segment);
+		}
+		caducats.addAll(auditoriaBlocRepository.findBdCaducats(tipusId, contingutTipus, data));
+		boolean operacions = AuditoriaBloc.OPERACIONS.equals(contingutTipus);
+		for (AuditoriaBloc bloc : caducats) {
+			if (operacions && bloc.getExpedientId() != null) {
+				ordrePerExpedient.merge(bloc.getExpedientId(),
+						bloc.getSegellOrdreMaxim() != null ? bloc.getSegellOrdreMaxim() : 0L, Math::max);
+			}
+			auditoriaBlocRepository.delete(bloc);
+		}
+		auditoriaBlocRepository.flush();
+		ordrePerExpedient.forEach((expedientId, ordre) -> {
+			// La verificació de la cadena ha d'acceptar que falten aquestes files
+			auditoriaSegellHelper.marcarCadenaPurgada(expedientId, ordre);
+			expedientRepository.findById(expedientId).ifPresent(expedient -> {
+				if (expedient.getAuditoriaDocumentId() == null
+						&& auditoriaBlocRepository.countByExpedientIdAndContingutTipus(expedientId, AuditoriaBloc.OPERACIONS) == 0) {
+					expedient.setAuditoriaDataArxivat(null);
+					expedient.setAuditoriaOperacions(null);
+					auditoriaResumRepository.deleteByExpedientId(expedientId);
+				}
+			});
+		});
+		if (!caducats.isEmpty()) {
+			log.info("Auditoria arxivada purgada: {} blocs de {} (tipus {})", caducats.size(), contingutTipus, tipusId);
+		}
 	}
 
 	/** Ordre de segell més alt de les files arxivades de l'expedient (0 si no se'n pot llegir cap). */
@@ -371,6 +648,46 @@ public class AuditoriaArxiuHelper {
 		}
 	}
 
+	/** Ordre de les files: per data i, a la mateixa data, per id. */
+	private static final Comparator<Fila> ORDRE = Comparator
+			.comparing(Fila::getData, Comparator.nullsFirst(Comparator.naturalOrder()))
+			.thenComparing(Fila::getId, Comparator.nullsFirst(Comparator.naturalOrder()));
+
+	/**
+	 * Totes les files arxivades de l'expedient: les del document del format anterior i les dels blocs, per data.
+	 *
+	 * @throws IllegalStateException si algun bloc o el document no es pot llegir o no supera la verificació del hash.
+	 */
+	private List<Fila> llegirFiles(Expedient expedient) {
+		List<Fila> files = new ArrayList<>(llegirDocument(expedient));
+		if (expedient.getAuditoriaDataArxivat() != null) {
+			for (AuditoriaBloc bloc : auditoriaBlocRepository.findByExpedientIdAndContingutTipusOrderByIdAsc(
+					expedient.getId(), AuditoriaBloc.OPERACIONS)) {
+				files.addAll(llegir(llegirBloc(bloc), "el bloc " + bloc.getId() + " de l'auditoria arxivada de l'expedient " + expedient.getId()));
+			}
+		}
+		files.sort(ORDRE);
+		return files;
+	}
+
+	/** Contingut (gzip) d'un bloc amb el hash comprovat. */
+	byte[] llegirBloc(AuditoriaBloc bloc) {
+		if (bloc.getFitxer() != null) {
+			try {
+				return MagatzemFitxers.llegirBlocAuditoria(bloc.getFitxer(), bloc.getPosicio() != null ? bloc.getPosicio() : 0L,
+						bloc.getLongitud(), bloc.getHash());
+			} catch (FitxerNoDisponibleException ex) {
+				throw new IllegalStateException("No es pot llegir el bloc " + bloc.getId() + " de l'auditoria arxivada: " + ex.getMessage(), ex);
+			}
+		}
+		byte[] contingut = bloc.getContingut();
+		if (contingut == null || !bloc.getHash().equalsIgnoreCase(hash(contingut))) {
+			throw new IllegalStateException("El bloc " + bloc.getId()
+					+ " de l'auditoria arxivada no supera la verificació d'integritat (el hash no coincideix)");
+		}
+		return contingut;
+	}
+
 	private List<Fila> llegirDocument(Expedient expedient) {
 		List<Fila> files = new ArrayList<>();
 		if (expedient.getAuditoriaDocumentId() == null) {
@@ -385,6 +702,11 @@ public class AuditoriaArxiuHelper {
 			throw new IllegalStateException("L'auditoria arxivada de l'expedient " + expedient.getId()
 					+ " no supera la verificació d'integritat (el hash no coincideix)");
 		}
+		return llegir(contingut, "l'auditoria arxivada de l'expedient " + expedient.getId());
+	}
+
+	private static List<Fila> llegir(byte[] contingut, String que) {
+		List<Fila> files = new ArrayList<>();
 		try (BufferedReader lector = new BufferedReader(new InputStreamReader(
 				new GZIPInputStream(new ByteArrayInputStream(contingut)), StandardCharsets.UTF_8))) {
 			String linia;
@@ -394,7 +716,7 @@ public class AuditoriaArxiuHelper {
 				}
 			}
 		} catch (IOException ex) {
-			throw new IllegalStateException("No s'ha pogut llegir l'auditoria arxivada de l'expedient " + expedient.getId(), ex);
+			throw new IllegalStateException("No s'ha pogut llegir " + que, ex);
 		}
 		return files;
 	}

@@ -195,6 +195,37 @@ public class MagatzemFitxers {
 		return PaquetsRetroces.llegir(base, ruta, posicio, longitud != null ? longitud : 0, hash);
 	}
 
+	/**
+	 * Afegeix un bloc d'auditoria arxivada (membre gzip) al segment del mes en curs del tipus (d'aquest node) i en
+	 * retorna la referència. Cal l'arrel ({@link #isActiuRetrocesAuditoria()}).
+	 */
+	public static PaquetsRetroces.Referencia desarBlocAuditoria(String tipusCodi, boolean consultes, byte[] bloc) {
+		return SegmentsAuditoria.afegir(arrelActiva(), SegmentsAuditoria.rutaSegment(tipusCodi, consultes, LocalDate.now()), bloc);
+	}
+
+	/**
+	 * Bloc d'auditoria arxivada d'un segment, amb el hash comprovat.
+	 *
+	 * @throws FitxerNoDisponibleException si no es pot llegir.
+	 */
+	public static byte[] llegirBlocAuditoria(String ruta, long posicio, int longitud, String hash) {
+		Path base = arrel;
+		if (base == null) {
+			throw new FitxerNoDisponibleException(ruta, "la propietat " + PROPIETAT_ARREL + " no està configurada");
+		}
+		return SegmentsAuditoria.llegir(base, ruta, posicio, longitud, hash);
+	}
+
+	/** Desa un manifest d'auditoria i en retorna la ruta. */
+	public static String desarManifest(LocalDate dia, long id, byte[] contingut) {
+		return escriure(SegmentsAuditoria.rutaManifest(dia, id), contingut);
+	}
+
+	/** Desa la signatura d'un manifest ({@code <manifest>.sig}). */
+	public static String desarSignaturaManifest(String rutaManifest, byte[] signatura) {
+		return escriure(rutaManifest + ".sig", signatura);
+	}
+
 	/** Si el fitxer existeix (per comprovar les referències de la informació de retrocés). */
 	public static boolean existeix(String ruta) {
 		Path base = arrel;

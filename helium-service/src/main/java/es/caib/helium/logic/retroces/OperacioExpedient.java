@@ -50,6 +50,8 @@ public class OperacioExpedient {
 	private final Set<String> codisDades = new TreeSet<>();
 	private final Set<String> codisDocuments = new TreeSet<>();
 	private final Map<String, String> valorsAuditoria = new LinkedHashMap<>();
+	/** Instància de procés de cada dada amb valors a l'auditoria (per saber si és "No retrocedir valor"). */
+	private final Map<String, String> processosValorsAuditoria = new java.util.HashMap<>();
 	private boolean bloquejant;
 	/** Punts de retrocés marcats per handlers dins l'operació: es desen en tancar-la, ancorats "abans" de l'arrel. */
 	private final List<String> punts = new ArrayList<>();
@@ -68,6 +70,7 @@ public class OperacioExpedient {
 		codisDades.add(codi);
 		if (auditoriaValors) {
 			valorsAuditoria.putIfAbsent(codi, RetrocesHelper.resumValorDada(anterior));
+			processosValorsAuditoria.putIfAbsent(codi, p);
 			valorsAuditoria.put(codi + "→", RetrocesHelper.resumValorDada(nou));
 		}
 		if (!retrocesActiu) {

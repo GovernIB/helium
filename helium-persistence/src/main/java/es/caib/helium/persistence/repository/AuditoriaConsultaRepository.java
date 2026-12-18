@@ -2,6 +2,7 @@ package es.caib.helium.persistence.repository;
 
 import java.util.Collection;
 import java.util.Date;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,6 +56,19 @@ public interface AuditoriaConsultaRepository extends JpaRepository<AuditoriaCons
 	@Modifying
 	@Query("update AuditoriaConsulta c set c.expedientId = null where c.expedientId = :expedientId")
 	int desvincularExpedient(@Param("expedientId") Long expedientId);
+
+	/** Expedients del tipus amb consultes de detall anteriors a la data (per resumir-les). */
+	@Query("select distinct c.expedientId from AuditoriaConsulta c where c.expedientTipusId = :expedientTipusId "
+			+ "and c.expedientId is not null and c.data < :data and c.consultes is null")
+	List<Long> findExpedientsAmbDetallFins(
+			@Param("expedientTipusId") Long expedientTipusId,
+			@Param("data") Date data,
+			Pageable pageable);
+
+	/** Consultes de detall de l'expedient anteriors a la data, per data. */
+	@Query("from AuditoriaConsulta c where c.expedientId = :expedientId and c.data < :data and c.consultes is null "
+			+ "order by c.data, c.id")
+	List<AuditoriaConsulta> findDetallFins(@Param("expedientId") Long expedientId, @Param("data") Date data);
 
 	/** Retenció: esborra les consultes del tipus (o sense tipus) anteriors a la data. */
 	@Modifying

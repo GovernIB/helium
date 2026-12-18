@@ -84,6 +84,42 @@
 		</div>
 		</c:if>
 
+		<c:if test="${estat.arxiuBlocs > 0 or estat.manifests > 0}">
+		<div class="panel ${not empty estat.manifestDarrerError ? 'panel-warning' : 'panel-default'}">
+			<div class="panel-heading"><strong><spring:message code="retroces.admin.arxiu"/></strong></div>
+			<div class="panel-body">
+				<dl class="dl-horizontal">
+					<dt><spring:message code="retroces.admin.arxiu.desti"/></dt>
+					<dd><spring:message code="${estat.arxiuFitxers ? 'retroces.admin.arxiu.desti.fitxers' : 'retroces.admin.arxiu.desti.bd'}"/></dd>
+					<dt><spring:message code="retroces.admin.arxiu.blocs"/></dt>
+					<dd><spring:message code="retroces.admin.arxiu.blocs.valor" arguments="${estat.arxiuBlocs},${estat.arxiuBlocsBytes},${estat.arxiuSegments},${estat.arxiuBlocsSenseManifest}"/></dd>
+					<dt><spring:message code="retroces.admin.arxiu.manifests"/></dt>
+					<dd>
+						${estat.manifests}
+						<c:if test="${not empty estat.manifestDarrerDia}">
+							· <spring:message code="retroces.admin.arxiu.manifests.darrer"/> <fmt:formatDate value="${estat.manifestDarrerDia}" pattern="dd/MM/yyyy"/>
+						</c:if>
+						<c:choose>
+							<c:when test="${not estat.manifestSignar}"> <span class="label label-default" title="<spring:message code='retroces.admin.arxiu.senseSignatura.info'/>"><spring:message code="retroces.admin.arxiu.senseSignatura"/></span></c:when>
+							<c:when test="${estat.manifestsSenseSignar > 0}"> <span class="label label-warning"><spring:message code="retroces.admin.arxiu.pendentsSignar" arguments="${estat.manifestsSenseSignar}"/></span></c:when>
+						</c:choose>
+						<form method="post" action="<c:url value="/retroces/verificarManifests"/>" style="display: inline; margin-left: 8px;">
+							<button type="submit" class="btn btn-default btn-xs"><span class="fa fa-check-square-o"></span> <spring:message code="retroces.admin.arxiu.verificar"/></button>
+						</form>
+						<form method="post" action="<c:url value="/retroces/verificarManifests"/>" style="display: inline; margin-left: 4px;">
+							<input type="hidden" name="blocs" value="true"/>
+							<button type="submit" class="btn btn-default btn-xs" title="<spring:message code='retroces.admin.arxiu.verificarBlocs.info'/>"><span class="fa fa-search"></span> <spring:message code="retroces.admin.arxiu.verificarBlocs"/></button>
+						</form>
+					</dd>
+					<c:if test="${not empty estat.manifestDarrerError}">
+						<dt><spring:message code="expedient.log.resultat.ERROR"/></dt>
+						<dd class="text-danger">${fn:escapeXml(estat.manifestDarrerError)}</dd>
+					</c:if>
+				</dl>
+			</div>
+		</div>
+		</c:if>
+
 		<div class="panel ${estat.segellCadenesAmbErrors > 0 ? 'panel-danger' : 'panel-default'}">
 			<div class="panel-heading"><strong><spring:message code="retroces.admin.integritat"/></strong></div>
 			<div class="panel-body">

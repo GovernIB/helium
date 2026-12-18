@@ -626,7 +626,7 @@ public class RetrocesHelper {
 			operacio.setArrel(expedientLoggerRepository.save(automatica));
 		}
 		ExpedientLog arrel = operacio.getArrel();
-		arrel.setResumCanvis(resum(operacio, campsModificats));
+		arrel.setResumCanvis(resum(expedient, operacio, campsModificats));
 		for (String nom : operacio.getPunts()) {
 			RetrocesPunt punt = new RetrocesPunt();
 			punt.setExpedientId(expedient.getId());
@@ -852,8 +852,9 @@ public class RetrocesHelper {
 		}
 	}
 
-	private String resum(OperacioExpedient operacio, List<String> campsModificats) {
+	private String resum(Expedient expedient, OperacioExpedient operacio, List<String> campsModificats) {
 		StringBuilder resum = new StringBuilder();
+		Map<String, Set<String>> ignorats = new HashMap<>();
 		if (!operacio.getCodisDades().isEmpty()) {
 			resum.append("Dades: ");
 			boolean primer = true;
@@ -863,7 +864,9 @@ public class RetrocesHelper {
 				}
 				primer = false;
 				resum.append(codi);
-				if (operacio.isAuditoriaValors() && operacio.getValorsAuditoria().containsKey(codi)) {
+				// Les dades "No retrocedir valor" són sensibles: l'auditoria n'anota el nom, no el valor
+				if (operacio.isAuditoriaValors() && operacio.getValorsAuditoria().containsKey(codi)
+						&& !ignorat(expedient, codi, operacio.getProcessosValorsAuditoria().get(codi), false, ignorats)) {
 					resum.append(" (")
 						.append(operacio.getValorsAuditoria().get(codi))
 						.append(" → ")

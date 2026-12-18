@@ -771,7 +771,44 @@ CREATE TABLE HEL_AUDITORIA_CONSULTA(
   ELEMENT              VARCHAR2(32 CHAR)        NOT NULL,
   ELEMENT_ID           VARCHAR2(255 CHAR),
   DESCRIPCIO           VARCHAR2(1024 CHAR),
-  ORIGEN               VARCHAR2(32 CHAR)
+  ORIGEN               VARCHAR2(32 CHAR),
+  CONSULTES            NUMBER(10)
+);
+
+CREATE TABLE HEL_AUDITORIA_BLOC(
+  ID                   NUMBER(19)               NOT NULL,
+  CONTINGUT_TIPUS      VARCHAR2(16 CHAR)        NOT NULL,
+  EXPEDIENT_ID         NUMBER(19),
+  EXPEDIENT_TIPUS_ID   NUMBER(19),
+  ENTORN_ID            NUMBER(19),
+  EXPEDIENT_NUMERO     VARCHAR2(255 CHAR),
+  FITXER               VARCHAR2(1024 CHAR),
+  POSICIO              NUMBER(19),
+  LONGITUD             NUMBER(10)               NOT NULL,
+  HASH                 VARCHAR2(64 CHAR)        NOT NULL,
+  CONTINGUT            BLOB,
+  DATA_ARXIVAT         TIMESTAMP(6)             NOT NULL,
+  DATA_INICI           TIMESTAMP(6),
+  DATA_FI              TIMESTAMP(6),
+  FILES                NUMBER(10)               NOT NULL,
+  OPERACIONS           NUMBER(10)               NOT NULL,
+  SEGELL_ORDRE_MAXIM   NUMBER(19),
+  MANIFEST_ID          NUMBER(19)
+);
+
+CREATE TABLE HEL_AUDITORIA_MANIFEST(
+  ID                   NUMBER(19)               NOT NULL,
+  DIA                  DATE                     NOT NULL,
+  BLOCS                NUMBER(10)               NOT NULL,
+  HASH                 VARCHAR2(64 CHAR)        NOT NULL,
+  HASH_ANTERIOR        VARCHAR2(64 CHAR),
+  FITXER               VARCHAR2(1024 CHAR),
+  CONTINGUT            BLOB,
+  SIGNATURA            BLOB,
+  SIGNATURA_TIPUS      VARCHAR2(64 CHAR),
+  DATA_SIGNATURA       TIMESTAMP(6),
+  ERROR                VARCHAR2(1024 CHAR),
+  DATA_CREACIO         TIMESTAMP(6)             NOT NULL
 );
 
 CREATE TABLE HEL_AUDITORIA_RESUM(

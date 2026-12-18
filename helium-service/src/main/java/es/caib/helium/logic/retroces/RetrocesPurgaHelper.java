@@ -73,6 +73,9 @@ public class RetrocesPurgaHelper {
 	private RetrocesPurgaRepository retrocesPurgaRepository;
 	@Resource
 	private es.caib.helium.persistence.repository.RetrocesDocumentRepository retrocesDocumentRepository;
+	@javax.annotation.Resource
+	@org.springframework.context.annotation.Lazy
+	private AuditoriaManifestHelper auditoriaManifestHelper;
 	@Resource
 	private ExpedientTipusRepository expedientTipusRepository;
 	@Resource
@@ -234,6 +237,7 @@ public class RetrocesPurgaHelper {
 			estat.getTipus().add(dto);
 		}
 		omplirEstatFitxers(estat);
+		auditoriaManifestHelper.omplirEstat(estat);
 		auditoriaSegellHelper.omplirEstat(estat);
 		estat.getTipus().sort(java.util.Comparator.comparing(RetrocesEstatDto.Tipus::getCodi, java.util.Comparator.nullsLast(String::compareTo)));
 		return estat;

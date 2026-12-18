@@ -986,7 +986,7 @@ public class RetrocesExecucioHelper {
 	public RegistreCanvisDto detallCanvis(Expedient expedient, Long logId) {
 		ExpedientLog log = expedientLoggerRepository.findById(logId).orElse(null);
 		List<ExpedientLog> fills = null;
-		if (log == null && auditoriaArxiuHelper != null && expedient.getAuditoriaDocumentId() != null) {
+		if (log == null && auditoriaArxiuHelper != null && auditoriaArxiuHelper.teArxivada(expedient)) {
 			// Auditoria arxivada (expedient finalitzat): no té informació de retrocés
 			List<ExpedientLog> arxivats = auditoriaArxiuHelper.logsArxivats(expedient);
 			log = arxivats.stream().filter(l -> logId.equals(l.getId())).findFirst().orElse(null);

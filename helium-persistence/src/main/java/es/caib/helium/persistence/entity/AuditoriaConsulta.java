@@ -72,5 +72,9 @@ public class AuditoriaConsulta implements Serializable {
 	@Enumerated(EnumType.STRING)
 	private OrigenOperacioEnumDto origen;
 
+	/** Nombre de consultes que resumeix una fila {@code RESUM_DIA} (null: una consulta). */
+	@Column(name = "consultes")
+	private Integer consultes;
+
 	private static final long serialVersionUID = 1L;
 }

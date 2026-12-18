@@ -75,6 +75,27 @@ public class RetrocesAdminController extends BaseController {
 		return "redirect:/retroces";
 	}
 
+	/** Verifica la cadena de manifests de l'auditoria arxivada (i, si es demana, el contingut dels blocs). */
+	@RequestMapping(value = "/verificarManifests", method = RequestMethod.POST)
+	public String verificarManifests(
+			HttpServletRequest request,
+			@RequestParam(value = "blocs", required = false, defaultValue = "false") boolean blocs) {
+		try {
+			java.util.List<String> errors = tascaProgramadaService.verificarManifestsAuditoria(blocs);
+			if (errors.isEmpty()) {
+				MissatgesHelper.success(request, getMessage(request, "retroces.admin.arxiu.verificar.ok"));
+			} else {
+				StringBuilder text = new StringBuilder(getMessage(request, "retroces.admin.arxiu.verificar.errors",
+						new Object[] {errors.size()}));
+				errors.stream().limit(20).forEach(error -> text.append("<br/>").append(org.springframework.web.util.HtmlUtils.htmlEscape(error)));
+				MissatgesHelper.error(request, text.toString());
+			}
+		} catch (Exception ex) {
+			MissatgesHelper.error(request, getMessage(request, "retroces.admin.integritat.verificar.error") + ": " + ex.getMessage(), ex);
+		}
+		return "redirect:/retroces";
+	}
+
 	/** Torna a verificar ara una cadena de segells de l'auditoria. */
 	@RequestMapping(value = "/verificar", method = RequestMethod.POST)
 	public String verificar(

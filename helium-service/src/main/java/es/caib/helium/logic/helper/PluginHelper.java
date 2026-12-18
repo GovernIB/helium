@@ -1787,6 +1787,40 @@ public class PluginHelper {
 		}
 	}
 
+	/**
+	 * Signatura en servidor d'un contingut que no és un document d'expedient (manifest diari de l'auditoria), amb
+	 * el tipus documental "altres" (TD99).
+	 */
+	public FirmaResposta firmaServidorContingut(String id, String nom, String motiu, byte[] contingut, String mime) {
+		String accioDescripcio = "Firma en servidor de " + nom;
+		List<IntegracioParametreDto> parametres = new ArrayList<IntegracioParametreDto>();
+		parametres.add(new IntegracioParametreDto("id", id));
+		parametres.add(new IntegracioParametreDto("nom", nom));
+		parametres.add(new IntegracioParametreDto("grandaria", contingut.length));
+		long t0 = System.currentTimeMillis();
+		try {
+			FirmaResposta firmaResposta = getFirmaPlugin().firmar(id, nom, motiu, contingut, mime, "TD99");
+			monitorIntegracioHelper.addAccioOk(
+					MonitorIntegracioHelper.INTCODI_FIRMA_SERV,
+					accioDescripcio,
+					IntegracioAccioTipusEnumDto.ENVIAMENT,
+					System.currentTimeMillis() - t0,
+					parametres.toArray(new IntegracioParametreDto[parametres.size()]));
+			return firmaResposta;
+		} catch (Exception ex) {
+			String errorDescripcio = "No s'ha pogut signar " + nom + ": " + ex.getMessage();
+			monitorIntegracioHelper.addAccioError(
+					MonitorIntegracioHelper.INTCODI_FIRMA_SERV,
+					accioDescripcio,
+					IntegracioAccioTipusEnumDto.ENVIAMENT,
+					System.currentTimeMillis() - t0,
+					errorDescripcio,
+					ex,
+					parametres.toArray(new IntegracioParametreDto[parametres.size()]));
+			throw tractarExcepcioEnSistemaExtern(MonitorIntegracioHelper.INTCODI_FIRMA_SERV, errorDescripcio, ex);
+		}
+	}
+
 	public boolean arxiuCheckSerieDocumental(
 			String serieDocumental,
 			String clasificacioNti,

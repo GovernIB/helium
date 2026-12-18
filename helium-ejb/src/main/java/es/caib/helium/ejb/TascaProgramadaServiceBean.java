@@ -103,6 +103,12 @@ public class TascaProgramadaServiceBean extends AbstractServiceEjb<TascaPrograma
 	}
 
 	@Override
+	@RolesAllowed({"HEL_ADMIN"})
+	public java.util.List<String> verificarManifestsAuditoria(boolean llegirBlocs) {
+		return delegateService.verificarManifestsAuditoria(llegirBlocs);
+	}
+
+	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public void migrarExpedientsDocumentsArxiu() {
 		delegateService.migrarExpedientsDocumentsArxiu();

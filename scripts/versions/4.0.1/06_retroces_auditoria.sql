@@ -189,6 +189,8 @@ CREATE TABLE HEL_AUDITORIA_CONSULTA (
 	ELEMENT					VARCHAR2(32 CHAR)	NOT NULL,
 	ELEMENT_ID				VARCHAR2(255 CHAR),
 	DESCRIPCIO				VARCHAR2(1024 CHAR),
+	-- Files RESUM_DIA: nombre de consultes que resumeixen (null = una consulta)
+	CONSULTES				NUMBER(10),
 	ORIGEN					VARCHAR2(32 CHAR),
 	CONSTRAINT HEL_AUDITORIA_CONSULTA_PK PRIMARY KEY (ID)
 );
@@ -442,3 +444,63 @@ GRANT SELECT ON HEL_RETROCES_DOCUMENT_SEQ TO WWW_HELIUM2;
 -- =====================================================================================================================
 
 ALTER TABLE HEL_RETROCES_PURGA ADD (ARXIVATS NUMBER(19));
+
+
+-- =====================================================================================================================
+-- Helium 4.0.1 · Auditoria arxivada en blocs i manifests diaris
+--   Cada arxivat (expedient finalitzat, operacions antigues d'un expedient obert, consultes resumides) escriu un bloc
+--   (JSON per línia, gzip): en un segment del sistema de fitxers auditoria/<tipus>/[consultes/]<yyyy>/<MM>-<node>.jsonl.gz
+--   (FITXER/POSICIO/LONGITUD) o, sense sistema de fitxers, a CONTINGUT. HASH = SHA-256 del bloc. Cada dia tancat, un
+--   manifest encadenat (HASH_ANTERIOR) llista els blocs amb el seu hash i, si està configurat, es signa en servidor.
+-- =====================================================================================================================
+
+CREATE TABLE HEL_AUDITORIA_BLOC(
+  ID                   NUMBER(19)               NOT NULL,
+  CONTINGUT_TIPUS      VARCHAR2(16 CHAR)        NOT NULL,
+  EXPEDIENT_ID         NUMBER(19),
+  EXPEDIENT_TIPUS_ID   NUMBER(19),
+  ENTORN_ID            NUMBER(19),
+  EXPEDIENT_NUMERO     VARCHAR2(255 CHAR),
+  FITXER               VARCHAR2(1024 CHAR),
+  POSICIO              NUMBER(19),
+  LONGITUD             NUMBER(10)               NOT NULL,
+  HASH                 VARCHAR2(64 CHAR)        NOT NULL,
+  CONTINGUT            BLOB,
+  DATA_ARXIVAT         TIMESTAMP(6)             NOT NULL,
+  DATA_INICI           TIMESTAMP(6),
+  DATA_FI              TIMESTAMP(6),
+  FILES                NUMBER(10)               NOT NULL,
+  OPERACIONS           NUMBER(10)               NOT NULL,
+  SEGELL_ORDRE_MAXIM   NUMBER(19),
+  MANIFEST_ID          NUMBER(19),
+  CONSTRAINT HEL_AUDITORIA_BLOC_PK PRIMARY KEY (ID)
+);
+
+CREATE INDEX HEL_AUDBLOC_EXPEDIENT_I ON HEL_AUDITORIA_BLOC (EXPEDIENT_ID, CONTINGUT_TIPUS);
+CREATE INDEX HEL_AUDBLOC_FITXER_I ON HEL_AUDITORIA_BLOC (FITXER);
+CREATE INDEX HEL_AUDBLOC_TIPUS_I ON HEL_AUDITORIA_BLOC (EXPEDIENT_TIPUS_ID, CONTINGUT_TIPUS, DATA_ARXIVAT);
+CREATE INDEX HEL_AUDBLOC_MANIFEST_I ON HEL_AUDITORIA_BLOC (MANIFEST_ID, DATA_ARXIVAT);
+
+CREATE TABLE HEL_AUDITORIA_MANIFEST(
+  ID                   NUMBER(19)               NOT NULL,
+  DIA                  DATE                     NOT NULL,
+  BLOCS                NUMBER(10)               NOT NULL,
+  HASH                 VARCHAR2(64 CHAR)        NOT NULL,
+  HASH_ANTERIOR        VARCHAR2(64 CHAR),
+  FITXER               VARCHAR2(1024 CHAR),
+  CONTINGUT            BLOB,
+  SIGNATURA            BLOB,
+  SIGNATURA_TIPUS      VARCHAR2(64 CHAR),
+  DATA_SIGNATURA       TIMESTAMP(6),
+  ERROR                VARCHAR2(1024 CHAR),
+  DATA_CREACIO         TIMESTAMP(6)             NOT NULL,
+  CONSTRAINT HEL_AUDITORIA_MANIFEST_PK PRIMARY KEY (ID)
+);
+
+CREATE SEQUENCE HEL_AUDITORIA_BLOC_SEQ START WITH 1 INCREMENT BY 50 NOCYCLE CACHE 20;
+CREATE SEQUENCE HEL_AUDITORIA_MANIFEST_SEQ START WITH 1 INCREMENT BY 1 NOCYCLE NOCACHE ORDER;
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_BLOC TO WWW_HELIUM2;
+GRANT SELECT ON HEL_AUDITORIA_BLOC_SEQ TO WWW_HELIUM2;
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_MANIFEST TO WWW_HELIUM2;
+GRANT SELECT ON HEL_AUDITORIA_MANIFEST_SEQ TO WWW_HELIUM2;

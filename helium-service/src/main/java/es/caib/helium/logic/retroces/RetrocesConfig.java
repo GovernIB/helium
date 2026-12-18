@@ -165,6 +165,19 @@ public class RetrocesConfig {
 		return getInt(RetrocesParametreEnumDto.AUDITORIA_ARXIVAR_DIES_FINALITZAT, tipus);
 	}
 
+	/**
+	 * Dies d'antiguitat a partir dels quals s'arxiven les operacions d'expedients oberts sense informació de retrocés
+	 * (0 = no s'arxiven fins que l'expedient finalitza).
+	 */
+	/** Dies a partir dels quals les consultes es resumeixen per usuari i dia i el detall s'arxiva (0 = mai). */
+	public int getAuditoriaConsultesArxivarDies(ExpedientTipus tipus) {
+		return getInt(RetrocesParametreEnumDto.AUDITORIA_CONSULTES_ARXIVAR_DIES, tipus);
+	}
+
+	public int getAuditoriaArxivarDiesAntiguitat(ExpedientTipus tipus) {
+		return getInt(RetrocesParametreEnumDto.AUDITORIA_ARXIVAR_DIES_ANTIGUITAT, tipus);
+	}
+
 	/** Desar l'índex resum (expedient i usuari) en arxivar, per a les cerques transversals. */
 	public boolean isAuditoriaArxivarResum(ExpedientTipus tipus) {
 		return getBoolean(RetrocesParametreEnumDto.AUDITORIA_ARXIVAR_RESUM, tipus);

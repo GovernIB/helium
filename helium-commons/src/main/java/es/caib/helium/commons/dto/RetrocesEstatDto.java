@@ -42,6 +42,20 @@ public class RetrocesEstatDto implements Serializable {
 	private long fitxersComprovats;
 	private long fitxersNoTrobats;
 
+	// Auditoria arxivada (blocs i manifests)
+	/** Blocs, bytes, segments del sistema de fitxers i blocs encara sense manifest. */
+	private long arxiuBlocs;
+	private long arxiuBlocsBytes;
+	private long arxiuSegments;
+	private long arxiuBlocsSenseManifest;
+	/** Si els blocs nous van al sistema de fitxers (si no, a la base de dades). */
+	private boolean arxiuFitxers;
+	private long manifests;
+	private long manifestsSenseSignar;
+	private boolean manifestSignar;
+	private java.util.Date manifestDarrerDia;
+	private String manifestDarrerError;
+
 	// Integritat de l'auditoria (segellat encadenat)
 	/** Hi ha una clau HMAC configurada a les propietats (si no, els segells són SHA-256 sense clau). */
 	private boolean segellClau;

@@ -297,7 +297,7 @@ public class AuditoriaSegellHelper {
 		if (expedient != null) {
 			resultat.setExpedientId(expedient.getId());
 			resultat.setExpedientNumero(RetrocesHelper.numeroExpedient(expedient));
-			if (expedient.getAuditoriaDocumentId() != null) {
+			if (auditoriaArxiuHelper.teArxivada(expedient)) {
 				try {
 					for (ExpedientLog arxivada : auditoriaArxiuHelper.logsArxivats(expedient)) {
 						if (arxivada.getSegellOrdre() != null) {

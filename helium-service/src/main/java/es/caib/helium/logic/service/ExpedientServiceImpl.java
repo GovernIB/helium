@@ -262,6 +262,8 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	@Autowired
 	private es.caib.helium.persistence.repository.RetrocesDocumentRepository retrocesDocumentRepository;
 	@Autowired
+	private es.caib.helium.persistence.repository.AuditoriaBlocRepository auditoriaBlocRepository;
+	@Autowired
 	private es.caib.helium.logic.retroces.AuditoriaArxiuHelper auditoriaArxiuHelper;
 
 	@Resource
@@ -797,6 +799,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
 		expedientLoggerRepository.desvincularExpedient(expedient.getId());
 		auditoriaConsultaRepository.desvincularExpedient(expedient.getId());
+		auditoriaBlocRepository.desvincularConsultes(expedient.getId());
 		expedientRepository.delete(expedient);
 		if (expedient.getArxiuUuid() != null && pluginHelper.arxiuExisteixExpedient(expedient.getArxiuUuid())) {
 			try {

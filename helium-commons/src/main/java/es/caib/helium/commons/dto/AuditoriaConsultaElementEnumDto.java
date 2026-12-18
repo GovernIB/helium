@@ -18,5 +18,10 @@ public enum AuditoriaConsultaElementEnumDto {
 	TASCA,
 	INTERESSATS,
 	/** Registre (auditoria) de l'expedient. */
-	REGISTRE
+	REGISTRE,
+	/**
+	 * Resum d'un dia (expedient i usuari) de consultes més antigues que {@code AUDITORIA_CONSULTES_ARXIVAR_DIES}: el
+	 * detall és en un bloc de l'auditoria arxivada.
+	 */
+	RESUM_DIA
 }

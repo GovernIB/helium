@@ -129,6 +129,21 @@ public class RetrocesHelperTest {
 	}
 
 	@Test
+	void ambValorsALAuditoriaLesDadesNoRetrocedirValorNomesHiSurtenPelNom() {
+		when(config.isAuditoriaValors(expedient.getTipus())).thenReturn(true);
+		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.TASCA_FORM_GUARDAR));
+		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
+		helper.dadaModificada(expedient, PROCES_ID, null, "secret", json("s1"), json("s2"));
+
+		confirmar();
+
+		String resum = arrel.getResumCanvis();
+		assertTrue(resum.startsWith("Dades: a ("), resum);
+		assertTrue(resum.endsWith(", secret"), resum);
+		assertFalse(resum.contains("s1") || resum.contains("s2"), resum);
+	}
+
+	@Test
 	void unaFilaPerOperacioAmbElValorDAbansIElHashDelDarrer() {
 		OrigenOperacio.establir(OrigenOperacioEnumDto.UI);
 		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.TASCA_FORM_GUARDAR));

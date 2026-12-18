@@ -70,4 +70,12 @@ public interface TascaProgramadaService {
 	 * @return {cadenes verificades, cadenes amb errors, 1 si no ha acabat}.
 	 */
 	public long[] verificarTotesCadenesAuditoria();
+
+	/**
+	 * Verifica la cadena de manifests de l'auditoria arxivada i que els blocs tenen el hash que hi consta; amb
+	 * {@code llegirBlocs}, també el contingut de cada bloc (amb una durada màxima).
+	 *
+	 * @return els errors trobats (buit si tot és correcte).
+	 */
+	public java.util.List<String> verificarManifestsAuditoria(boolean llegirBlocs);
 }

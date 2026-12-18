@@ -660,6 +660,19 @@ public class TascaProgramadaServiceImpl implements TascaProgramadaService, Arxiu
 		return auditoriaSegellHelper.verificarTotes(System.currentTimeMillis() + VERIFICAR_TOTES_MAX_MS);
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public java.util.List<String> verificarManifestsAuditoria(boolean llegirBlocs) {
+		return auditoriaManifestHelper.verificar(llegirBlocs, System.currentTimeMillis() + VERIFICAR_TOTES_MAX_MS, auditoriaArxiuHelper);
+	}
+
+	@javax.annotation.Resource
+	@org.springframework.context.annotation.Lazy
+	private es.caib.helium.logic.retroces.AuditoriaManifestHelper auditoriaManifestHelper;
+	@javax.annotation.Resource
+	@org.springframework.context.annotation.Lazy
+	private es.caib.helium.logic.retroces.AuditoriaArxiuHelper auditoriaArxiuHelper;
+
 	/**
 	 * Mètode per cercar i intentar mirgrar a arxiu tots els expedients pendents amb reintents
 	 */
