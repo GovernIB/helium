@@ -51,13 +51,13 @@
 										</c:if>
 										<c:if test="${not tasca.completed and tasca.tascaTramitacioMassiva}">
 											<c:choose>
-												<c:when test="${tasca.assignadaUsuariActual}"><a href="${modalPrefix}/tasca/${tasca.id}/massiva"><span class="label label-default" title="<spring:message code="tasca.llistat.accio.tramitar_massivament"/>"><i class="fa fa-files-o"></i></span></a></c:when>
+												<c:when test="${tasca.assignadaUsuariActual}"><a aria-label="tramitar_massivament" href="${modalPrefix}/tasca/${tasca.id}/massiva"><span class="label label-default" title="<spring:message code="tasca.llistat.accio.tramitar_massivament"/>"><i class="fa fa-files-o"></i></span></a></c:when>
 												<c:otherwise><span class="label label-default" title="<spring:message code="tasca.llistat.accio.tramitar_massivament"/>"><i class="fa fa-files-o"></i></span></c:otherwise>
 											</c:choose>
 										</c:if>
 										<c:if test="${not empty tasca.errorFinalitzacio or not empty tasca.marcadaFinalitzar or not empty tasca.iniciFinalitzacio}">
 											<div class="pull-right">
-												<a class="segon-pla-link" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/execucioInfo/${tasca.id}"/>">
+												<a aria-label="info" class="segon-pla-link" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/execucioInfo/${tasca.id}"/>">
 												<span class="segon-pla-icona" id="spi-${tasca.id}">
 												<c:choose>
 													<c:when test="${not empty tasca.errorFinalitzacio}">

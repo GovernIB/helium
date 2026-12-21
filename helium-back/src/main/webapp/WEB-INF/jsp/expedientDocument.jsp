@@ -50,7 +50,7 @@ div.proces:hover {
 	<div class="pull-left" style="padding-left: 5px; width: 70px;">
 		<!-- Botó d'ordenació -->
 		<div id="sortDocuments" class="btn-group btn-group-justified" data-sort="default" title="<spring:message code="expedient.document.ordenar.default"/>">
-		  <a class="btn btn-default dropdown-toggle" data-toggle="dropdown" href="#">
+		  <a aria-label="dropdown" class="btn btn-default dropdown-toggle" data-toggle="dropdown" href="#">
 		  	<span id="sortDocumentsMainIcon">
 		  		<i class="fa fa-sort-amount-asc"></i>
 		  	</span>

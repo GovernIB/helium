@@ -43,7 +43,7 @@
 								</c:when>
 								<c:when test="${notificacio.estat == 'FINALITZADA'}">
 									<span class="fa fa-check"></span>
-								</c:when>							
+								</c:when>
 								<c:when test="${notificacio.estat == 'PROCESSADA'}">
 									<span class="fa fa-check-circle"></span>
 								</c:when>
@@ -97,20 +97,21 @@
 									</li>
 								</c:forEach>
 								</ul>
-							</c:if>					
+							</c:if>
 						</td>
 						<td>
 							<c:if test="${not empty notificacio.justificantId}">
 								<center>
-								<a href="<c:url value="/expedient/${expedient.id}/proces/${expedient.processInstanceId}/document/${notificacio.justificantId}/descarregar"/>">
+								<a aria-label="descarregar" href="<c:url value="/expedient/${expedient.id}/proces/${expedient.processInstanceId}/document/${notificacio.justificantId}/descarregar"/>">
 									<span class="fa fa-download fa-lg" title="${notificacio.justificantArxiuNom}"></span>
 								</a>
 								</center>
 							</c:if>
 						</td>
 						<td>
-							<a id="refrescar_estat_enviament_${notificacio.id}" 
-								href="<c:url value="/expedient/${expedient.id}/notificacions/${notificacio.id}/consultarEstat"/>" 
+							<a id="refrescar_estat_enviament_${notificacio.id}"
+							   aria-label="consultar_estat"
+								href="<c:url value="/expedient/${expedient.id}/notificacions/${notificacio.id}/consultarEstat"/>"
 								class="btn-refrescar-estat-enviament btn btn-default"
 								title="<spring:message code="expedient.notificacio.consultar.estat.info"/>">
 									<span class="fa fa-refresh"></span>

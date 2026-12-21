@@ -8,16 +8,17 @@
 		</tr>
 	</thead>
 	<tbody>
-</c:if>		
+</c:if>
 	<tr>
 		<td>${accio.nom}</td>
-		<td id="accio_options_${accio.id}">			
-			<a  class="btn_accio btn btn-primary" 
+		<td id="accio_options_${accio.id}">
+			<a  class="btn_accio btn btn-primary"
+			aria-label="executar"
 				href='<c:url value="/expedient/${expedient.id}/proces/${procesId}/accio/${accio.id}/executar"/>'>
 				<span class="fa fa-bolt"></span> <spring:message code="expedient.info.accio.executar"/>
 			</a>
 		</td>
-	</tr>		
+	</tr>
 <c:if test="${index == (paramCount-1)}">
 	</tbody>
 </table>

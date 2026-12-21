@@ -61,7 +61,7 @@
 							</c:if>
 							<c:if test="${not empty expedientTipusPare}">
 								,
-								<a href="../expedientTipus/${expedientTipusPare.id}">
+								<a aria-label="info" href="../expedientTipus/${expedientTipusPare.id}">
 									<span class="label label-primary"
 										title="<spring:message code="expedient.tipus.info.camp.ambInfoPropia.expedientTipusPare"
 										arguments="${expedientTipusPare.codi},${expedientTipusPare.nom}" htmlEscape="true"/>">R</span>
@@ -105,7 +105,7 @@
 							<dt><spring:message code="expedient.tipus.form.camp.manual.ajuda"/></dt>
 							<dd>
 								<c:set var="arxiuUrl">/expedient/${expedientTipus.id}/documentDownload"</c:set>
-								<a id="descarregarZip"
+								<a aria-label="descarregar" id="descarregarZip"
 									href="<c:url value="${arxiuUrl}"/>" title="<spring:message code="expedient.tipus.form.camp.manual.ajuda.descarregar"/>">
 									<span  class="fa fa-book"></span> ${expedientTipus.manualAjudaNom}
 								</a>

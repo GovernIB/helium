@@ -93,7 +93,7 @@
 					var nouDiv =	"<tr class='" + classe + "'>\n" +
 									"	<td><input type='text' style='text-align:right; width: 100%;' class='form-control' value='' name='sequenciesAny' id='seqany_" + nFiles + "'></td>\n" +
 									"	<td><input type='text' style='text-align:right; width: 100%;' class='form-control' value='' name='sequenciesValor' id='seqseq_" + nFiles + "'></td>\n" +
-									"	<td style='width:16px'><a onclick='removeSeq(" + nFiles +")' href='javascript:void(0)'><img border='0' src='/helium2back/img/cross.png'></a></td>\n" +
+									"	<td style='width:16px'><a aria-label='esborrar' onclick='removeSeq(" + nFiles +")' href='javascript:void(0)'><img border='0' src='/helium2back/img/cross.png'></a></td>\n" +
 									"</tr>\n";
 					$("#seqs").append(nouDiv);
 		    	}
@@ -163,7 +163,7 @@
 									<tr class="<%=classes[i%2]%>">
 										<td><input type="text" class="form-control" style="text-align:right; width: 100%;" value="${expedientTipusCommand.sequenciesAny[status.index]}" name="sequenciesAny" id="seqany_<%=i%>"></td>
 										<td><input type="text" class="form-control" style="text-align:right; width: 100%;" value="${expedientTipusCommand.sequenciesValor[status.index]}" name="sequenciesValor" id="seqseq_<%=i%>"></td>
-										<td style="width:16px"><a onclick="removeSeq(<%=i++%>)" href="javascript:void(0)"><img border="0" title="<spring:message code='expedient.tipus.form.boto.esborrar' />" alt="<spring:message code='expedient.tipus.form.boto.esborrar' />" src="/helium2back/img/cross.png"></a></td>
+										<td style="width:16px"><a aria-label="esborrar" onclick="removeSeq(<%=i++%>)" href="javascript:void(0)"><img border="0" title="<spring:message code='expedient.tipus.form.boto.esborrar' />" alt="<spring:message code='expedient.tipus.form.boto.esborrar' />" src="/helium2back/img/cross.png"></a></td>
 									</tr>
 									</c:forEach>
 								</tbody>

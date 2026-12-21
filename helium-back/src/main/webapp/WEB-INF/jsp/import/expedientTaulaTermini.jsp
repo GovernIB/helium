@@ -90,6 +90,7 @@
 									<a  class="icon"
 										data-rdt-link-confirm="<spring:message code="expedient.termini.confirmar.continuar" />"
 										data-rdt-link-ajax=true
+										aria-label="reprendre"
 										href='<c:url value="/expedient/${expedientId}/proces/${procesId}/termini/${iniciat.id}/reprendre"/>'
 										data-rdt-link-callback="recargarPanelTermini(${procesId});">
 										<i class="fa fa-play" alt="<spring:message code="expedient.termini.accio.continuar"/>" title="<spring:message code="expedient.termini.accio.continuar"/>" border="0"/>
@@ -101,6 +102,7 @@
 							<a  class="icon"
 								data-rdt-link-confirm="<spring:message code="expedient.termini.confirmar.iniciar" />"
 								data-rdt-link-ajax=true
+								aria-label="iniciar"
 								href='<c:url value="/expedient/${expedientId}/proces/${procesId}/termini/${termini.id}/iniciar"/>'
 								data-rdt-link-callback="recargarPanelTermini(${procesId});">
 								<i class="fa fa-play" alt="<spring:message code="expedient.termini.accio.iniciar"/>" title="<spring:message code="expedient.termini.accio.iniciar"/>" border="0"/>
@@ -118,6 +120,7 @@
 							<a  class="icon"
 								data-rdt-link-confirm="<spring:message code="expedient.termini.confirmar.aturar" />"
 								data-rdt-link-ajax=true
+								aria-label="suspendre"
 								href='<c:url value="/expedient/${expedientId}/proces/${procesId}/termini/${iniciat.id}/suspendre"/>'
 								data-rdt-link-callback="recargarPanelTermini(${procesId});">
 								<i class="fa fa-pause" alt="<spring:message code="expedient.termini.accio.aturar"/>" title="<spring:message code="expedient.termini.accio.aturar"/>" border="0"/>
@@ -132,6 +135,7 @@
 							<a  class="icon"
 								data-rdt-link-confirm="<spring:message code='expedient.termini.confirmar.cancelar' />"
 								data-rdt-link-ajax=true
+								aria-label="cancelar"
 								href='<c:url value="/expedient/${expedientId}/proces/${procesId}/termini/${iniciat.id}/cancelar"/>'
 								data-rdt-link-callback="recargarPanelTermini(${procesId});">
 								<i class="fa fa-stop" alt="<spring:message code="expedient.termini.accio.cancelar"/>" title="<spring:message code="expedient.termini.accio.cancelar"/>" border="0"/>
@@ -139,6 +143,7 @@
 							<a class="icon"
 								data-rdt-link-callback="recargarPanelTermini(${procesId});"
 								data-rdt-link-modal="true"
+								aria-label="modificar"
 								href="<c:url value="/expedient/${expedientId}/proces/${procesId}/termini/${iniciat.id}/modificar"/>"><i class="fa fa-pencil-square-o" alt="<spring:message code="expedient.termini.accio.modificar"/>" title="<spring:message code="expedient.termini.accio.modificar"/>" border="0"/></a>
 						</c:otherwise>
 					</c:choose>

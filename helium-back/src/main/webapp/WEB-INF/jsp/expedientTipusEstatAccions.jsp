@@ -20,7 +20,7 @@
 	<script src="<c:url value="/js/webutil.common.js"/>"></script>
 	<script src="<c:url value="/js/webutil.datatable.js"/>"></script>
 	<script src="<c:url value="/js/webutil.modal.js"/>"></script>
-	
+
 	<link href="<c:url value="/css/select2.css"/>" rel="stylesheet"/>
 	<link href="<c:url value="/css/select2-bootstrap.css"/>" rel="stylesheet"/>
 	<script src="<c:url value="/js/jquery/jquery.maskedinput.js"/>"></script>
@@ -31,14 +31,14 @@
 
 	<hel:modalHead/>
 </head>
-<body>			
+<body>
 	<div id="modal-botons" class="well">
 		<button type="button" class="btn btn-default" data-modal-cancel="true"><spring:message code="comu.boto.tancar"/></button>
 	</div>
 
 	<script type="text/javascript">
 	// <![CDATA[
-	           
+
      function refrescarTaulaDades(taulaId) {
 		try {
 			$(taulaId).dataTable().fnDraw();
@@ -46,23 +46,23 @@
 			// no hi ha cap taula de dades amb aquest id
 		}
 	}
-     
+
 	$(document).ready(function() {
 
 		// Accions d'entrada
-		
+
 		$('#accioEntrada').select2({
 		    width: '100%',
 		    theme: "bootstrap",
 		    minimumResultsForSearch: 10
 		});
-		
+
 		$('#btnAddAccioEntrada').click(function() {
-			
+
 			$('#accioEntrada').select2("enable", false);
 			$('#btnAddAccioEntrada').addClass('disabled');
-			$('#spinEntrada', this).removeClass("fa-plus").addClass("fa-cog").addClass("fa-spin");	
-			
+			$('#spinEntrada', this).removeClass("fa-plus").addClass("fa-cog").addClass("fa-spin");
+
 			var accioId = $('#accioEntrada').val();
 			$.ajax({
 			    url:"<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/accions/entrada/add/"></c:url>" + accioId,
@@ -70,7 +70,7 @@
 			    dataType: 'json',
 			    cache: false,
 			    success: function(data) {
-			    	refrescarTaulaDades('#estatAccionsEntradaDataTable'); 
+			    	refrescarTaulaDades('#estatAccionsEntradaDataTable');
 			    },
 			    error: function(jqXHR, textStatus, errorThrown) {
 			    	console.log("Error afegint l'acció a l'estat: [" + textStatus + "] " + errorThrown);
@@ -83,15 +83,15 @@
 			    }
 			});
 		});
-		
-		
+
+
 		// Quan es repinta la taula aplica la reordenació
 		$('#estatAccionsEntradaDataTable').on('draw.dt', function() {
 			/* <c:if test="${!heretat}"> */
 			// Posa la taula com a ordenable
 			$("#estatAccionsEntradaDataTable").tableDnD({
 		    	onDragClass: "drag",
-		    	onDrop: function(table, row) {	        	
+		    	onDrop: function(table, row) {
 		        	var pos = row.rowIndex - 1;
 		        	var id= obtenirId('#estatAccionsEntradaDataTable', pos);
 		        	if (pos != filaMovem)
@@ -102,23 +102,23 @@
 				}
 		    });
 			/* </c:if> */
-		  });		
-		
+		  });
+
 
 		// Accions de sortida
-		
+
 		$('#accioSortida').select2({
 		    width: '100%',
 		    theme: "bootstrap",
 		    minimumResultsForSearch: 10
 		});
-		
+
 		$('#btnAddAccioSortida').click(function() {
-			
+
 			$('#accioSortida').select2("enable", false);
 			$('#btnAddAccioSortida').addClass('disabled');
-			$('#spinSortida', this).removeClass("fa-plus").addClass("fa-cog").addClass("fa-spin");	
-			
+			$('#spinSortida', this).removeClass("fa-plus").addClass("fa-cog").addClass("fa-spin");
+
 			var accioId = $('#accioSortida').val();
 			$.ajax({
 			    url:"<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/accions/sortida/add/"></c:url>" + accioId,
@@ -126,7 +126,7 @@
 			    dataType: 'json',
 			    cache: false,
 			    success: function(data) {
-			    	refrescarTaulaDades('#estatAccionsSortidaDataTable'); 
+			    	refrescarTaulaDades('#estatAccionsSortidaDataTable');
 			    },
 			    error: function(jqXHR, textStatus, errorThrown) {
 			    	console.log("Error afegint l'acció a l'estat: [" + textStatus + "] " + errorThrown);
@@ -139,15 +139,15 @@
 			    }
 			});
 		});
-		
-		
+
+
 		// Quan es repinta la taula aplica la reordenació
 		$('#estatAccionsSortidaDataTable').on('draw.dt', function() {
 			/* <c:if test="${!heretat}"> */
 			// Posa la taula com a ordenable
 			$("#estatAccionsSortidaDataTable").tableDnD({
 		    	onDragClass: "drag",
-		    	onDrop: function(table, row) {	        	
+		    	onDrop: function(table, row) {
 		        	var pos = row.rowIndex - 1;
 		        	var id= obtenirId('#estatAccionsSortidaDataTable', pos);
 		        	if (pos != filaMovem)
@@ -158,10 +158,10 @@
 				}
 		    });
 			/* </c:if> */
-		  });		
-		
+		  });
+
 	});
-	
+
 		function canviarPosicioValidacio(taula, taulaId, id, pos) {
 		  	// Canvia la ordenació sempre amb ordre ascendent
 			$('#estatAccionsEntradaDataTable').DataTable().order([1, 'asc']);
@@ -176,12 +176,12 @@
 					console.log("Error canviant l'ordre: " + e);
 				},
 				complete: function() {
-			    	refrescarTaulaDades(taulaId); 
+			    	refrescarTaulaDades(taulaId);
 					webutilRefreshMissatges();
 					$(spin).remove();
 					$(input).show();
 				}
-			});	
+			});
 		}
 
 		function obtenirId(taulaId, pos){
@@ -189,29 +189,29 @@
 				var fila = filaMovem + 1;
 			}
 			else{
-			
+
 				if( filaMovem < pos){	//baixam elements
 					var fila = filaMovem + (pos-filaMovem)+1;
 				}else{					//pujam elements
 					var fila = filaMovem - (filaMovem-pos)+1;
 				}
 			}
-			id = $(taulaId + " tr:eq("+fila+")").attr("id");	
+			id = $(taulaId + " tr:eq("+fila+")").attr("id");
 			id2 = id.split("_");
 			return id2[1] ;
 		}
-	
-	
+
+
 	// ]]>
 	</script>
-	
+
 	<fieldset>
 		<legend>
 			<i class="fa fa-bolt text-primary"></i>
 			<i class="fa fa-sign-in text-primary"></i>
 		    <spring:message code="expedient.tipus.estat.accions.entrada.legend"></spring:message>
 		</legend>
-		
+
 		<table	id="estatAccionsEntradaDataTable"
 				data-toggle="datatable"
 				data-url="<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/accions/entrada/datatable"></c:url>"
@@ -228,14 +228,14 @@
 					<th data-col-name="id" data-template="#cellEstatAccionsEntradaTemplate" data-orderable="false" width="10%">
 						<script id="cellEstatAccionsEntradaTemplate" type="text/x-jsrender">
 						<c:if test="${!heretat}">
-					    	<a href="<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/accions/entrada/"></c:url>{{:id}}/delete"  class="btn btn-danger" data-toggle="ajax" data-confirm="<spring:message code="expedient.tipus.estat.accions.llistat.accio.esborrar.confirmacio"/>"><span class="fa fa-trash-o"></span></a>
+					    	<a aria-label="esborrar" href="<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/accions/entrada/"></c:url>{{:id}}/delete"  class="btn btn-danger" data-toggle="ajax" data-confirm="<spring:message code="expedient.tipus.estat.accions.llistat.accio.esborrar.confirmacio"/>"><span class="fa fa-trash-o"></span></a>
 						</c:if>
 					</script>
 					</th>
 				</tr>
 			</thead>
 		</table>
-		
+
 		<c:if test="${!heretat}">
 			<div class="row botons-titol text-left" width="100%">
 				<div class="col-sm-11">
@@ -248,18 +248,18 @@
 				<div class="col-sm-1">
 					<button id="btnAddAccioEntrada" class="btn btn-primary" style='${mostraCreate || mostraUpdate ? "display:none;" : ""}'><span id="spinEntrada" class="fa fa-plus"></span>&nbsp;<spring:message code="expedient.tipus.estat.accions.llistat.accio.afegir"/></button>
 				</div>
-			</div>	
+			</div>
 		</c:if>
 	</fieldset>
 
 	<fieldset>
-	
+
 		<legend>
 			<i class="fa fa-bolt text-primary"></i>
 			<i class="fa fa-sign-out text-primary"></i>
 			<spring:message code="expedient.tipus.estat.accions.sortida.legend"></spring:message>
 		</legend>
-		
+
 
 		<table	id="estatAccionsSortidaDataTable"
 				data-toggle="datatable"
@@ -277,14 +277,14 @@
 					<th data-col-name="id" data-template="#cellEstatAccionsSortidaTemplate" data-orderable="false" width="10%">
 						<script id="cellEstatAccionsSortidaTemplate" type="text/x-jsrender">
 						<c:if test="${!heretat}">
-					    	<a href="<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/accions/sortida/"></c:url>{{:id}}/delete"  class="btn btn-danger" data-toggle="ajax" data-confirm="<spring:message code="expedient.tipus.estat.accions.llistat.accio.esborrar.confirmacio"/>"><span class="fa fa-trash-o"></span></a>
+					    	<a aria-label="esborrar" href="<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/accions/sortida/"></c:url>{{:id}}/delete"  class="btn btn-danger" data-toggle="ajax" data-confirm="<spring:message code="expedient.tipus.estat.accions.llistat.accio.esborrar.confirmacio"/>"><span class="fa fa-trash-o"></span></a>
 						</c:if>
 					</script>
 					</th>
 				</tr>
 			</thead>
 		</table>
-		
+
 		<c:if test="${!heretat}">
 			<div class="row botons-titol text-left" width="100%">
 				<div class="col-sm-11">
@@ -297,9 +297,9 @@
 				<div class="col-sm-1">
 					<button id="btnAddAccioSortida" class="btn btn-primary" style='${mostraCreate || mostraUpdate ? "display:none;" : ""}'><span id="spinSortida" class="fa fa-plus"></span>&nbsp;<spring:message code="expedient.tipus.estat.accions.llistat.accio.afegir"/></button>
 				</div>
-			</div>	
-		</c:if>		
+			</div>
+		</c:if>
 	</fieldset>
 
 </body>
-		
+

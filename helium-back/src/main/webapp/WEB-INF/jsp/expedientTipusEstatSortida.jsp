@@ -20,7 +20,7 @@
 	<script src="<c:url value="/js/webutil.common.js"/>"></script>
 	<script src="<c:url value="/js/webutil.datatable.js"/>"></script>
 	<script src="<c:url value="/js/webutil.modal.js"/>"></script>
-	
+
 	<link href="<c:url value="/css/select2.css"/>" rel="stylesheet"/>
 	<link href="<c:url value="/css/select2-bootstrap.css"/>" rel="stylesheet"/>
 	<script src="<c:url value="/js/jquery/jquery.maskedinput.js"/>"></script>
@@ -31,14 +31,14 @@
 
 	<hel:modalHead/>
 </head>
-<body>			
+<body>
 	<div id="modal-botons" class="well">
 		<button type="button" class="btn btn-default" data-modal-cancel="true"><spring:message code="comu.boto.tancar"/></button>
 	</div>
 
 	<script type="text/javascript">
 	// <![CDATA[
-	           
+
      function refrescarTaulaDades(taulaId) {
 		try {
 			$(taulaId).dataTable().fnDraw();
@@ -46,20 +46,20 @@
 			// no hi ha cap taula de dades amb aquest id
 		}
 	}
-     
+
 	$(document).ready(function() {
 		$('#sortida').select2({
 		    width: '100%',
 		    theme: "bootstrap",
 		    minimumResultsForSearch: 10
 		});
-		
+
 		$('#btnAddSortida').click(function() {
-			
+
 			$('#sortida').select2("enable", false);
 			$('#btnAddSortida').addClass('disabled');
-			$('#spinSortida', this).removeClass("fa-plus").addClass("fa-cog").addClass("fa-spin");	
-			
+			$('#spinSortida', this).removeClass("fa-plus").addClass("fa-cog").addClass("fa-spin");
+
 			var estatSortidaId = $('#sortida').val();
 			$.ajax({
 			    url:"<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/sortida/add/"></c:url>" + estatSortidaId,
@@ -67,7 +67,7 @@
 			    dataType: 'json',
 			    cache: false,
 			    success: function(data) {
-			    	refrescarTaulaDades('#estatSortidaDataTable'); 
+			    	refrescarTaulaDades('#estatSortidaDataTable');
 			    },
 			    error: function(jqXHR, textStatus, errorThrown) {
 			    	console.log("Error afegint l'estat de sortida a l'estat: [" + textStatus + "] " + errorThrown);
@@ -81,13 +81,13 @@
 			});
 		});
 	});
-		
-	
+
+
 	// ]]>
 	</script>
-	
+
 	<fieldset>
-	
+
 
 		<table	id="estatSortidaDataTable"
 				data-toggle="datatable"
@@ -102,14 +102,14 @@
 					<th data-col-name="id" data-template="#cellEstatAccionsSortidaTemplate" data-orderable="false" width="10%">
 						<script id="cellEstatAccionsSortidaTemplate" type="text/x-jsrender">
 						<c:if test="${!heretat}">
-					    	<a href="<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/sortida/"></c:url>{{:id}}/delete"  class="btn btn-danger" data-toggle="ajax" data-confirm="<spring:message code="expedient.tipus.estat.sortida.llistat.accio.esborrar.confirmacio"/>"><span class="fa fa-trash-o"></span></a>
+					    	<a aria-label="esborrar" href="<c:url value="/expedientTipus/${expedientTipus.id}/estat/${estat.id}/sortida/"></c:url>{{:id}}/delete"  class="btn btn-danger" data-toggle="ajax" data-confirm="<spring:message code="expedient.tipus.estat.sortida.llistat.accio.esborrar.confirmacio"/>"><span class="fa fa-trash-o"></span></a>
 						</c:if>
 					</script>
 					</th>
 				</tr>
 			</thead>
 		</table>
-		
+
 		<c:if test="${!heretat}">
 			<div class="row botons-titol text-left" width="100%">
 				<div class="col-sm-11">
@@ -122,9 +122,9 @@
 				<div class="col-sm-1">
 					<button id="btnAddSortida" class="btn btn-primary" style='${mostraCreate || mostraUpdate ? "display:none;" : ""}'><span id="spinSortida" class="fa fa-plus"></span>&nbsp;<spring:message code="expedient.tipus.estat.sortida.llistat.accio.afegir"/></button>
 				</div>
-			</div>	
-		</c:if>		
+			</div>
+		</c:if>
 	</fieldset>
 
 </body>
-		
+

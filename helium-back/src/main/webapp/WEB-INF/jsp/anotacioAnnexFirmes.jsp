@@ -18,7 +18,7 @@
 			<h3 class="panel-title">
 				<spring:message code="anotacio.annex.detalls.camp.firma"/> ${status.index + 1}
 				<c:if test="${firma.autofirma}">
-					(<spring:message code="anotacio.annex.detalls.camp.firma.autoFirma"/> 
+					(<spring:message code="anotacio.annex.detalls.camp.firma.autoFirma"/>
 						<span class="fa fa-info-circle" title="<spring:message code="anotacio.annex.detalls.camp.firma.autoFirma.info" />"></span>)
 				</c:if>
 			</h3>
@@ -38,7 +38,7 @@
 					<td><strong><spring:message code="anotacio.annex.detalls.camp.fitxer"/></strong></td>
 					<td>
 						${firma.fitxerNom}
-						<a href="<c:url value="/modal/expedientPeticio/descarregarFirma/${annexId}"/>" class="btn btn-default btn-sm pull-right">
+						<a aria-label="descarregar" href="<c:url value="/modal/expedientPeticio/descarregarFirma/${annexId}"/>" class="btn btn-default btn-sm pull-right">
 							<span class="fa fa-download"  title="<spring:message code="anotacio.annex.detalls.camp.fitxer.descarregar"/>"></span>
 						</a>
 					</td>
@@ -63,7 +63,7 @@
 								<th><spring:message code="anotacio.annex.detalls.camp.firmaDetalls.emissor"/></th>
 							</tr>
 						<tbody>
-						<c:forEach var="detall" items="${firma.detalls}">	
+						<c:forEach var="detall" items="${firma.detalls}">
 							<tr>
 								<td>
 									<c:if test="${not empty detall.data}"><fmt:formatDate value="${detall.data}" pattern="dd/MM/yyyy HH:mm:ss"/></c:if>

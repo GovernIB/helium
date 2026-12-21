@@ -52,8 +52,8 @@
 	<script id="tableButtonsAfectatsDp" type="text/x-jsrender">
 		<div style="text-align:right">
 			<div id="btnTramitacio" class="btn-group">
-				<a class="btn btn-default" href="../../../expedientTipus/${expedientTipus.id}/afectatsDp/${definicioProces.id}/all" data-toggle="ajax" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
-				<a class="btn btn-default" href="../../../expedientTipus/${expedientTipus.id}/afectatsDp/${definicioProces.id}/clear" data-toggle="ajax" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
+				<a class="btn btn-default" href="../../../expedientTipus/${expedientTipus.id}/afectatsDp/${definicioProces.id}/all" data-toggle="ajax" aria-label="seleccionar-ho tot" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
+				<a class="btn btn-default" href="../../../expedientTipus/${expedientTipus.id}/afectatsDp/${definicioProces.id}/clear" data-toggle="ajax" aria-label="netejar seleccio" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
 				<a class="btn btn-default" href="../../../expedientTipus/${expedientTipus.id}/eliminarLogs/${definicioProces.id}"><spring:message code="defproc.llistat.llistar.afectats.buidar.logs"/>&nbsp;<span id="eliminacioMassivaCount" class="badge">&nbsp;</span></a>
 			</div>
 		</div>

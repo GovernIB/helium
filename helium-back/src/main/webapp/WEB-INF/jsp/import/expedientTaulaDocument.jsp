@@ -66,6 +66,7 @@
 												<c:if test="${extensio == 'pdf' or extensio == 'pdt' or extensio == 'docx' or extensio == 'odt'}">
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/preview" />'
 														data-rdt-link-modal="true"
+														aria-label="preview"
 														data-rdt-link-modal-maximize="true"
 														data-rdt-link-callback="recargarPanel(${document.processInstanceId});"
 														class="icon modificar fa-stack"
@@ -77,6 +78,7 @@
 												<c:if test="${!document.signat && expedient.permisDocManagement && !document.notificat && !document.pinbal}">
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/update" />'
 														data-rdt-link-modal="true"
+														aria-label="editar"
 														data-rdt-link-modal-min-height="265"
 														data-rdt-link-callback="recargarPanel(${document.processInstanceId});"
 														class="icon modificar" >
@@ -87,6 +89,7 @@
 												<c:if test="${document.notificable && expedient.tipus.notibActiu}">
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/notificar" />'
 														data-rdt-link-modal="true"
+														aria-label="notificar"
 														data-rdt-link-modal-min-height="265"
 														data-rdt-link-callback="recargarPanel(${document.processInstanceId});"
 														class="icon modificar"
@@ -103,7 +106,7 @@
 														<c:when test="${not expedient.arxiuActiu}">
 															<c:choose>
 																<c:when test="${not empty document.signaturaUrlVerificacio}">
-																	<a class="icon signature" href="${document.signaturaUrlVerificacio}" target="_blank">
+																	<a class="icon signature" aria-label="signature" href="${document.signaturaUrlVerificacio}" target="_blank">
 																		<span class="fa fa-2x fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span>
 																	</a>
 																</c:when>
@@ -112,6 +115,7 @@
 																<a 	class="icon signature fa-stack fa-2x"
 																	data-rdt-link-confirm="<spring:message code='expedient.document.confirm_esborrar_signatures' />"
 																	data-rdt-link-ajax=true
+																	aria-label="esborrar_signatura"
 																	href='<c:url value="/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/signatura/esborrar"/>'
 																	data-rdt-link-callback="esborrarSignatura(${document.id});"
 																	title="<spring:message code='expedient.document.esborrar.signatures' />">
@@ -125,13 +129,13 @@
 															<c:choose>
 																<c:when test="${document.ntiCsv != null}">
 																	<!--  Url del ConCSV -->
-																	<a class="icon signature" href="${document.signaturaUrlVerificacio}" target="_blank">
+																	<a class="icon signature" aria-label="signatura" href="${document.signaturaUrlVerificacio}" target="_blank">
 																		<span class="fa fa-2x fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span>
 																	</a>
 																</c:when>
 																<c:otherwise>
 																	<!-- S'ha de consultar el CSV -->
-																	<a class="icon signature" href="<c:url value="/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/signatura/verificarCsv"></c:url>" target="_blank">
+																	<a class="icon signature" aria-label="verificar_signatura" href="<c:url value="/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/signatura/verificarCsv"></c:url>" target="_blank">
 																		<span class="fa fa-2x fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span>
 																	</a>
 																</c:otherwise>
@@ -142,6 +146,7 @@
 												<c:if test="${document.registrat}">
 													<a 	data-rdt-link-modal="true"
 														class="icon registre"
+														aria-label="verificar_registre"
 														href="<c:url value='/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/registre/verificar'/>">
 														<span class="fa fa-book fa-2x" title="<spring:message code='expedient.document.registrat' />"></span>
 													</a>
@@ -159,6 +164,7 @@
 													<a 	class="icon fa fa-trash-o fa-2x"
 														data-rdt-link-confirm="${esborrarConfirmacioMsg}"
 														data-rdt-link-ajax=true
+														aria-label="esborrar"
 														href='<c:url value="/expedient/${expedientId}/proces/${procesId}/document/${document.id}/esborrar"/>'
 														data-rdt-link-callback="recargarPanel(${document.processInstanceId});"
 														title="<spring:message code='expedient.document.esborrar'/>">
@@ -190,6 +196,7 @@
 													</c:choose>
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/pendentSignatura" />'
 																data-rdt-link-modal="true"
+																aria-label="pendent_portasignatura"
 																data-rdt-link-modal-maximize="false"
 																data-rdt-link-modal-min-height="400"
 																data-rdt-link-callback="recargarPanel(${document.processInstanceId});"
@@ -201,6 +208,7 @@
 												<c:if test="${!document.signat && expedient.permisDocManagement && (empty psignaPendentActual || psignaPendentActual.rebutjadaProcessada) && document.portafirmesActiu}">
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/enviarPortasignatures" />'
 														data-rdt-link-modal="true"
+														aria-label="enviar_portasignatura"
 														data-rdt-link-modal-maximize="false"
 														data-rdt-link-modal-min-height="400"
 														data-rdt-link-callback="recargarPanel(${document.processInstanceId});"
@@ -211,6 +219,7 @@
 												<c:if test="${!document.signat && expedient.permisDocManagement && empty psignaPendentActual && !document.notificat}">
 													<a 	href='<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.id}/firmaPassarela" />'
 														data-rdt-link-modal="true"
+														aria-label="firma_passarela"
 														data-rdt-link-modal-min-height="400"
 														data-rdt-link-callback="recargarPanel(${document.processInstanceId});"
 														class="icon firmaPassarela hiddenInfo">
@@ -288,7 +297,7 @@
 							</c:if>
 
 							<span class="dropdown" style="position: absolute; right: 0; top: 0;">
-								<a class="linkNti dropdown-toggle hiddenInfo" data-toggle="dropdown" href="#">
+								<a aria-label="dropdown" class="linkNti dropdown-toggle hiddenInfo" data-toggle="dropdown" href="#">
 									<span style="font-size: 19px;background-color: #ffffff;color: #2979b5;font-weight: bold;padding: 0 0.5em;">
 										<i class="fa fa-ellipsis-v" />
 									</span>

@@ -462,7 +462,7 @@
 							{{/if}}
 
 							{{if errorFinalitzacio != null || marcadaFinalitzar != null || iniciFinalitzacio != null}}
-								<a data-rdt-link-modal="true" href="<c:url value="/modal/expedient/{{:expedientId}}/execucioInfo/{{:id}}"/>">
+								<a aria-label="info" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/{{:expedientId}}/execucioInfo/{{:id}}"/>">
 								<span class="segon-pla-icona" id="spi-{{:id}}">
 									{{if errorFinalitzacio != null}}
 										<i class="fa fa-exclamation-circle fa-lg error" title="<spring:message code="error.finalitzar.tasca"/>: {{:errorFinalitzacio}}"></i>
@@ -560,8 +560,8 @@
 			<div id="btnTramitacio" class="btn-group">
 				<c:choose>
 					<c:when test="${tascaConsultaCommand.consultaTramitacioMassivaTascaId == null}">
-						<a class="btn btn-default" href="tasca/seleccioTots" data-rdt-link-ajax="true" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
-						<a id="botoNetejarSeleccio" class="btn btn-default" href="tasca/seleccioNetejar" data-rdt-link-ajax="true" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
+						<a class="btn btn-default" href="tasca/seleccioTots" data-rdt-link-ajax="true" aria-label="seleccionar-ho tot" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
+						<a id="botoNetejarSeleccio" class="btn btn-default" href="tasca/seleccioNetejar" data-rdt-link-ajax="true" aria-label="netejar seleccio" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
 						<button class="btn btn-default" data-toggle="dropdown"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.accions"/>&nbsp;<span id="reasignacioMassivaCount" class="badge">&nbsp;&nbsp;</span>&nbsp;<span class="caret"></span></button>
   						<ul class="dropdown-menu">
 							<li id="liTramitacioMassiva" class="disabled"><a href="<c:url value="tasca//massiva"/>"><spring:message code="expedient.llistat.tramitacio.massiva"/></a></li>
@@ -571,8 +571,8 @@
   						</ul>
 					</c:when>
 					<c:otherwise>
-						<a class="btn btn-default" onclick="marcarTotesVisibles(true)" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
-						<a id="botoNetejarSeleccio" class="btn btn-default" onclick="marcarTotesVisibles(false)" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
+						<a class="btn btn-default" onclick="marcarTotesVisibles(true)" aria-label="seleccionar-ho tot" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
+						<a id="botoNetejarSeleccio" class="btn btn-default" onclick="marcarTotesVisibles(false)" aria-label="netejar seleccio" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
 						<button class="btn btn-default" data-toggle="dropdown"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.accions"/>&nbsp;<span id="reasignacioMassivaCount" class="badge">&nbsp;&nbsp;</span>&nbsp;<span class="caret"></span></button>
  						<ul class="dropdown-menu">
 							<li><a href="<c:url value="/modal/tasca/massivaTramitacioTasca"/>" onclick="botoMassiuClick(this)" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true"><spring:message code="expedient.llistat.tramitacio.massiva"/></a></li>

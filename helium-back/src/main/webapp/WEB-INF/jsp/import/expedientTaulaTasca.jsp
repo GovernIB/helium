@@ -49,7 +49,7 @@
 				</c:if>
 			</div>
 			<c:if test="${not empty tasca.errorFinalitzacio or not empty tasca.marcadaFinalitzar or not empty tasca.iniciFinalitzacio}">
-				<a class="icon" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/execucioInfo/${tasca.id}"/>">
+				<a class="icon" aria-label="info" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedient.id}/execucioInfo/${tasca.id}"/>">
 				<span class="segon-pla-icona" id="spi-${tasca.id}">
 				<c:choose>
 					<c:when test="${not empty tasca.errorFinalitzacio}">
@@ -71,7 +71,7 @@
 		<td><fmt:formatDate value="${tasca.dueDate}" pattern="dd/MM/yyyy"/></td>
 		<td>
 			<div class="btn-group">
-				<a class="btn btn-primary dropdown-toggle" data-toggle="dropdown" href="#"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.accions"/> <span class="caret"></span></a>
+				<a class="btn btn-primary dropdown-toggle" aria-label="dropdown" data-toggle="dropdown" href="#"><span class="fa fa-cog"></span>&nbsp;<spring:message code="comu.boto.accions"/> <span class="caret"></span></a>
 				<ul id="dropdown-menu-${tasca.id}" class="dropdown-menu">
 					<c:if test="${tasca.open and not tasca.suspended and tasca.assignee == dadesPersona.codi and tasca.assignadaUsuariActual}">
 						<li><a id="tramitar-tasca-${tasca.id}" href="<c:url value="/modal/tasca/${tasca.id}"/>" class="icon" data-rdt-link-callback="recarregarLlistatTasques(${procesId},${tasca.id});" data-rdt-link-modal="true" data-rdt-link-modal-maximize="true"><span class="fa fa-folder-open"></span> <spring:message code="tasca.llistat.accio.tramitar"/></a></li>
