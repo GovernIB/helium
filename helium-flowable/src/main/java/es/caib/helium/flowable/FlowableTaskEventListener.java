@@ -1,5 +1,6 @@
 package es.caib.helium.flowable;
 
+import java.util.Date;
 import java.util.function.Supplier;
 
 import es.caib.helium.bpmn.engine.WTaskInstance;
@@ -7,6 +8,8 @@ import es.caib.helium.logic.intf.bpmn.MotorHeliumService;
 import es.caib.helium.logic.intf.bpmn.MotorHeliumService.EstatTasca;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.flowable.bpmn.model.BpmnModel;
+import org.flowable.bpmn.model.FlowElement;
 import org.flowable.common.engine.api.delegate.event.*;
 import org.flowable.common.engine.impl.cfg.TransactionState;
 import org.flowable.common.engine.impl.interceptor.CommandConfig;
@@ -109,6 +112,9 @@ public class FlowableTaskEventListener implements FlowableEventListener {
 				}
 
 				if (taskCreated)
+					vincularTermini(currentTask);
+
+				if (taskCreated)
 					motorHeliumService.get().tascaCreada(taskId);
 
 				WTaskInstance taskInstance = FlowableEngineImpl.toWTaskInstance(currentTask);
@@ -118,6 +124,29 @@ public class FlowableTaskEventListener implements FlowableEventListener {
 			}
 			return null;
 		});
+	}
+
+	/**
+	 * Si la tasca es va declarar amb un termini ({@code <helium:termini codi="..."/>}): vincula el termini
+	 * iniciat de la instància a la tasca i posa la seva data de fi (amb l'aturada actual) com a dueDate.
+	 * Va abans de tascaCreada perquè el refresc de Helium copiï la dueDate ja posada. Sense termini iniciat
+	 * amb aquest codi, la tasca queda sense canvis.
+	 */
+	private void vincularTermini(TaskEntity currentTask) {
+		BpmnModel bpmnModel = processEngineConfiguration.getRepositoryService()
+			.getBpmnModel(currentTask.getProcessDefinitionId());
+		FlowElement flowElement = bpmnModel != null
+			? bpmnModel.getFlowElement(currentTask.getTaskDefinitionKey())
+			: null;
+		String codiTermini = FlowableHeliumBpmn.llegirTermini(flowElement);
+		if (codiTermini == null) {
+			return;
+		}
+		Date dataFi = motorHeliumService.get().vincularTerminiTasca(
+			currentTask.getProcessInstanceId(), currentTask.getId(), codiTermini);
+		if (dataFi != null) {
+			processEngineConfiguration.getTaskService().setDueDate(currentTask.getId(), dataFi);
+		}
 	}
 
 	@Override

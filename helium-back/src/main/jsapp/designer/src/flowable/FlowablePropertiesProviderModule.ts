@@ -19,6 +19,7 @@ import { createHeliumParametresGroup } from '../helium/HeliumHandlerPropertiesGr
 import { createJavaFieldsPropertiesGroup } from './JavaFieldsPropertiesGroup';
 import { createDadesSubprocesGroup } from '../helium/DadesSubprocesGroup';
 import { createAjudaAmbitGroup } from '../helium/AjudaAmbitGroup';
+import { createTerminiPropertiesGroup } from '../helium/TerminiPropertiesGroup';
 
 const LOW_PRIORITY = 50;
 
@@ -71,6 +72,7 @@ FlowablePropertiesProvider.prototype.getGroups = function (
         }
         if (is(element, 'bpmn:UserTask')) {
             groups.push(createUserTaskPropertiesGroup());
+            groups.push(createTerminiPropertiesGroup());
         }
         if (is(element, 'bpmn:ServiceTask')) {
             groups.push(createServiceTaskPropertiesGroup());

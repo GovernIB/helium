@@ -1,7 +1,7 @@
 /**
  * Comunicació amb l'IDE quan l'editor s'executa dins el plugin d'IntelliJ (helium-intellij-plugin).
  *
- * En aquest mode no hi ha servidor de Helium: el diagrama i el catàleg de handlers arriben de l'IDE i cada canvi del
+ * En aquest mode no hi ha servidor de Helium: el diagrama, el catàleg de handlers i els terminis arriben de l'IDE i cada canvi del
  * diagrama s'envia a l'IDE, que el desa al document del fitxer. El document és la font de veritat: si es modifica
  * des de l'editor de text, l'IDE torna a carregar el XML aquí.
  *
@@ -15,11 +15,14 @@
  *      {tipus: 'error', missatge}     error en importar el XML
  *      {tipus: 'repintar'}            l'IDE ha de tornar a pintar la vista (vegeu demanarRepintat)
  *  - IDE → editor, amb les funcions de window.heliumIde (registrarIde):
- *      carregar(xml, handlers)        primera càrrega
+ *      carregar(xml, handlers, terminis)  primera càrrega (terminis opcional: les versions antigues del plugin
+ *                                         no l'envien i el desplegable de terminis queda buit, amb el valor actual)
  *      actualitzar(xml)               el document ha canviat fora de l'editor
  *      handlers(handlers)             catàleg de handlers (p. ex. quan l'IDE acaba d'indexar el projecte)
+ *      terminis(terminis)             terminis configurats disponibles per al desplegable de la tasca d'usuari
  */
 import type { HandlerDto } from './flowable/handlers';
+import type { TerminiDto } from './helium/terminis';
 
 export type MissatgeIde =
     | { tipus: 'preparat' }
@@ -30,9 +33,10 @@ export type MissatgeIde =
     | { tipus: 'repintar' };
 
 export interface ReceptorIde {
-    carregar: (xml: string, handlers: HandlerDto[]) => void;
+    carregar: (xml: string, handlers: HandlerDto[], terminis?: TerminiDto[]) => void;
     actualitzar: (xml: string) => void;
     handlers: (handlers: HandlerDto[]) => void;
+    terminis: (terminis: TerminiDto[]) => void;
 }
 
 declare global {

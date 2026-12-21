@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -90,6 +91,45 @@ public class DefinicioProcesEditorController extends BaseDefinicioProcesControll
 			}
 		}
 		return handlers;
+	}
+
+	/**
+	 * Retorna els terminis que es poden associar a una tasca d'usuari des de l'editor (pel desplegable
+	 * «Termini», que es desa com a {@code <helium:termini codi="..."/>}).
+	 *
+	 * <p>En execució el codi es resol segons si el tipus d'expedient té informació pròpia
+	 * ({@code HeliumApiImpl.termini}): del tipus d'expedient o de la definició de procés. Per això es
+	 * retornen els dos conjunts, sense duplicats per codi (guanya el de la definició) i ordenats per codi.</p>
+	 */
+	@RequestMapping(value = "/{jbmpKey}/{definicioProcesId}/list/terminis", method = RequestMethod.GET)
+	@ResponseBody
+	public List<TerminiDto> terminis(
+			HttpServletRequest request,
+			@PathVariable String jbmpKey,
+			@PathVariable Long definicioProcesId) {
+		List<TerminiDto> terminis = new ArrayList<>();
+		EntornDto entornActual = SessionHelper.getSessionManager(request).getEntornActual();
+		if (entornActual != null) {
+			try {
+				terminis.addAll(definicioProcesService.terminiFindAll(definicioProcesId));
+			} catch (Exception e) {
+				logger.error("Error carregant els terminis de la definició de procés: " + e.getMessage(), e);
+			}
+			try {
+				DefinicioProcesDto definicioProces = definicioProcesService.findById(definicioProcesId);
+				if (definicioProces != null && definicioProces.getExpedientTipus() != null) {
+					for (TerminiDto termini : terminiService.findAll(definicioProces.getExpedientTipus().getId(), null)) {
+						if (terminis.stream().noneMatch(t -> termini.getCodi().equals(t.getCodi()))) {
+							terminis.add(termini);
+						}
+					}
+				}
+			} catch (Exception e) {
+				logger.error("Error carregant els terminis del tipus d'expedient: " + e.getMessage(), e);
+			}
+		}
+		terminis.sort(Comparator.comparing(TerminiDto::getCodi, Comparator.nullsLast(Comparator.naturalOrder())));
+		return terminis;
 	}
 
 	private static final Log logger = LogFactory.getLog(DefinicioProcesEditorController.class);

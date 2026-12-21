@@ -1,9 +1,12 @@
 package es.caib.helium.logic.bpmn;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -11,7 +14,9 @@ import org.springframework.stereotype.Component;
 import es.caib.comanda.model.management.TascaEstat;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.engine.WTaskInstance;
+import es.caib.helium.bpmn.exception.HeliumHandlerException;
 import es.caib.helium.bpmn.handler.HeliumBpmnHandler;
+import es.caib.helium.bpmn.model.TerminiIniciatInfo;
 import es.caib.helium.logic.intf.bpmn.MotorHeliumService;
 import es.caib.helium.commons.dto.PersonaDto;
 import es.caib.helium.logic.helper.ComandaHelper;
@@ -23,6 +28,7 @@ import es.caib.helium.logic.intf.service.TascaService;
 import es.caib.helium.persistence.entity.DefinicioProces;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
+import es.caib.helium.persistence.repository.TerminiIniciatRepository;
 
 /**
  * Serveis de Helium per a la implementació del motor BPMN 2.0 ({@link MotorHeliumService}). Les dependències
@@ -49,6 +55,10 @@ public class MotorHeliumServiceImpl implements MotorHeliumService {
 	private TascaService tascaService;
 	@Autowired @Lazy
 	private ComandaHelper comandaHelper;
+	@Autowired @Lazy
+	private TerminiIniciatRepository terminiIniciatRepository;
+
+	private static final Logger logger = LoggerFactory.getLogger(MotorHeliumServiceImpl.class);
 
 	@Override
 	public Map<String, Object> getDadesProces(String processInstanceId) {
@@ -96,6 +106,30 @@ public class MotorHeliumServiceImpl implements MotorHeliumService {
 	@Override
 	public void tascaCreada(String taskId) {
 		tascaService.refrescar(taskId);
+	}
+
+	@Override
+	public Date vincularTerminiTasca(String processInstanceId, String taskId, String terminiCodi) {
+		TerminiIniciatInfo terminiIniciat;
+		try {
+			terminiIniciat = getHeliumApi(processInstanceId).getTerminiIniciat(terminiCodi);
+		} catch (HeliumHandlerException ex) {
+			// El codi del BPMN no correspon a cap termini configurat: la tasca es crea igualment, sense dueDate de termini
+			logger.warn("No s'ha pogut vincular el termini '{}' a la tasca {} del procés {}: {}",
+				terminiCodi, taskId, processInstanceId, ex.getMessage());
+			return null;
+		}
+		if (terminiIniciat == null) {
+			// Cap termini iniciat amb aquest codi a la instància: res a vincular
+			return null;
+		}
+		if (!taskId.equals(terminiIniciat.getTaskInstanceId())) {
+			terminiIniciatRepository.findById(terminiIniciat.getId()).ifPresent(termini -> {
+				termini.setTaskInstanceId(taskId);
+				terminiIniciatRepository.save(termini);
+			});
+		}
+		return terminiIniciat.getDataFiAmbAturadaActual();
 	}
 
 	@Override

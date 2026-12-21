@@ -13,7 +13,9 @@ import {
 import FlowablePropertiesProviderModule from './flowable/FlowablePropertiesProviderModule';
 import TraduccionsModule from './helium/traduccions';
 import ElementsNoSuportatsModule from './helium/ElementsNoSuportats';
+import IconaTerminiModule from './helium/IconaTermini';
 import {establirHandlers, fetchHandlers, getHandlersSync} from './flowable/handlers';
+import {establirTerminis, fetchTerminis} from './helium/terminis';
 import {demanarRepintat, enviarIde, esModeIde, registrarIde} from './ide';
 
 import Modal from './components/Modal';
@@ -184,6 +186,7 @@ const App = () => {
                 FlowablePropertiesProviderModule,
                 TraduccionsModule,
                 ElementsNoSuportatsModule,
+                IconaTerminiModule,
                 //CamundaPlatformPropertiesProviderModule
             ],
             moddleExtensions: {
@@ -219,6 +222,7 @@ const App = () => {
 
         await loadData();
         await fetchHandlers();
+        await fetchTerminis();
 
         if (isNew) {
             await modelerRef.current.createDiagram();
@@ -305,8 +309,9 @@ const App = () => {
             }
         };
         registrarIde({
-            carregar: (xml, handlers) => {
+            carregar: (xml, handlers, terminis) => {
                 establirHandlers(handlers || []);
+                establirTerminis(terminis || []);
                 importar(xml || '', vistaDesada());
             },
             actualitzar: (xml) => {
@@ -315,6 +320,11 @@ const App = () => {
             handlers: (handlers) => {
                 establirHandlers(handlers || []);
                 // Torna a pintar el plafó perquè l'element seleccionat vegi el catàleg nou
+                eventBus.fire('propertiesPanel.providersChanged');
+            },
+            terminis: (terminis) => {
+                establirTerminis(terminis || []);
+                // Torna a pintar el plafó perquè l'element seleccionat vegi els terminis nous
                 eventBus.fire('propertiesPanel.providersChanged');
             },
         });

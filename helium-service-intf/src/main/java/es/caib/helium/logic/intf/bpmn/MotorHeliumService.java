@@ -1,5 +1,6 @@
 package es.caib.helium.logic.intf.bpmn;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -49,6 +50,19 @@ public interface MotorHeliumService {
 
 	/** S'ha creat una tasca al bpmn: Helium n'actualitza la informació (llistat de tasques...). */
 	void tascaCreada(String taskId);
+
+	/**
+	 * S'ha creat una tasca d'usuari declarada amb un termini ({@code <helium:termini codi="..."/>}): vincula
+	 * el termini iniciat d'aquest codi a la instància de procés de la tasca amb la tasca
+	 * ({@code TerminiIniciat.taskInstanceId}) i retorna la seva data de fi amb l'aturada actual
+	 * ({@code TerminiIniciatInfo.getDataFiAmbAturadaActual()}), perquè el bpmn la posi com a
+	 * {@code dueDate} de la tasca.
+	 *
+	 * @return la data de fi del termini iniciat, o null si a la instància no hi ha cap termini iniciat amb
+	 *         aquest codi (o el codi no correspon a cap termini configurat): en aquest cas la tasca no es vincula
+	 *         ni se li canvia la dueDate.
+	 */
+	Date vincularTerminiTasca(String processInstanceId, String taskId, String terminiCodi);
 
 	/** Ha canviat l'estat d'una tasca: Helium ho comunica (p. ex. a COMANDA). */
 	void tascaEstatModificat(WTaskInstance tasca, EstatTasca estat);
