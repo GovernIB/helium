@@ -202,8 +202,8 @@
     "agrupacio": "EXPEDIENTS"
   },
   {
-    "classe": "es.caib.helium.logic.bpmn.ExpedientBuidaLogHandler",
-    "nom": "Buidar els logs",
+    "classe": "es.caib.helium.logic.bpmn.ExpedientEliminarRetrocesHandler",
+    "nom": "Eliminar la informació de retrocés",
     "descripcio": "Aquest handler ens permet buidar els logs de l'expedient.",
     "parametres": [],
     "agrupacio": "EXPEDIENTS"

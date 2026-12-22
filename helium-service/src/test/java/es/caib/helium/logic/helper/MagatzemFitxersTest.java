@@ -241,10 +241,10 @@ class MagatzemFitxersTest {
 		});
 	}
 
-	private static RetrocesOperacio operacio(Long expedientId, Long logId) {
+	private static RetrocesOperacio operacio(Long expedientId, Long accioId) {
 		RetrocesOperacio operacio = new RetrocesOperacio();
 		operacio.setExpedientId(expedientId);
-		operacio.setLogId(logId);
+		operacio.setAccioId(accioId);
 		return operacio;
 	}
 

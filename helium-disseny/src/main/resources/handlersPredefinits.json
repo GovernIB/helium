@@ -180,8 +180,8 @@
         "retroces" : "SENSE_EFECTES_EXTERNS"
     },
     {
-        "classe" : "es.caib.helium.logic.bpmn.ExpedientBuidaLogHandler",
-        "nom" : "Buidar els logs",
+        "classe" : "es.caib.helium.logic.bpmn.ExpedientEliminarRetrocesHandler",
+        "nom" : "Eliminar la informació de retrocés",
         "descripcio" : "Elimina la informació de retrocés de l'expedient: les operacions fetes fins ara ja no es podran retrocedir. L'auditoria es conserva.",
         "parametres" : [],
         "agrupacio" : "EXPEDIENTS",

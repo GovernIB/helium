@@ -29,7 +29,7 @@ public class DocumentVersionsRetrocesDto implements Serializable {
 	@Setter
 	public static class Versio implements Serializable {
 		/** Operació (log) d'abans de la qual és la versió. */
-		private Long logId;
+		private Long accioId;
 		private Date data;
 		private String usuari;
 		/** Operació que la va substituir. */

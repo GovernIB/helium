@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.Date;
 
 import es.caib.helium.commons.dto.AuditoriaFiltreDto;
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,7 +21,7 @@ public class AuditoriaFiltreCommand implements Serializable {
 	private Long expedientTipusId;
 	private String usuari;
 	private String expedientNumero;
-	private ExpedientLogCategoriaEnumDto categoria;
+	private AuditoriaCategoriaEnumDto categoria;
 	private OrigenOperacioEnumDto origen;
 	private String resultat;
 	private Date dataInici;

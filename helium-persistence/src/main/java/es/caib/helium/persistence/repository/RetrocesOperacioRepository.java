@@ -18,9 +18,9 @@ import es.caib.helium.persistence.entity.RetrocesOperacio;
  */
 public interface RetrocesOperacioRepository extends JpaRepository<RetrocesOperacio, Long> {
 
-	RetrocesOperacio findByLogId(Long logId);
+	RetrocesOperacio findByAccioId(Long accioId);
 
-	List<RetrocesOperacio> findByLogIdIn(Collection<Long> logIds);
+	List<RetrocesOperacio> findByAccioIdIn(Collection<Long> accioIds);
 
 	/**
 	 * Operacions de l'expedient a partir d'una (inclosa), de la més recent a la més antiga. L'ordre és per data: amb

@@ -29,8 +29,8 @@ import es.caib.helium.back.helper.MissatgesHelper;
 import es.caib.helium.back.helper.SessionHelper;
 import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import es.caib.helium.commons.dto.EntornDto;
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 import es.caib.helium.commons.dto.ExpedientTipusDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.commons.dto.PaginaDto;
@@ -68,7 +68,7 @@ public class AuditoriaController extends BaseController {
 		}
 		model.addAttribute(getFiltreCommand(request));
 		model.addAttribute("expedientsTipus", tipus);
-		model.addAttribute("categories", ExpedientLogCategoriaEnumDto.values());
+		model.addAttribute("categories", AuditoriaCategoriaEnumDto.values());
 		model.addAttribute("origens", OrigenOperacioEnumDto.values());
 		model.addAttribute("elementsConsulta", AuditoriaConsultaElementEnumDto.values());
 		return "auditoria";
@@ -91,13 +91,13 @@ public class AuditoriaController extends BaseController {
 	@ResponseBody
 	public DatatablesResponse datatable(HttpServletRequest request) {
 		PaginacioParamsDto paginacioParams = DatatablesHelper.getPaginacioDtoFromRequest(request);
-		PaginaDto<ExpedientLogDto> pagina = expedientRegistreService.auditoriaFind(
+		PaginaDto<AuditoriaAccioDto> pagina = expedientRegistreService.auditoriaFind(
 				entornId(request),
 				getFiltreCommand(request).toDto(),
 				paginacioParams);
 		if (pagina.getContingut() != null) {
-			for (ExpedientLogDto fila : pagina.getContingut()) {
-				fila.setAccioText(textAccioLog(request, fila.getAccioTipus(), fila.isExpedientPerEstats()));
+			for (AuditoriaAccioDto fila : pagina.getContingut()) {
+				fila.setAccioText(textAccioAuditoria(request, fila.getAccioTipus(), fila.isExpedientPerEstats()));
 			}
 		}
 		return DatatablesHelper.getDatatableResponse(request, null, pagina);
@@ -150,16 +150,16 @@ public class AuditoriaController extends BaseController {
 		PaginacioParamsDto totes = new PaginacioParamsDto();
 		totes.setPaginaNum(0);
 		totes.setPaginaTamany(0);
-		PaginaDto<ExpedientLogDto> pagina = expedientRegistreService.auditoriaFind(
+		PaginaDto<AuditoriaAccioDto> pagina = expedientRegistreService.auditoriaFind(
 				entornId(request),
 				getFiltreCommand(request).toDto(),
 				totes);
-		List<ExpedientLogDto> files = pagina.getContingut() != null ? pagina.getContingut() : new ArrayList<ExpedientLogDto>();
+		List<AuditoriaAccioDto> files = pagina.getContingut() != null ? pagina.getContingut() : new ArrayList<AuditoriaAccioDto>();
 		SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 		StringBuilder csv = new StringBuilder();
 		csv.append("id;operacio;data;usuari;tipus;expedient;accio;descripcio;categoria;origen;execucioMassiva;resultat;error;canvis\n");
 		int n = 0;
-		for (ExpedientLogDto fila : files) {
+		for (AuditoriaAccioDto fila : files) {
 			if (n++ >= MAX_FILES_CSV) {
 				break;
 			}
@@ -169,7 +169,7 @@ public class AuditoriaController extends BaseController {
 				.append(valor(fila.getUsuari())).append(';')
 				.append(valor(fila.getExpedientTipusNom())).append(';')
 				.append(valor(fila.getExpedientNumero())).append(';')
-				.append(valor(textAccioLog(request, fila.getAccioTipus(), fila.isExpedientPerEstats()))).append(';')
+				.append(valor(textAccioAuditoria(request, fila.getAccioTipus(), fila.isExpedientPerEstats()))).append(';')
 				.append(valor(fila.getDescripcio())).append(';')
 				.append(valor(fila.getCategoria())).append(';')
 				.append(valor(fila.getOrigen())).append(';')

@@ -5,8 +5,8 @@ package es.caib.helium.logic.helper;
 
 import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Autowired;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
 import es.caib.helium.commons.dto.InteressatDto;
 import es.caib.helium.commons.exception.NoTrobatException;
 import es.caib.helium.commons.exception.SistemaExternException;
@@ -33,7 +33,7 @@ public class ExpedientInteressatHelper {
 	/** No final: es resol tard per evitar dependències circulars. */
 	@Autowired
 	@Lazy
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 
 	public Interessat create(Expedient expedient, InteressatDto interessat) {
 		Interessat interessatEntity = new Interessat(
@@ -75,7 +75,7 @@ public class ExpedientInteressatHelper {
 		}
 		interessatEntity.setTipusDocIdent(interessatEntity.getTipusDocIdent());
 		Interessat desat = interessatRepository.save(interessatEntity);
-		registrar(expedient, ExpedientLogAccioTipus.INTERESSAT_CREAR, desat);
+		registrar(expedient, AuditoriaAccioTipus.INTERESSAT_CREAR, desat);
 		return desat;
 	}
 
@@ -114,7 +114,7 @@ public class ExpedientInteressatHelper {
 		if (interessat.getRepresentant_id() != null) {
 			interessatEntity.setRepresentant(interessatRepository.findById(interessat.getRepresentant_id()).orElse(null));
 		}
-		registrar(interessatEntity.getExpedient(), ExpedientLogAccioTipus.INTERESSAT_MODIFICAR, interessatEntity);
+		registrar(interessatEntity.getExpedient(), AuditoriaAccioTipus.INTERESSAT_MODIFICAR, interessatEntity);
 		return interessatEntity;
 	}
 
@@ -144,16 +144,16 @@ public class ExpedientInteressatHelper {
 		expedient.setInteressats(interessats);
 		// L'orphanRemoval no sempre l'esborra (p. ex. si la llista té una altra instància): s'esborra explícitament
 		interessatRepository.delete(interessat);
-		registrar(expedient, ExpedientLogAccioTipus.INTERESSAT_ESBORRAR, interessat);
+		registrar(expedient, AuditoriaAccioTipus.INTERESSAT_ESBORRAR, interessat);
 		return interessat;
 	}
 
 	/** Auditoria: els canvis d'interessats no es poden retrocedir, però queden registrats. */
-	private void registrar(Expedient expedient, ExpedientLogAccioTipus tipus, Interessat interessat) {
+	private void registrar(Expedient expedient, AuditoriaAccioTipus tipus, Interessat interessat) {
 		if (expedient == null || expedient.getId() == null) {
 			return;
 		}
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccio(
 				expedient.getId(),
 				tipus,
 				interessat.getCodi());
@@ -167,7 +167,7 @@ public class ExpedientInteressatHelper {
 		if (nom != null && !nom.isBlank()) {
 			descripcio.append(descripcio.length() > 0 ? " - " : "").append(nom);
 		}
-		expedientLog.setDescripcio(descripcio.toString());
+		accioAuditoria.setDescripcio(descripcio.toString());
 	}
 
 	public Interessat comprovarInteressat(

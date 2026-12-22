@@ -45,11 +45,11 @@ import es.caib.helium.persistence.entity.DefinicioProces;
 import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientDocument;
-import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
 import es.caib.helium.persistence.entity.RetrocesPunt;
 import es.caib.helium.persistence.repository.RetrocesPuntRepository;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogResultat;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioResultat;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.RetrocesDocument;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
@@ -59,7 +59,7 @@ import es.caib.helium.persistence.repository.DefinicioProcesRepository;
 import es.caib.helium.persistence.repository.DocumentRepository;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
 import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -83,11 +83,11 @@ public class RetrocesHelper {
 	public static final String USUARI_SISTEMA = "Sistema";
 
 	/** Operacions que guarden la foto del motor (poden ser destí d'un retrocés temporal o d'un refer). */
-	private static final Set<ExpedientLogAccioTipus> AMB_FOTO_MOTOR = EnumSet.of(
-		ExpedientLogAccioTipus.TASCA_COMPLETAR,
-		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
-		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX,
-		ExpedientLogAccioTipus.EXPEDIENT_REFER);
+	private static final Set<AuditoriaAccioTipus> AMB_FOTO_MOTOR = EnumSet.of(
+		AuditoriaAccioTipus.TASCA_COMPLETAR,
+		AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
+		AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX,
+		AuditoriaAccioTipus.EXPEDIENT_REFER);
 
 	static final ObjectMapper MAPPER = new ObjectMapper()
 		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -97,7 +97,7 @@ public class RetrocesHelper {
 	@Autowired
 	private ExpedientRepository expedientRepository;
 	@Autowired
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Autowired
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Autowired
@@ -180,18 +180,18 @@ public class RetrocesHelper {
 	 * en curs, la penja d'aquesta. La primera de la transacció és l'operació. Si el tipus de l'expedient no desa
 	 * auditoria, no es desa i es retorna la mateixa fila.
 	 */
-	public ExpedientLog desarLog(ExpedientLog expedientLog) {
-		Expedient expedient = expedientLog.getExpedient();
+	public AuditoriaAccio desarAccio(AuditoriaAccio accioAuditoria) {
+		Expedient expedient = accioAuditoria.getExpedient();
 		if (expedient != null && !config.isAuditoriaActiva(expedient.getTipus())) {
 			// Tipus sense auditoria: la fila no es desa (qui la crida la pot continuar modificant sense efecte)
-			return expedientLog;
+			return accioAuditoria;
 		}
 		OperacioExpedient operacio = operacio(expedient);
-		omplirAuditoria(expedientLog, expedientLog.getExpedient(), operacio);
+		omplirAuditoria(accioAuditoria, accioAuditoria.getExpedient(), operacio);
 		if (operacio != null && operacio.getArrel() != null) {
-			expedientLog.setOperacioPareId(operacio.getArrel().getId());
+			accioAuditoria.setOperacioPareId(operacio.getArrel().getId());
 		}
-		ExpedientLog desat = expedientLoggerRepository.save(expedientLog);
+		AuditoriaAccio desat = auditoriaAccioRepository.save(accioAuditoria);
 		if (operacio != null) {
 			if (operacio.getArrel() == null) {
 				operacio.setArrel(desat);
@@ -199,7 +199,7 @@ public class RetrocesHelper {
 					capturarMotor(operacio);
 				}
 			} else {
-				operacio.getLogs().add(desat);
+				operacio.getAccions().add(desat);
 			}
 		}
 		return desat;
@@ -318,9 +318,9 @@ public class RetrocesHelper {
 			return principal != null && principal.getEndTime() != null;
 		}
 		if (abans != null && despres == null) {
-			ExpedientLog arrel = operacio.getArrel();
-			return arrel != null && (arrel.getAccioTipus() == ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES
-					|| arrel.getAccioTipus() == ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX);
+			AuditoriaAccio arrel = operacio.getArrel();
+			return arrel != null && (arrel.getAccioTipus() == AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES
+					|| arrel.getAccioTipus() == AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX);
 		}
 		return false;
 	}
@@ -502,7 +502,7 @@ public class RetrocesHelper {
 			RetrocesDocument versio = new RetrocesDocument();
 			versio.setExpedientId(expedient.getId());
 			versio.setDocumentStoreId(Long.valueOf(delta.getC()));
-			versio.setLogId(retroces.getLogId());
+			versio.setAccioId(retroces.getAccioId());
 			versio.setData(retroces.getData());
 			Object arxiuVersio = metadades.get(CLAU_ARXIU_VERSIO);
 			versio.setOrigen(arxiuVersio != null ? RetrocesDocument.Origen.ARXIU : RetrocesDocument.Origen.HELIUM);
@@ -618,21 +618,21 @@ public class RetrocesHelper {
 			if (!operacio.teCanvis() && campsModificats.isEmpty() && operacio.getPunts().isEmpty()) {
 				return;
 			}
-			ExpedientLog automatica = new ExpedientLog(
+			AuditoriaAccio automatica = new AuditoriaAccio(
 					expedient,
 					usuariActual(),
 					expedient.getProcessInstanceId(),
-					ExpedientLogAccioTipus.PROCES_EXECUCIO_AUTOMATICA);
+					AuditoriaAccioTipus.PROCES_EXECUCIO_AUTOMATICA);
 			automatica.setProcessInstanceId(expedient.getProcessInstanceId());
 			omplirAuditoria(automatica, expedient, operacio);
-			operacio.setArrel(expedientLoggerRepository.save(automatica));
+			operacio.setArrel(auditoriaAccioRepository.save(automatica));
 		}
-		ExpedientLog arrel = operacio.getArrel();
+		AuditoriaAccio arrel = operacio.getArrel();
 		arrel.setResumCanvis(resum(expedient, operacio, campsModificats));
 		for (String nom : operacio.getPunts()) {
 			RetrocesPunt punt = new RetrocesPunt();
 			punt.setExpedientId(expedient.getId());
-			punt.setLogId(arrel.getId());
+			punt.setAccioId(arrel.getId());
 			punt.setAbans(true);
 			punt.setNom(nom);
 			punt.setUsuari(usuariActual());
@@ -655,12 +655,12 @@ public class RetrocesHelper {
 		RetrocesOperacio retroces = new RetrocesOperacio();
 		retroces.setExpedientId(expedient.getId());
 		retroces.setExpedientTipusId(expedient.getTipus().getId());
-		retroces.setLogId(arrel.getId());
+		retroces.setAccioId(arrel.getId());
 		retroces.setData(arrel.getData());
 		retroces.setEstat(RetrocesOperacio.Estat.DISPONIBLE);
 		retroces.setBloquejant(operacio.isBloquejant());
 		retroces.setTemporal(operacio.getMotor() != null
-				&& arrel.getAccioTipus() == ExpedientLogAccioTipus.TASCA_COMPLETAR);
+				&& arrel.getAccioTipus() == AuditoriaAccioTipus.TASCA_COMPLETAR);
 		retroces.setTeDocuments(dades.getDeltes().stream().anyMatch(d ->
 				d.getT() == RetrocesDelta.Tipus.DOCUMENT || d.getT() == RetrocesDelta.Tipus.DOCUMENT_CONTINGUT));
 		retroces.setMida(blob.length);
@@ -727,7 +727,7 @@ public class RetrocesHelper {
 	 */
 	public void registrarErrors(OperacioContext context) {
 		for (OperacioExpedient operacio : context.getOperacions().values()) {
-			ExpedientLog original = operacio.getArrel();
+			AuditoriaAccio original = operacio.getArrel();
 			if (original == null) {
 				continue;
 			}
@@ -736,7 +736,7 @@ public class RetrocesHelper {
 				template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 				template.executeWithoutResult(status -> {
 					Expedient expedient = expedientRepository.findById(operacio.getExpedientId()).orElse(null);
-					ExpedientLog error = new ExpedientLog(
+					AuditoriaAccio error = new AuditoriaAccio(
 							expedient,
 							original.getUsuari(),
 							original.getTargetId(),
@@ -749,11 +749,11 @@ public class RetrocesHelper {
 					error.setExpedientTipusId(operacio.getExpedientTipusId());
 					error.setEntornId(operacio.getEntornId());
 					error.setExpedientNumero(operacio.getExpedientNumero());
-					error.setResultat(ExpedientLogResultat.ERROR);
+					error.setResultat(AuditoriaAccioResultat.ERROR);
 					error.setError(operacio.getError() != null
 							? operacio.getError()
 							: "L'operació no s'ha pogut completar i s'han desfet els canvis.");
-					expedientLoggerRepository.save(error);
+					auditoriaAccioRepository.save(error);
 				});
 			} catch (Exception ex) {
 				log.warn("No s'ha pogut registrar l'intent fallit a l'auditoria (expedientId={}): {}",
@@ -784,22 +784,22 @@ public class RetrocesHelper {
 		return operacio;
 	}
 
-	private void omplirAuditoria(ExpedientLog expedientLog, Expedient expedient, OperacioExpedient operacio) {
-		if (expedientLog.getCategoria() == null) {
-			expedientLog.setCategoria(ExpedientLog.categoriaPer(expedientLog.getAccioTipus()));
+	private void omplirAuditoria(AuditoriaAccio accioAuditoria, Expedient expedient, OperacioExpedient operacio) {
+		if (accioAuditoria.getCategoria() == null) {
+			accioAuditoria.setCategoria(AuditoriaAccio.categoriaPer(accioAuditoria.getAccioTipus()));
 		}
-		expedientLog.setOrigen(operacio != null ? operacio.getOrigen() : OrigenOperacio.getOrigen());
-		expedientLog.setExecucioMassivaId(operacio != null
+		accioAuditoria.setOrigen(operacio != null ? operacio.getOrigen() : OrigenOperacio.getOrigen());
+		accioAuditoria.setExecucioMassivaId(operacio != null
 				? operacio.getExecucioMassivaId()
 				: OrigenOperacio.getExecucioMassivaId());
-		if (expedientLog.getResultat() == null) {
-			expedientLog.setResultat(ExpedientLogResultat.OK);
+		if (accioAuditoria.getResultat() == null) {
+			accioAuditoria.setResultat(AuditoriaAccioResultat.OK);
 		}
 		if (expedient != null) {
 			try {
-				expedientLog.setExpedientTipusId(expedient.getTipus() != null ? expedient.getTipus().getId() : null);
-				expedientLog.setEntornId(expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
-				expedientLog.setExpedientNumero(numeroExpedient(expedient));
+				accioAuditoria.setExpedientTipusId(expedient.getTipus() != null ? expedient.getTipus().getId() : null);
+				accioAuditoria.setEntornId(expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
+				accioAuditoria.setExpedientNumero(numeroExpedient(expedient));
 			} catch (Exception ex) {
 				log.debug("No s'han pogut desnormalitzar les dades de l'expedient al log: {}", ex.getMessage());
 			}

@@ -75,13 +75,13 @@ CREATE TABLE HEL_RETROCES_OPERACIO (
 	ID						NUMBER(19)			NOT NULL,
 	EXPEDIENT_ID			NUMBER(19)			NOT NULL,
 	EXPEDIENT_TIPUS_ID		NUMBER(19)			NOT NULL,
-	LOG_ID					NUMBER(19)			NOT NULL,
+	ACCIO_ID					NUMBER(19)			NOT NULL,
 	DATA					TIMESTAMP(6)		NOT NULL,
 	ESTAT					VARCHAR2(16 CHAR)	NOT NULL,
 	BLOQUEJANT				NUMBER(1)			DEFAULT 0 NOT NULL,
 	TEMPORAL				NUMBER(1)			DEFAULT 0 NOT NULL,
 	TE_DOCUMENTS			NUMBER(1)			DEFAULT 0 NOT NULL,
-	RETROCES_LOG_ID			NUMBER(19),
+	RETROCES_ACCIO_ID			NUMBER(19),
 	MIDA					NUMBER(10)			NOT NULL,
 	DADES					BLOB				NOT NULL
 )
@@ -89,7 +89,7 @@ LOB (DADES) STORE AS HEL_RETROCES_OP_DADES_LOB (TABLESPACE HELIUM2_LOB);
 
 ALTER TABLE HEL_RETROCES_OPERACIO ADD (
 	CONSTRAINT HEL_RETROCES_OPERACIO_PK PRIMARY KEY (ID),
-	CONSTRAINT HEL_RETROCES_OP_LOG_UK UNIQUE (LOG_ID),
+	CONSTRAINT HEL_RETROCES_OP_ACCIO_UK UNIQUE (ACCIO_ID),
 	CONSTRAINT HEL_RETROCES_OP_EXPEDIENT_FK FOREIGN KEY (EXPEDIENT_ID) REFERENCES HEL_EXPEDIENT (ID)
 );
 
@@ -284,7 +284,7 @@ ALTER TABLE HEL_USUARI_PREFS ADD (DISSENY_PESTANYES NUMBER(1));
 --      mateixa columna i serveix les mateixes consultes i la clau forana cap a HEL_EXPEDIENT.
 --   2. Les files pendents de segellar es troben amb un índex que només conté aquestes files (l'expressió dona null a
 --      les segellades i Oracle no indexa les claus nul·les), en lloc de HEL_EXPLOG_SEGELL_I, que tenia una entrada
---      per cada fila de la taula. L'expressió ha de coincidir amb la de ExpedientLoggerRepository.findPendentsSegellar.
+--      per cada fila de la taula. L'expressió ha de coincidir amb la de AuditoriaAccioRepository.findPendentsSegellar.
 --   3. Cada fila es desa sense segell i la tasca segellarAuditoria l'hi afegeix al cap d'un minut (uns 150 bytes, prop
 --      de la meitat de la fila): amb el PCTFREE per defecte (10) no hi caben i Oracle les ha de migrar a un altre bloc
 --      (mesurat: el 100% de les files noves). Una fila entra amb uns 170 bytes i en creix 145: cal un PCTFREE de com a
@@ -390,7 +390,7 @@ GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_RETROCES_EN_CURS TO WWW_HELIUM2;
 CREATE TABLE HEL_RETROCES_PUNT(
   ID                   NUMBER(19)               NOT NULL,
   EXPEDIENT_ID         NUMBER(19)               NOT NULL,
-  LOG_ID               NUMBER(19)               NOT NULL,
+  ACCIO_ID               NUMBER(19)               NOT NULL,
   ABANS                NUMBER(1)                NOT NULL,
   NOM                  VARCHAR2(255 CHAR)       NOT NULL,
   USUARI               VARCHAR2(255 CHAR),
@@ -417,7 +417,7 @@ CREATE TABLE HEL_RETROCES_DOCUMENT(
   ID                   NUMBER(19)               NOT NULL,
   EXPEDIENT_ID         NUMBER(19)               NOT NULL,
   DOCUMENT_STORE_ID    NUMBER(19)               NOT NULL,
-  LOG_ID               NUMBER(19)               NOT NULL,
+  ACCIO_ID               NUMBER(19)               NOT NULL,
   DATA                 TIMESTAMP(6)             NOT NULL,
   ORIGEN               VARCHAR2(16 CHAR)        NOT NULL,
   ARXIU_VERSIO         VARCHAR2(64 CHAR),
@@ -501,3 +501,23 @@ GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_BLOC TO WWW_HELIUM2;
 GRANT SELECT ON HEL_AUDITORIA_BLOC_SEQ TO WWW_HELIUM2;
 GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_MANIFEST TO WWW_HELIUM2;
 GRANT SELECT ON HEL_AUDITORIA_MANIFEST_SEQ TO WWW_HELIUM2;
+
+
+-- -----------------------------------------------------------------------------------------------------------------
+-- Helium 4.0.1 · Noms: HEL_EXPEDIENT_LOG no és un log, sinó l'auditoria de les accions dels expedients → HEL_AUDITORIA_ACCIO
+--     (entitat AuditoriaAccio). Es treuen les columnes del retrocés de jBPM 3 (ESTAT, INI_RETROCES, BPM_LOGID) i les
+--     columnes que hi apunten passen de LOG_ID a ACCIO_ID. El generador d'identificadors (HEL_IDGEN) segueix el nom.
+-- -----------------------------------------------------------------------------------------------------------------
+ALTER TABLE HEL_EXPEDIENT_LOG RENAME TO HEL_AUDITORIA_ACCIO;
+ALTER TABLE HEL_AUDITORIA_ACCIO DROP (ESTAT, INI_RETROCES, BPM_LOGID);
+ALTER TABLE HEL_AUDITORIA_ACCIO RENAME CONSTRAINT HEL_EXPEDIENT_LOGS_FK TO HEL_AUDITORIA_ACCIO_EXP_FK;
+ALTER INDEX HEL_EXPLOG_TARGETID_I RENAME TO HEL_AUDACC_TARGETID_I;
+ALTER INDEX HEL_EXPLOG_EXP_DATA_I RENAME TO HEL_AUDACC_EXP_DATA_I;
+ALTER INDEX HEL_EXPLOG_TIPUS_DATA_I RENAME TO HEL_AUDACC_TIPUS_DATA_I;
+ALTER INDEX HEL_EXPLOG_USUARI_DATA_I RENAME TO HEL_AUDACC_USUARI_DATA_I;
+ALTER INDEX HEL_EXPLOG_PARE_I RENAME TO HEL_AUDACC_PARE_I;
+ALTER INDEX HEL_EXPLOG_ENTORN_DATA_I RENAME TO HEL_AUDACC_ENTORN_DATA_I;
+ALTER INDEX HEL_EXPLOG_PENDENT_I RENAME TO HEL_AUDACC_PENDENT_I;
+ALTER INDEX HEL_EXPLOG_CADENA_I RENAME TO HEL_AUDACC_CADENA_I;
+UPDATE HEL_IDGEN SET TAULA = 'hel_auditoria_accio' WHERE TAULA = 'hel_expedient_log';
+COMMIT;

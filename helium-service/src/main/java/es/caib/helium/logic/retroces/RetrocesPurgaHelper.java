@@ -21,16 +21,16 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import es.caib.helium.logic.helper.DocumentHelperV3;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.persistence.fitxers.FitxerNoDisponibleException;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 import es.caib.helium.persistence.entity.RetrocesPurga;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
@@ -81,7 +81,7 @@ public class RetrocesPurgaHelper {
 	@Resource
 	private ExpedientRepository expedientRepository;
 	@Resource
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Resource
 	@Lazy
 	private DocumentHelperV3 documentHelper;
@@ -89,7 +89,7 @@ public class RetrocesPurgaHelper {
 	private PlatformTransactionManager transactionManager;
 	@Resource
 	@Lazy
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	@Lazy
 	private AuditoriaArxiuHelper auditoriaArxiuHelper;
@@ -186,9 +186,9 @@ public class RetrocesPurgaHelper {
 		purgarExpedient(expedient.getId(), senseLimit(), comptadors);
 		// Sense deltes, els punts de retrocés ja no permeten tornar-hi ni comparar
 		retrocesPuntRepository.deleteByExpedientId(expedient.getId());
-		expedientLoggerHelper.afegirLogExpedient(
+		auditoriaAccioHelper.registrarAccio(
 				expedient.getId(),
-				ExpedientLogAccioTipus.RETROCES_PURGAR,
+				AuditoriaAccioTipus.RETROCES_PURGAR,
 				"operacions=" + comptadors[1] + ", documents=" + comptadors[2]);
 		return comptadors[1];
 	}
@@ -380,7 +380,7 @@ public class RetrocesPurgaHelper {
 			dades = RetrocesHelper.descomprimir(operacio.getDades());
 		} catch (FitxerNoDisponibleException ex) {
 			// Sense les dades no se'n coneixen els documents: es conserven (orfes) en lloc d'esborrar-ne cap de més
-			log.warn("Purga: no s'han pogut llegir els documents de l'operació {}: {}", operacio.getLogId(), ex.getMessage());
+			log.warn("Purga: no s'han pogut llegir els documents de l'operació {}: {}", operacio.getAccioId(), ex.getMessage());
 			return false;
 		}
 		for (RetrocesDelta delta : dades.getDeltes()) {
@@ -431,19 +431,19 @@ public class RetrocesPurgaHelper {
 					purga.setError(error != null && error.length() > 1024 ? error.substring(0, 1024) : error);
 				}
 				// La purga queda a l'auditoria (sense expedient)
-				ExpedientLog log = new ExpedientLog(
+				AuditoriaAccio log = new AuditoriaAccio(
 						null,
 						RetrocesHelper.usuariActual(),
 						RetrocesPurga.CODI,
-						ExpedientLogAccioTipus.RETROCES_PURGAR);
+						AuditoriaAccioTipus.RETROCES_PURGAR);
 				log.setAccioParams("expedients=" + comptadors[0] + ", operacions=" + comptadors[1]
 						+ ", documents=" + comptadors[2] + ", arxivats=" + comptadors[3]);
 				log.setOrigen(es.caib.helium.commons.utils.OrigenOperacio.getOrigen());
 				if (error != null) {
-					log.setResultat(ExpedientLog.ExpedientLogResultat.ERROR);
+					log.setResultat(AuditoriaAccio.AuditoriaAccioResultat.ERROR);
 					log.setError(error);
 				}
-				expedientLoggerRepository.save(log);
+				auditoriaAccioRepository.save(log);
 			});
 		} catch (Exception ex) {
 			log.error("No s'ha pogut alliberar el bloqueig de la purga del retrocés", ex);

@@ -31,7 +31,7 @@ public class RegistreComparacioDto {
 	@Setter
 	public static class Moment {
 		public enum Tipus { INICI, OPERACIO, PUNT, ARA }
-		/** {@code inici}, {@code ara}, {@code op:<logId>} o {@code punt:<id>}. */
+		/** {@code inici}, {@code ara}, {@code op:<accioId>} o {@code punt:<id>}. */
 		private String clau;
 		private Tipus tipus;
 		private java.util.Date data;

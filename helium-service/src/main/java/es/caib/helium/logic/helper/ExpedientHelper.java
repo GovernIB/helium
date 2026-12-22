@@ -75,8 +75,7 @@ import es.caib.helium.logic.security.ExtendedPermission;
 import es.caib.helium.persistence.common.ThreadLocalInfo;
 import es.caib.helium.persistence.entity.Alerta.AlertaPrioritat;
 import es.caib.helium.persistence.entity.Expedient.IniciadorTipus;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.repository.AlertaRepository;
 import es.caib.helium.persistence.repository.AnotacioRepository;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
@@ -143,7 +142,7 @@ public class ExpedientHelper {
 	@Resource
 	private WorkflowEngineApi workflowEngineApi;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	@Lazy
 	private RetrocesHelper retrocesHelper;
@@ -465,11 +464,10 @@ public class ExpedientHelper {
 			boolean execucioDinsHandler) {
 		boolean atributsArxiuCanviats = false;
 		if (!execucioDinsHandler) {
-			ExpedientLog elog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+			AuditoriaAccio elog = auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR,
+				AuditoriaAccioTipus.EXPEDIENT_MODIFICAR,
 				null);
-			elog.setEstat(ExpedientLogEstat.IGNORAR);
 		}
 		// Numero
 		if (expedient.getTipus().getTeNumero()) {
@@ -622,11 +620,10 @@ public class ExpedientHelper {
 				"Aturar",
 				"expedient",
 				expedient.getTipus().getNom());
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_ATURAR,
+				AuditoriaAccioTipus.EXPEDIENT_ATURAR,
 				motiu);
-		expedientLog.setEstat(ExpedientLogEstat.IGNORAR);
 //		List<BpmProcessInstance> processInstancesTree = workflowEngineApi.getProcessInstanceTree(
 //				expedient.getProcessInstanceId());
 //		String[] ids = new String[processInstancesTree.size()];
@@ -647,11 +644,10 @@ public class ExpedientHelper {
 				"Reprendre",
 				"expedient",
 				expedient.getTipus().getNom());
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_REPRENDRE,
+				AuditoriaAccioTipus.EXPEDIENT_REPRENDRE,
 				null);
-		expedientLog.setEstat(ExpedientLogEstat.IGNORAR);
 //		List<BpmProcessInstance> processInstancesTree = workflowEngineApi.getProcessInstanceTree(
 //				expedient.getProcessInstanceId());
 //		String[] ids = new String[processInstancesTree.size()];
@@ -681,9 +677,9 @@ public class ExpedientHelper {
 				"expedient",
 				expedient.getTipus().getNom());
 
-		expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_FINALITZAR,
+				AuditoriaAccioTipus.EXPEDIENT_FINALITZAR,
 				null);
 
 		List<WProcessInstance> processInstancesTree = workflowEngineApi.getProcessInstanceTree(expedient.getProcessInstanceId());
@@ -790,12 +786,11 @@ public class ExpedientHelper {
 				"expedient",
 				expedient.getTipus().getNom());
 
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_DESFINALITZAR,
+				AuditoriaAccioTipus.EXPEDIENT_DESFINALITZAR,
 				null);
 
-		expedientLog.setEstat(ExpedientLogEstat.IGNORAR);
 		logger.debug("Desfer finalització de l'expedient (id=" + expedient.getId() + ")");
 		// Un expedient anul·lat ha de continuar amb les instàncies suspeses fins que es desanul·li
 		if (!expedient.isAnulat()) {
@@ -1077,11 +1072,10 @@ public class ExpedientHelper {
 	public void relacioCrear(
 			Expedient origen,
 			Expedient desti) {
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioExpedient(
 				origen.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_RELACIO_AFEGIR,
+				AuditoriaAccioTipus.EXPEDIENT_RELACIO_AFEGIR,
 				desti.getId().toString());
-		expedientLog.setEstat(ExpedientLogEstat.IGNORAR);
 		boolean existeix = false;
 		for (Expedient relacionat: origen.getRelacionsOrigen()) {
 			if (relacionat.getId().longValue() == desti.getId().longValue()) {
@@ -1111,10 +1105,10 @@ public class ExpedientHelper {
 		Expedient piexp = findExpedientByProcessInstanceId(
 				token.getProcessInstanceId());
 
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				piexp.getId(),
 				token.getProcessInstanceId(),
-				ExpedientLogAccioTipus.EXPEDIENT_TOKEN_REDIRIGIR,
+				AuditoriaAccioTipus.EXPEDIENT_TOKEN_REDIRIGIR,
 				nodeNameVell + " → " + nodeName);
 		workflowEngineApi.tokenRedirect(
 				tokenId,
@@ -1904,28 +1898,27 @@ public class ExpedientHelper {
 //			}
 			// Verificar la ultima vegada que l'expedient va modificar el seu estat
 			mesuresTemporalsHelper.mesuraIniciar("Iniciar", "expedient", expedientTipus.getNom(), null, "Afegir log");
-			ExpedientLog logIniciar;
+			AuditoriaAccio accioIniciar;
 			if(expedientTipus.getTipus() == ExpedientTipusTipusEnumDto.FLOW) {
-				logIniciar = expedientLoggerHelper.afegirLogExpedientPerProces(
+				accioIniciar = auditoriaAccioHelper.registrarAccioProces(
 						expedient.getId(),
 						processInstance.getId(),
-						ExpedientLogAccioTipus.EXPEDIENT_INICIAR,
+						AuditoriaAccioTipus.EXPEDIENT_INICIAR,
 						null);
 			} else {
 				// Expedient per estats: l'inici també és una operació (el canvi a l'estat inicial en penja)
-				logIniciar = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+				accioIniciar = auditoriaAccioHelper.registrarAccioExpedient(
 						expedient.getId(),
-						ExpedientLogAccioTipus.EXPEDIENT_INICIAR,
+						AuditoriaAccioTipus.EXPEDIENT_INICIAR,
 						null);
 			}
-			logIniciar.setEstat(ExpedientLogEstat.IGNORAR);
 			if (tascaInicialId != null) {
 				// La tasca inicial es completa dins l'operació d'iniciar: en queda una acció inclosa amb la tasca (i el
 				// seu nom), perquè el registre la mostri. Va després de la fila d'iniciar, que és l'arrel de l'operació
-				expedientLoggerHelper.afegirLogExpedientPerTasca(
+				auditoriaAccioHelper.registrarAccioTasca(
 						tascaInicialId,
 						expedient.getId(),
-						ExpedientLogAccioTipus.TASCA_COMPLETAR,
+						AuditoriaAccioTipus.TASCA_COMPLETAR,
 						null,
 						null);
 			}
@@ -2260,9 +2253,9 @@ public class ExpedientHelper {
 		// L'auditoria primer: obre l'operació abans de les accions i del canvi d'estat, perquè el retrocés vegi l'estat
 		// d'abans (si no, sense accions d'entrada ni de sortida, el canvi no quedaria capturat) i perquè un error en
 		// una acció deixi l'intent a l'auditoria
-		expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR,
+				AuditoriaAccioTipus.EXPEDIENT_ESTAT_CANVIAR,
 				estatFutur.getNom());
 		Long currentEstat = null;
 		if (expedient.getEstat() != null) {

@@ -47,10 +47,10 @@ public interface AuditoriaCadenaRepository extends JpaRepository<AuditoriaCadena
 	 * verificació accepti que hi falten.
 	 */
 	@Modifying
-	@Query("update AuditoriaCadena c set c.ordrePurgat = (select max(l.segellOrdre) from ExpedientLog l " +
+	@Query("update AuditoriaCadena c set c.ordrePurgat = (select max(l.segellOrdre) from AuditoriaAccio l " +
 			"    where l.cadena = c.cadena and l.data < :data and l.segellOrdre > c.ordrePurgat " +
 			"    and ((:senseTipus = true and l.expedientTipusId is null) or l.expedientTipusId = :expedientTipusId)) " +
-			"where exists (select l2.id from ExpedientLog l2 where l2.cadena = c.cadena and l2.data < :data " +
+			"where exists (select l2.id from AuditoriaAccio l2 where l2.cadena = c.cadena and l2.data < :data " +
 			"    and l2.segellOrdre > c.ordrePurgat " +
 			"    and ((:senseTipus = true and l2.expedientTipusId is null) or l2.expedientTipusId = :expedientTipusId))")
 	int marcarPurgat(

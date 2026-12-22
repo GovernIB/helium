@@ -42,7 +42,7 @@
 							<c:if test="${empty tornar}"><td>${fn:escapeXml(consulta.expedientNumero)}</td></c:if>
 							<td><spring:message code="auditoria.consulta.element.${consulta.element}"/></td>
 							<td>${fn:escapeXml(consulta.descripcio)}</td>
-							<td><c:if test="${not empty consulta.origen}"><spring:message code="expedient.log.origen.${consulta.origen}"/></c:if></td>
+							<td><c:if test="${not empty consulta.origen}"><spring:message code="auditoria.origen.${consulta.origen}"/></c:if></td>
 						</tr>
 					</c:forEach>
 				</tbody>

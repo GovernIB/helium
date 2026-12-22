@@ -18,7 +18,7 @@ public class AuditoriaFiltreDto implements Serializable {
 	private Long expedientTipusId;
 	private String usuari;
 	private String expedientNumero;
-	private ExpedientLogCategoriaEnumDto categoria;
+	private AuditoriaCategoriaEnumDto categoria;
 	private OrigenOperacioEnumDto origen;
 	/** OK o ERROR. */
 	private String resultat;

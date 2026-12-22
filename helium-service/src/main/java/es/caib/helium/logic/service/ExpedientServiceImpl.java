@@ -6,7 +6,7 @@ package es.caib.helium.logic.service;
 import es.caib.helium.logic.retroces.AuditoriaConsultaHelper;
 import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -132,7 +132,7 @@ import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientInteressatHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.ExpedientTipusHelper;
 import es.caib.helium.logic.helper.HerenciaHelper;
 import es.caib.helium.logic.helper.MailHelper;
@@ -166,9 +166,8 @@ import es.caib.helium.persistence.entity.Entorn;
 import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.ExecucioMassivaExpedient;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.ExpedientTipusUnitatOrganitzativa;
 import es.caib.helium.persistence.entity.Parametre;
@@ -256,7 +255,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	@Resource
 	private ExpedientTascaRepository expedientTascaRepository;
 	@Autowired
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Autowired
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Autowired
@@ -301,7 +300,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	@Autowired
 	private MesuresTemporalsHelper mesuresTemporalsHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Autowired
 	private ExpedientDadaHelper expedientDadaHelper;
 	@Autowired
@@ -659,9 +658,9 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 			workflowEngineApi.finalitzarExpedient(ids, dataFinalitzacio);
 			expedient.setDataFi(dataFinalitzacio);
 			tascaHelper.refrescarTasquesNoCompletades(expedient.getId());
-			expedientLoggerHelper.afegirLogExpedientPerExpedient(
+			auditoriaAccioHelper.registrarAccioExpedient(
 					expedient.getId(),
-					ExpedientLogAccioTipus.EXPEDIENT_FINALITZAR,
+					AuditoriaAccioTipus.EXPEDIENT_FINALITZAR,
 					null);
 			estatId = null;
 		}
@@ -788,16 +787,16 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		retrocesPuntRepository.deleteByExpedientId(expedient.getId());
 		// L'auditoria arxivada torna a la taula (el document s'esborra amb l'expedient)
 		auditoriaArxiuHelper.desarxivar(expedient);
-		expedientLoggerHelper.afegirLogExpedient(
+		auditoriaAccioHelper.registrarAccio(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_ESBORRAR,
+				AuditoriaAccioTipus.EXPEDIENT_ESBORRAR,
 				expedient.getTitol());
-		expedientLoggerRepository.desnormalitzarExpedient(
+		auditoriaAccioRepository.desnormalitzarExpedient(
 				expedient.getId(),
 				expedient.getNumeroIdentificador(),
 				expedient.getTipus().getId(),
 				expedient.getEntorn() != null ? expedient.getEntorn().getId() : null);
-		expedientLoggerRepository.desvincularExpedient(expedient.getId());
+		auditoriaAccioRepository.desvincularExpedient(expedient.getId());
 		auditoriaConsultaRepository.desvincularExpedient(expedient.getId());
 		auditoriaBlocRepository.desvincularConsultes(expedient.getId());
 		expedientRepository.delete(expedient);
@@ -1366,10 +1365,10 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				false);
 		DocumentStore documentStore = documentStoreRepository.findById(documentStoreId).orElse(null);
 		if (documentStore != null && documentStore.isSignat()) {
-			expedientLoggerHelper.afegirLogExpedientPerProces(
+			auditoriaAccioHelper.registrarAccioProces(
 					expedient.getId(),
 					documentStore.getProcessInstanceId() != null ? documentStore.getProcessInstanceId() : expedient.getProcessInstanceId(),
-					ExpedientLogAccioTipus.PROCES_DOCUMENT_SIGNATURA_ESBORRAR,
+					AuditoriaAccioTipus.PROCES_DOCUMENT_SIGNATURA_ESBORRAR,
 					documentStore.getCodi());
 			documentStore.setSignat(false);
 		}
@@ -1434,9 +1433,9 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				"expedient",
 				expedient.getTipus().getNom());
 		// Les estadístiques d'explotació en treuen la data d'anul·lació
-		expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_ANULAR,
+				AuditoriaAccioTipus.EXPEDIENT_ANULAR,
 				motiu);
 		List<WProcessInstance> processInstancesTree = workflowEngineApi.getProcessInstanceTree(expedient.getProcessInstanceId());
 		String[] ids = new String[processInstancesTree.size()];
@@ -1466,11 +1465,10 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				new Permission[] {
 						ExtendedPermission.CANCEL,
 						ExtendedPermission.ADMINISTRATION});
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.EXPEDIENT_REPRENDRE,
+				AuditoriaAccioTipus.EXPEDIENT_REPRENDRE,
 				null);
-		expedientLog.setEstat(ExpedientLogEstat.IGNORAR);
 		logger.debug("Reprenent les instàncies de procés associades a l'expedient (id=" + id + ")");
 		List<WProcessInstance> processInstancesTree = workflowEngineApi.getProcessInstanceTree(
 				expedient.getProcessInstanceId());
@@ -1673,9 +1671,9 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		if(isCurrentlyMigrating(id))
 			return;
 		logger.debug("Migrar l'expedient (id=" + id + ") a l'arxiu");
-		expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		auditoriaAccioHelper.registrarAccioExpedient(
 				id,
-				ExpedientLogAccioTipus.EXPEDIENT_MIGRAR_ARXIU,
+				AuditoriaAccioTipus.EXPEDIENT_MIGRAR_ARXIU,
 				null);
 		List<DocumentStoreBackupDto> documentsEstatAnterior = getDocumentsExpedient(id);
 		try {
@@ -1817,16 +1815,14 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				new Permission[] {
 						ExtendedPermission.RELATE,
 						ExtendedPermission.ADMINISTRATION});
-		ExpedientLog expedientLogOrigen = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioOrigen = auditoriaAccioHelper.registrarAccioExpedient(
 				origenId,
-				ExpedientLogAccioTipus.EXPEDIENT_RELACIO_AFEGIR,
+				AuditoriaAccioTipus.EXPEDIENT_RELACIO_AFEGIR,
 				destiId.toString());
-		expedientLogOrigen.setEstat(ExpedientLogEstat.IGNORAR);
-		ExpedientLog expedientLogDesti = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioDesti = auditoriaAccioHelper.registrarAccioExpedient(
 				destiId,
-				ExpedientLogAccioTipus.EXPEDIENT_RELACIO_AFEGIR,
+				AuditoriaAccioTipus.EXPEDIENT_RELACIO_AFEGIR,
 				origenId.toString());
-		expedientLogDesti.setEstat(ExpedientLogEstat.IGNORAR);
 		expedientHelper.relacioCrear(origen, desti);
 	}
 
@@ -1851,16 +1847,14 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				new Permission[] {
 						ExtendedPermission.RELATE,
 						ExtendedPermission.ADMINISTRATION});
-		ExpedientLog expedientLogOrigen = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioOrigen = auditoriaAccioHelper.registrarAccioExpedient(
 				origenId,
-				ExpedientLogAccioTipus.EXPEDIENT_RELACIO_ESBORRAR,
+				AuditoriaAccioTipus.EXPEDIENT_RELACIO_ESBORRAR,
 				destiId.toString());
-		expedientLogOrigen.setEstat(ExpedientLogEstat.IGNORAR);
-		ExpedientLog expedientLogDesti = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioDesti = auditoriaAccioHelper.registrarAccioExpedient(
 				destiId,
-				ExpedientLogAccioTipus.EXPEDIENT_RELACIO_ESBORRAR,
+				AuditoriaAccioTipus.EXPEDIENT_RELACIO_ESBORRAR,
 				origenId.toString());
-		expedientLogDesti.setEstat(ExpedientLogEstat.IGNORAR);
 		origen.removeRelacioOrigen(desti);
 		desti.removeRelacioOrigen(origen);
 	}
@@ -1915,10 +1909,10 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		}
 
 		// El log obre l'operació abans d'executar: si l'script falla, l'intent queda a l'auditoria com a ERROR
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
-				processInstanceId != null? processInstanceId : "x", // HEL_EXPEDIENT_LOG.TARGET_ID es NOT NULL
-				ExpedientLogAccioTipus.PROCES_SCRIPT_EXECUTAR,
+				processInstanceId != null? processInstanceId : "x", // HEL_AUDITORIA_ACCIO.TARGET_ID es NOT NULL
+				AuditoriaAccioTipus.PROCES_SCRIPT_EXECUTAR,
 				script);
 		// executa l'script
 		workflowEngineApi.evaluateScript(HeliumApiFactory.createInstance(
@@ -2100,10 +2094,10 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 			throw new NoTrobatException(Accio.class, accioId);
 		if (permetreExecutarAccioExpedient(accio, expedient)) {
 			mesuresTemporalsHelper.mesuraIniciar("Executar ACCIO" + accio.getNom(), "expedient", expedient.getTipus().getNom());
-			expedientLoggerHelper.afegirLogExpedientPerProces(
+			auditoriaAccioHelper.registrarAccioProces(
 					expedientId,
 					processInstanceId,
-					ExpedientLogAccioTipus.EXPEDIENT_ACCIO,
+					AuditoriaAccioTipus.EXPEDIENT_ACCIO,
 					accio.getBpmAction());
 			try {
 				this.executarAccio(processInstanceId, accio, expedient);
@@ -2168,10 +2162,10 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 		}
 
 		mesuresTemporalsHelper.mesuraIniciar("Executar ACCIO" + accioCamp, "expedient", expedient.getTipus().getNom());
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
-				ExpedientLogAccioTipus.EXPEDIENT_ACCIO,
+				AuditoriaAccioTipus.EXPEDIENT_ACCIO,
 				accioCamp);
 		try {
 			if ( ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus())) {

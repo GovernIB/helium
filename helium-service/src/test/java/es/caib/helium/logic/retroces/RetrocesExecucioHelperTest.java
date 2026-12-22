@@ -51,20 +51,20 @@ import es.caib.helium.logic.helper.AlertaHelper;
 import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.bpmn.engine.WProcessInstance;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
 import es.caib.helium.persistence.repository.EstatRepository;
 import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
 
 /**
@@ -83,13 +83,13 @@ public class RetrocesExecucioHelperTest {
 	@Mock
 	private RetrocesEnCursHelper retrocesEnCursHelper;
 	@Mock
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Mock
 	private ExpedientDocumentRepository expedientDocumentRepository;
 	@Mock
 	private DocumentStoreRepository documentStoreRepository;
 	@Mock
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Mock
 	private RetrocesHelper retrocesHelper;
 	@Mock
@@ -125,7 +125,7 @@ public class RetrocesExecucioHelperTest {
 	private RetrocesExecucioHelper helper;
 
 	private Expedient expedient;
-	private ExpedientLog logRetroces;
+	private AuditoriaAccio accioRetroces;
 
 	@BeforeEach
 	void setUp() {
@@ -137,9 +137,9 @@ public class RetrocesExecucioHelperTest {
 		expedient.setTipus(tipus);
 		expedient.setProcessInstanceId(PROCES_ID);
 		when(config.isActiu(tipus)).thenReturn(true);
-		logRetroces = new ExpedientLog(expedient, "admin", PROCES_ID, ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR);
-		logRetroces.setId(999L);
-		when(expedientLoggerHelper.afegirLogExpedient(any(), any(), any())).thenReturn(logRetroces);
+		accioRetroces = new AuditoriaAccio(expedient, "admin", PROCES_ID, AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR);
+		accioRetroces.setId(999L);
+		when(auditoriaAccioHelper.registrarAccio(any(), any(), any())).thenReturn(accioRetroces);
 		when(retrocesHelper.ignorat(any(), eq("secret"), any(), anyBoolean(), anyMap())).thenReturn(true);
 		HandlerProva.reiniciar();
 		when(expedientHelper.crearHeliumApi(any(), any())).thenReturn(heliumApi);
@@ -149,10 +149,10 @@ public class RetrocesExecucioHelperTest {
 			handler.setParam(((Map<String, String>) inv.getArgument(1)).get("param"));
 			return handler;
 		});
-		when(expedientLoggerRepository.findAllById(any())).thenAnswer(inv -> {
-			List<ExpedientLog> logs = new java.util.ArrayList<>();
+		when(auditoriaAccioRepository.findAllById(any())).thenAnswer(inv -> {
+			List<AuditoriaAccio> logs = new java.util.ArrayList<>();
 			for (Object id : (Iterable<?>) inv.getArgument(0)) {
-				expedientLoggerRepository.findById((Long) id).ifPresent(logs::add);
+				auditoriaAccioRepository.findById((Long) id).ifPresent(logs::add);
 			}
 			return logs;
 		});
@@ -160,7 +160,7 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void selectiuRestauraNomesElQueNoHaCanviatSenseForcar() {
-		RetrocesOperacio operacio = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+		RetrocesOperacio operacio = operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
 				dada("a", "1", "2"),
 				dada("b", "x", "y"),
 				dada("secret", "s1", "s2"));
@@ -188,7 +188,7 @@ public class RetrocesExecucioHelperTest {
 		verify(expedientDadaHelper, never()).restaurarDadaJson(any(), any(), any(), eq("secret"), any());
 		verify(workflowEngineApi, never()).restaurarEstatMotor(anyString(), any());
 		assertEquals(RetrocesOperacio.Estat.RETROCEDIT, operacio.getEstat());
-		assertEquals(999L, operacio.getRetrocesLogId());
+		assertEquals(999L, operacio.getRetrocesAccioId());
 		RetrocesDades extra = extraDesat();
 		assertEquals(operacio.getId(), extra.getOperacions().get(0).getId());
 		assertEquals(RetrocesOperacio.Estat.DISPONIBLE, extra.getOperacions().get(0).getEstatAnterior());
@@ -203,7 +203,7 @@ public class RetrocesExecucioHelperTest {
 		Estat revisio = estat(7L, "Revisió");
 		expedient.setEstat(revisio);
 		expedient.setEstatsPrevis("3,5");
-		operacio(5L, ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR, false, null,
+		operacio(5L, AuditoriaAccioTipus.EXPEDIENT_ESTAT_CANVIAR, false, null,
 				campExpedient("estat", "5", "7"),
 				campExpedient("estatsPrevis", "3", "3,5"));
 
@@ -245,7 +245,7 @@ public class RetrocesExecucioHelperTest {
 	void unaVariableQueNoExistiaEsTornaAEsborrar() {
 		RetrocesDelta nova = new RetrocesDelta(RetrocesDelta.Tipus.DADA, PROCES_ID, null, "nova");
 		nova.setH(RetrocesHelper.hash(json("v")));
-		operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_CREAR, false, null, nova);
+		operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_CREAR, false, null, nova);
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "nova")).thenReturn(json("v"));
 
 		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false);
@@ -256,8 +256,8 @@ public class RetrocesExecucioHelperTest {
 	@Test
 	void temporalDesfaLesPosteriorsITornaElMotorALaFoto() {
 		EstatMotorDto foto = foto("t1");
-		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto, dada("a", "1", "2"));
-		RetrocesOperacio posterior = operacio(6L, ExpedientLogAccioTipus.PROCES_EXECUCIO_AUTOMATICA, false, null,
+		RetrocesOperacio tasca = operacio(5L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto, dada("a", "1", "2"));
+		RetrocesOperacio posterior = operacio(6L, AuditoriaAccioTipus.PROCES_EXECUCIO_AUTOMATICA, false, null,
 				dada("a", "2", "3"),
 				dada("c", "x", "y"));
 		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId()))
@@ -267,8 +267,8 @@ public class RetrocesExecucioHelperTest {
 		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any())).thenReturn(List.of());
 		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(foto("t9"));
 		when(workflowEngineApi.restaurarEstatMotor(eq(PROCES_ID), any())).thenReturn(Map.of("t1", "t2"));
-		when(expedientLoggerHelper.afegirLogExpedient(any(), eq(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES), any()))
-				.thenReturn(logRetroces);
+		when(auditoriaAccioHelper.registrarAccio(any(), eq(AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES), any()))
+				.thenReturn(accioRetroces);
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false);
 		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
@@ -295,14 +295,14 @@ public class RetrocesExecucioHelperTest {
 	@Test
 	void tornarElFluxMouNomesElMotor() {
 		EstatMotorDto foto = foto("t1");
-		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto, dada("a", "1", "2"));
-		RetrocesOperacio posterior = operacio(6L, ExpedientLogAccioTipus.PROCES_EXECUCIO_AUTOMATICA, false, null,
+		RetrocesOperacio tasca = operacio(5L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto, dada("a", "1", "2"));
+		RetrocesOperacio posterior = operacio(6L, AuditoriaAccioTipus.PROCES_EXECUCIO_AUTOMATICA, false, null,
 				dada("a", "2", "3"));
 		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any())).thenReturn(List.of());
 		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(foto("t9"));
 		when(workflowEngineApi.restaurarEstatMotor(eq(PROCES_ID), any())).thenReturn(Map.of("t1", "t2"));
-		when(expedientLoggerHelper.afegirLogExpedient(any(), eq(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX), any()))
-				.thenReturn(logRetroces);
+		when(auditoriaAccioHelper.registrarAccio(any(), eq(AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX), any()))
+				.thenReturn(accioRetroces);
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.FLUX, false);
 		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
@@ -339,8 +339,8 @@ public class RetrocesExecucioHelperTest {
 		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(actual);
 		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any())).thenReturn(List.of());
 		when(workflowEngineApi.restaurarEstatMotor(eq(PROCES_ID), any())).thenReturn(Map.of());
-		when(expedientLoggerHelper.afegirLogExpedient(any(), eq(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX), any()))
-				.thenReturn(logRetroces);
+		when(auditoriaAccioHelper.registrarAccio(any(), eq(AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX), any()))
+				.thenReturn(accioRetroces);
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzarFlux(expedient, "t0", false);
 		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
@@ -360,7 +360,7 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void laTramitacioDUnaTascaNoEsDesfaEnModeSelectiu() {
-		operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "1", "2"));
+		operacio(5L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "1", "2"));
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
 
@@ -369,7 +369,7 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void temporalNomesDesDeLaTramitacioDUnaTasca() {
-		operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
+		operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false);
 
@@ -379,7 +379,7 @@ public class RetrocesExecucioHelperTest {
 	@Test
 	void siElMotorNoEsPotRestaurarNoEsFaRes() {
 		EstatMotorDto foto = foto("t1");
-		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto, dada("a", "1", "2"));
+		RetrocesOperacio tasca = operacio(5L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto, dada("a", "1", "2"));
 		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId())).thenReturn(List.of(tasca));
 		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any()))
 				.thenReturn(List.of("El procés de l'expedient ha finalitzat"));
@@ -387,12 +387,12 @@ public class RetrocesExecucioHelperTest {
 		assertThrows(ValidacioException.class,
 				() -> helper.executar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false, false));
 		verify(expedientDadaHelper, never()).restaurarDadaJson(any(), any(), any(), any(), any());
-		verify(expedientLoggerHelper, never()).afegirLogExpedient(any(), any(), any());
+		verify(auditoriaAccioHelper, never()).registrarAccio(any(), any(), any());
 	}
 
 	@Test
 	void temporalReactivaElProcesPrincipalFinalitzatIDesfaLaFinalitzacio() {
-		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "1", "2"));
+		RetrocesOperacio tasca = operacio(5L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "1", "2"));
 		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId())).thenReturn(List.of(tasca));
 		expedient.setDataFi(new java.util.Date());
 		when(workflowEngineApi.getRootProcessInstance(PROCES_ID)).thenReturn(procesAcabat());
@@ -400,8 +400,8 @@ public class RetrocesExecucioHelperTest {
 		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any())).thenReturn(List.of());
 		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(null);
 		when(workflowEngineApi.restaurarEstatMotor(eq(PROCES_ID), any())).thenReturn(Map.of("t1", "t2"));
-		when(expedientLoggerHelper.afegirLogExpedient(any(), eq(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES), any()))
-				.thenReturn(logRetroces);
+		when(auditoriaAccioHelper.registrarAccio(any(), eq(AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES), any()))
+				.thenReturn(accioRetroces);
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.TEMPORAL, false);
 		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
@@ -417,7 +417,7 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void unExpedientTancatALArxiuNoEsReactiva() {
-		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"));
+		RetrocesOperacio tasca = operacio(5L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto("t1"));
 		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId())).thenReturn(List.of(tasca));
 		expedient.setDataFi(new java.util.Date());
 		when(workflowEngineApi.getRootProcessInstance(PROCES_ID)).thenReturn(procesAcabat());
@@ -430,7 +430,7 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void unExpedientFinalitzatManualmentCalDesfinalitzarlo() {
-		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"));
+		RetrocesOperacio tasca = operacio(5L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto("t1"));
 		when(retrocesOperacioRepository.findPosteriors(1L, tasca.getData(), tasca.getId())).thenReturn(List.of(tasca));
 		expedient.setDataFi(new java.util.Date());
 		// Finalització manual: les instàncies estan suspeses, no acabades
@@ -447,7 +447,7 @@ public class RetrocesExecucioHelperTest {
 		RetrocesDades dadesRetroces = new RetrocesDades();
 		dadesRetroces.setMouMotor(true);
 		// La foto del motor d'abans del retrocés és nul·la: el procés havia finalitzat
-		RetrocesOperacio retroces = operacio(7L, ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES, true, null);
+		RetrocesOperacio retroces = operacio(7L, AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES, true, null);
 		retroces.setDades(RetrocesHelper.comprimir(dadesRetroces));
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 7L, RetrocesModeEnumDto.REFER, false);
@@ -464,13 +464,13 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void referTornaLesOperacionsALEstatDAbansDelRetroces() {
-		RetrocesOperacio original = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
+		RetrocesOperacio original = operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
 		original.setEstat(RetrocesOperacio.Estat.RETROCEDIT);
-		original.setRetrocesLogId(7L);
+		original.setRetrocesAccioId(7L);
 		RetrocesDades dadesRetroces = new RetrocesDades();
 		dadesRetroces.getDeltes().add(dada("a", "2", "1"));
 		dadesRetroces.getOperacions().add(new RetrocesDades.OperacioAfectada(5L, RetrocesOperacio.Estat.DISPONIBLE, null));
-		RetrocesOperacio retroces = operacio(7L, ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR, false, null);
+		RetrocesOperacio retroces = operacio(7L, AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR, false, null);
 		retroces.setDades(RetrocesHelper.comprimir(dadesRetroces));
 		when(retrocesOperacioRepository.findById(5L)).thenReturn(Optional.of(original));
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("1"));
@@ -482,13 +482,13 @@ public class RetrocesExecucioHelperTest {
 
 		verify(expedientDadaHelper).restaurarDadaJson(expedient, PROCES_ID, null, "a", json("2"));
 		assertEquals(RetrocesOperacio.Estat.REFET, original.getEstat());
-		assertEquals(null, original.getRetrocesLogId());
+		assertEquals(null, original.getRetrocesAccioId());
 		assertEquals(RetrocesOperacio.Estat.RETROCEDIT, retroces.getEstat());
 	}
 
 	@Test
 	void lesOperacionsBloquejantsNomesEsPodenForcarAmbAdministracio() {
-		RetrocesOperacio operacio = operacio(5L, ExpedientLogAccioTipus.EXPEDIENT_FINALITZAR, false, null, dada("a", "1", "2"));
+		RetrocesOperacio operacio = operacio(5L, AuditoriaAccioTipus.EXPEDIENT_FINALITZAR, false, null, dada("a", "1", "2"));
 		operacio.setBloquejant(true);
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("2"));
 
@@ -502,26 +502,26 @@ public class RetrocesExecucioHelperTest {
 	void noEsPotRetrocedirUnaOperacioDUnAltreExpedient() {
 		Expedient altre = new Expedient();
 		altre.setId(2L);
-		ExpedientLog log = new ExpedientLog(altre, "u", PROCES_ID, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR);
+		AuditoriaAccio log = new AuditoriaAccio(altre, "u", PROCES_ID, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR);
 		log.setId(5L);
-		when(expedientLoggerRepository.findById(5L)).thenReturn(Optional.of(log));
+		when(auditoriaAccioRepository.findById(5L)).thenReturn(Optional.of(log));
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, true);
 
 		assertFalse(prev.isPossible());
-		verify(retrocesOperacioRepository, never()).findByLogId(any());
+		verify(retrocesOperacioRepository, never()).findByAccioId(any());
 	}
 
 	@Test
 	void detallDeCanvisAmbValorAnteriorIPosterior() {
 		// Operació 5: a 1→2, b x→y, c → (canvi sense registrar després). Operació 6 torna a modificar b (y→z).
-		RetrocesOperacio op5 = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+		RetrocesOperacio op5 = operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
 				dada("a", "1", "2"),
 				dada("b", "x", "y"),
 				dada("c", "p", "q"));
-		RetrocesOperacio op6 = operacio(6L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+		RetrocesOperacio op6 = operacio(6L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
 				dada("b", "y", "z"));
-		expedientLoggerRepository.findById(5L).get().setResumCanvis("Dades: a, b, c, secret. Expedient: comentari");
+		auditoriaAccioRepository.findById(5L).get().setResumCanvis("Dades: a, b, c, secret. Expedient: comentari");
 		when(retrocesOperacioRepository.findPosteriors(1L, op5.getData(), op5.getId())).thenReturn(List.of(op6, op5));
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("2"));
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "c")).thenReturn(json("r"));
@@ -545,25 +545,25 @@ public class RetrocesExecucioHelperTest {
 	@Test
 	void comparadorEntreDosMomentsAmbElsDeltesDEntremig() {
 		// 5: a 1→2, b x→y · 6: a 2→3, c p→q · 7: b y→x, a 3→4 · 8: operació sense valors desats
-		RetrocesOperacio op5 = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+		RetrocesOperacio op5 = operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
 				dada("a", "1", "2"), dada("b", "x", "y"));
-		RetrocesOperacio op6 = operacio(6L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+		RetrocesOperacio op6 = operacio(6L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
 				dada("a", "2", "3"), dada("c", "p", "q"));
-		RetrocesOperacio op7 = operacio(7L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+		RetrocesOperacio op7 = operacio(7L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
 				dada("b", "y", "x"), dada("a", "3", "4"));
 		when(retrocesOperacioRepository.findByExpedientIdPerData(1L)).thenReturn(List.of(op5, op6, op7));
-		List<ExpedientLog> logs = new java.util.ArrayList<>();
+		List<AuditoriaAccio> logs = new java.util.ArrayList<>();
 		for (long id = 5; id <= 7; id++) {
-			ExpedientLog log = expedientLoggerRepository.findById(id).get();
+			AuditoriaAccio log = auditoriaAccioRepository.findById(id).get();
 			log.setData(new Date(1_000_000L * id));
 			logs.add(log);
 		}
-		ExpedientLog sense = new ExpedientLog(expedient, "u", PROCES_ID, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR);
+		AuditoriaAccio sense = new AuditoriaAccio(expedient, "u", PROCES_ID, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR);
 		sense.setId(8L);
 		sense.setData(new Date(8_000_000L));
 		sense.setResumCanvis("Dades: d");
 		logs.add(sense);
-		when(expedientLoggerRepository.findOperacionsPerData(1L)).thenReturn(logs);
+		when(auditoriaAccioRepository.findOperacionsPerData(1L)).thenReturn(logs);
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("4"));
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "b")).thenReturn(json("x"));
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "c")).thenReturn(json("q"));
@@ -602,8 +602,8 @@ public class RetrocesExecucioHelperTest {
 	@Test
 	void tornarAUnPuntDesDUnaOperacioQualsevolAmbLaFotoDeLaPrimeraQueEnTe() {
 		// 5: canvi de dada (sense foto) · 6: tramitar una tasca (foto del motor)
-		RetrocesOperacio op5 = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
-		RetrocesOperacio op6 = operacio(6L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "2", "3"));
+		RetrocesOperacio op5 = operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null, dada("a", "1", "2"));
+		RetrocesOperacio op6 = operacio(6L, AuditoriaAccioTipus.TASCA_COMPLETAR, true, foto("t1"), dada("a", "2", "3"));
 		when(retrocesOperacioRepository.findPosteriors(1L, op5.getData(), op5.getId())).thenReturn(List.of(op6, op5));
 		when(expedientDadaHelper.getDadaJson(expedient, PROCES_ID, null, "a")).thenReturn(json("canviat fora"));
 
@@ -627,11 +627,11 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void siElFitxerDeLaInformacioDeRetrocesNoHiEsNoEsPotRetrocedirPeroElDetallUsaElResum() {
-		RetrocesOperacio operacio = operacio(5L, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
+		RetrocesOperacio operacio = operacio(5L, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, false, null,
 				dada("a", "1", "2"));
 		// Desada al sistema de fitxers, en un fitxer que ja no hi és
 		operacio.sincronitzarFitxerSencer("retroces/ENT/TIPUS/1/202601-n1.pack");
-		expedientLoggerRepository.findById(5L).get().setResumCanvis("Dades: a");
+		auditoriaAccioRepository.findById(5L).get().setResumCanvis("Dades: a");
 
 		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false);
 
@@ -648,10 +648,10 @@ public class RetrocesExecucioHelperTest {
 
 	@Test
 	void detallDeCanvisSenseRetrocesUsaElResum() {
-		ExpedientLog log = new ExpedientLog(expedient, "u", PROCES_ID, ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR);
+		AuditoriaAccio log = new AuditoriaAccio(expedient, "u", PROCES_ID, AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR);
 		log.setId(7L);
 		log.setResumCanvis("Dades: a (1 → 2), b");
-		when(expedientLoggerRepository.findById(7L)).thenReturn(Optional.of(log));
+		when(auditoriaAccioRepository.findById(7L)).thenReturn(Optional.of(log));
 
 		RegistreCanvisDto detall = helper.detallCanvis(expedient, 7L);
 
@@ -736,8 +736,8 @@ public class RetrocesExecucioHelperTest {
 	void elsDocumentsEsRetrocedeixenALaVersioTriada() {
 		es.caib.helium.persistence.entity.DocumentStore document = document(50L);
 		// Op 4: v1 → v2; op 5: v2 → v3 (actual). Es desfà la 5: per defecte torna a v2; es pot triar v1 o deixar v3
-		operacio(4L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v1.pdf", document));
-		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		operacio(4L, AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v1.pdf", document));
+		operacio(5L, AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
 		when(retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(50L)).thenReturn(List.of(
 				versio(50L, 5L, "v2.pdf"), versio(50L, 4L, "v1.pdf")));
 
@@ -757,19 +757,19 @@ public class RetrocesExecucioHelperTest {
 		org.mockito.Mockito.clearInvocations(documentHelper);
 
 		// Una altra versió conservada: la d'abans de l'operació 4
-		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		operacio(5L, AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
 		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of(50L, "4"));
 		verify(documentHelper).restaurarDocument(eq(expedient), eq(document),
 				org.mockito.ArgumentMatchers.argThat(m -> "v1.pdf".equals(m.get("arxiuNom"))));
 		org.mockito.Mockito.clearInvocations(documentHelper);
 
 		// Deixar l'actual
-		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		operacio(5L, AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
 		helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of(50L, "ACTUAL"));
 		verify(documentHelper, never()).restaurarDocument(any(), any(), any());
 
 		// Una opció que no és de la llista
-		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
+		operacio(5L, AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(50L, "v2.pdf", document));
 		assertThrows(ValidacioException.class,
 				() -> helper.executar(expedient, 5L, RetrocesModeEnumDto.SELECTIU, false, false, Map.of(50L, "77")));
 	}
@@ -777,7 +777,7 @@ public class RetrocesExecucioHelperTest {
 	@Test
 	void unDocumentSignatNoTornaAUnaVersioAnterior() {
 		es.caib.helium.persistence.entity.DocumentStore document = document(51L);
-		operacio(5L, ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(51L, "v1.pdf", document));
+		operacio(5L, AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR, false, null, contingut(51L, "v1.pdf", document));
 		when(retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(51L)).thenReturn(List.of(versio(51L, 5L, "v1.pdf")));
 		when(retrocesHelper.motiuDocumentNoRestaurable(document)).thenReturn("El document està signat.");
 
@@ -811,12 +811,12 @@ public class RetrocesExecucioHelperTest {
 		return delta;
 	}
 
-	private static es.caib.helium.persistence.entity.RetrocesDocument versio(Long documentStoreId, Long logId, String nom) {
+	private static es.caib.helium.persistence.entity.RetrocesDocument versio(Long documentStoreId, Long accioId, String nom) {
 		es.caib.helium.persistence.entity.RetrocesDocument versio = new es.caib.helium.persistence.entity.RetrocesDocument();
 		versio.setExpedientId(1L);
 		versio.setDocumentStoreId(documentStoreId);
-		versio.setLogId(logId);
-		versio.setData(new Date(1_000_000L * logId));
+		versio.setAccioId(accioId);
+		versio.setData(new Date(1_000_000L * accioId));
 		versio.setOrigen(es.caib.helium.persistence.entity.RetrocesDocument.Origen.HELIUM);
 		versio.setArxiuNom(nom);
 		return versio;
@@ -825,31 +825,31 @@ public class RetrocesExecucioHelperTest {
 	// ---------------------------------------------------------------------------------------------------------------
 
 	private RetrocesOperacio operacio(
-			Long logId,
-			ExpedientLogAccioTipus tipus,
+			Long accioId,
+			AuditoriaAccioTipus tipus,
 			boolean temporal,
 			EstatMotorDto motor,
 			RetrocesDelta... deltes) {
-		ExpedientLog log = new ExpedientLog(expedient, "usuari1", PROCES_ID, tipus);
-		log.setId(logId);
-		when(expedientLoggerRepository.findById(logId)).thenReturn(Optional.of(log));
+		AuditoriaAccio log = new AuditoriaAccio(expedient, "usuari1", PROCES_ID, tipus);
+		log.setId(accioId);
+		when(auditoriaAccioRepository.findById(accioId)).thenReturn(Optional.of(log));
 		RetrocesDades dades = new RetrocesDades();
 		dades.getDeltes().addAll(List.of(deltes));
 		dades.setMotor(motor);
 		RetrocesOperacio operacio = new RetrocesOperacio();
-		operacio.setId(logId * 10);
+		operacio.setId(accioId * 10);
 		operacio.setExpedientId(1L);
-		operacio.setLogId(logId);
-		operacio.setData(new Date(1_000_000L * logId));
+		operacio.setAccioId(accioId);
+		operacio.setData(new Date(1_000_000L * accioId));
 		operacio.setEstat(RetrocesOperacio.Estat.DISPONIBLE);
 		operacio.setTemporal(temporal);
 		operacio.setDades(RetrocesHelper.comprimir(dades));
-		when(retrocesOperacioRepository.findByLogId(logId)).thenReturn(operacio);
+		when(retrocesOperacioRepository.findByAccioId(accioId)).thenReturn(operacio);
 		return operacio;
 	}
 
-	private RetrocesOperacio operacioAmbCompensacions(Long logId, RetrocesCompensacio... compensacions) {
-		RetrocesOperacio operacio = operacio(logId, ExpedientLogAccioTipus.TASCA_COMPLETAR, false, null, dada("a", "1", "2"));
+	private RetrocesOperacio operacioAmbCompensacions(Long accioId, RetrocesCompensacio... compensacions) {
+		RetrocesOperacio operacio = operacio(accioId, AuditoriaAccioTipus.TASCA_COMPLETAR, false, null, dada("a", "1", "2"));
 		RetrocesDades dades = RetrocesHelper.descomprimir(operacio.getDades());
 		dades.getCompensacions().addAll(List.of(compensacions));
 		operacio.setDades(RetrocesHelper.comprimir(dades));

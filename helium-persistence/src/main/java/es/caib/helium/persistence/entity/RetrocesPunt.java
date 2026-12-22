@@ -21,7 +21,7 @@ import lombok.Setter;
 /**
  * Punt de retrocés amb nom ("abans d'enviar a signar"): un moment de negoci de l'expedient al qual es pot tornar
  * (retrocés temporal) o amb el qual es pot comparar l'estat. Està ancorat a una operació (fila arrel de
- * {@code hel_expedient_log}): just abans d'aquesta ({@code abans}, punts dels handlers, que s'executen dins
+ * {@code hel_auditoria_accio}): just abans d'aquesta ({@code abans}, punts dels handlers, que s'executen dins
  * l'operació) o just després (punts que marca un usuari: l'estat actual).
  *
  * @author Limit Tecnologies <limit@limit.es>
@@ -43,8 +43,8 @@ public class RetrocesPunt implements Serializable {
 	private Long expedientId;
 
 	/** Operació (fila arrel de l'auditoria) on s'ancora el punt. */
-	@Column(name = "log_id", nullable = false)
-	private Long logId;
+	@Column(name = "accio_id", nullable = false)
+	private Long accioId;
 
 	/** Cert: l'estat d'abans de l'operació; fals: el de just després. */
 	@Column(name = "abans", nullable = false)

@@ -71,7 +71,7 @@ public class FluxExpedientDto implements Serializable {
 		 * Tasca tramitada on es pot tornar: operació que la va tramitar amb la foto del motor («Retrocedir fins aquí» i
 		 * «Tornar el flux aquí»). L'omple el servei, segons els permisos de retrocés.
 		 */
-		private Long retrocesLogId;
+		private Long retrocesAccioId;
 		/** Sense foto del motor, però el flux és simple: només «Tornar el flux aquí» (per tasca). */
 		private boolean tornarFlux;
 	}

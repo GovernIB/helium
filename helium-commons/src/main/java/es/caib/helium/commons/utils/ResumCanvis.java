@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Llegeix el resum de canvis d'una operació de l'auditoria ({@code hel_expedient_log.resum_canvis}), que
+ * Llegeix el resum de canvis d'una operació de l'auditoria ({@code hel_auditoria_accio.resum_canvis}), que
  * {@code RetrocesHelper} escriu com a {@code "Dades: a, b (vell → nou). Documents: d. Expedient: comentari"}.
  * Els valors entre parèntesis només hi són si el paràmetre {@code AUDITORIA_VALORS} és actiu.
  */

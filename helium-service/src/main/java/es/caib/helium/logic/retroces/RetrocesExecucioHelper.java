@@ -34,8 +34,8 @@ import es.caib.helium.persistence.repository.AccioRepository;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
 import es.caib.helium.commons.dto.RegistreComparacioDto;
@@ -51,15 +51,15 @@ import es.caib.helium.logic.helper.AlertaHelper;
 import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.ExpedientDocument;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.RetrocesDocument;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.commons.dto.RetrocesDocumentDto;
@@ -71,7 +71,7 @@ import es.caib.helium.persistence.fitxers.PaquetsRetroces;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
 import es.caib.helium.persistence.repository.EstatRepository;
 import es.caib.helium.persistence.repository.ExpedientDocumentRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
 import es.caib.helium.persistence.repository.UnitatOrganitzativaRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -98,11 +98,11 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class RetrocesExecucioHelper {
 
-	private static final Set<ExpedientLogAccioTipus> RETROCESSOS = EnumSet.of(
-		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR,
-		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
-		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX,
-		ExpedientLogAccioTipus.EXPEDIENT_REFER);
+	private static final Set<AuditoriaAccioTipus> RETROCESSOS = EnumSet.of(
+		AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR,
+		AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
+		AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX,
+		AuditoriaAccioTipus.EXPEDIENT_REFER);
 	private static final Set<RetrocesOperacio.Estat> APLICADES = EnumSet.of(
 		RetrocesOperacio.Estat.DISPONIBLE,
 		RetrocesOperacio.Estat.REFET,
@@ -113,7 +113,7 @@ public class RetrocesExecucioHelper {
 	@Resource
 	private es.caib.helium.commons.utils.MessageHelper messageHelper;
 	@Resource
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Resource
 	private ExpedientDocumentRepository expedientDocumentRepository;
 	@Resource
@@ -123,7 +123,7 @@ public class RetrocesExecucioHelper {
 	@Resource
 	private UnitatOrganitzativaRepository unitatOrganitzativaRepository;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	private RetrocesHelper retrocesHelper;
 	@Resource
@@ -163,10 +163,10 @@ public class RetrocesExecucioHelper {
 	/** El que farà el retrocés, sense fer res. */
 	public RetrocesPrevisualitzacioDto previsualitzar(
 			Expedient expedient,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode,
 			boolean administrador) {
-		return calcularPla(expedient, logId, mode, administrador).previsualitzacio;
+		return calcularPla(expedient, accioId, mode, administrador).previsualitzacio;
 	}
 
 	/**
@@ -177,11 +177,11 @@ public class RetrocesExecucioHelper {
 	 */
 	public void executar(
 			Expedient expedient,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode,
 			boolean forcar,
 			boolean administrador) {
-		executar(expedient, logId, mode, forcar, administrador, null);
+		executar(expedient, accioId, mode, forcar, administrador, null);
 	}
 
 	/**
@@ -191,12 +191,12 @@ public class RetrocesExecucioHelper {
 	 */
 	public void executar(
 			Expedient expedient,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode,
 			boolean forcar,
 			boolean administrador,
 			Map<Long, String> versionsDocuments) {
-		executarPla(expedient, calcularPla(expedient, logId, mode, administrador), mode, forcar, administrador,
+		executarPla(expedient, calcularPla(expedient, accioId, mode, administrador), mode, forcar, administrador,
 				versionsDocuments);
 	}
 
@@ -227,32 +227,32 @@ public class RetrocesExecucioHelper {
 		// no repeteix les que ja s'han fet. Si una falla, s'atura abans de tocar les dades.
 		executarCompensacions(expedient, pla, forcar && administrador);
 
-		ExpedientLogAccioTipus tipus;
+		AuditoriaAccioTipus tipus;
 		switch (mode) {
 			case TEMPORAL:
-				tipus = ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES;
+				tipus = AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES;
 				break;
 			case REFER:
-				tipus = ExpedientLogAccioTipus.EXPEDIENT_REFER;
+				tipus = AuditoriaAccioTipus.EXPEDIENT_REFER;
 				break;
 			case FLUX:
-				tipus = ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX;
+				tipus = AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX;
 				break;
 			case PUNT:
 				// Si mou el motor, com un retrocés temporal (en desa la foto per poder-lo refer)
 				tipus = pla.motor != null
-						? ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES
-						: ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR;
+						? AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES
+						: AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR;
 				break;
 			default:
-				tipus = ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR;
+				tipus = AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR;
 		}
 		// L'operació de retrocés: la primera fila d'auditoria de la transacció (amb la foto del motor si en pot moure)
-		ExpedientLog logRetroces = expedientLoggerHelper.afegirLogExpedient(
+		AuditoriaAccio accioRetroces = auditoriaAccioHelper.registrarAccio(
 				expedient.getId(),
 				tipus,
 				pla.arrel != null ? pla.arrel.getId().toString() : null);
-		logRetroces.setDescripcio(pla.arrel != null ? descripcioOperacio(pla.arrel) : pla.descripcio);
+		accioRetroces.setDescripcio(pla.arrel != null ? descripcioOperacio(pla.arrel) : pla.descripcio);
 		RetrocesDades extra = new RetrocesDades();
 
 		// 1. Dades, documents i camps de l'expedient
@@ -297,18 +297,18 @@ public class RetrocesExecucioHelper {
 					continue;
 				}
 				extra.getOperacions().add(new RetrocesDades.OperacioAfectada(
-						operacio.getId(), operacio.getEstat(), operacio.getRetrocesLogId()));
+						operacio.getId(), operacio.getEstat(), operacio.getRetrocesAccioId()));
 				operacio.setEstat(afectada.getEstatAnterior() == RetrocesOperacio.Estat.DISPONIBLE
 						? RetrocesOperacio.Estat.REFET
 						: afectada.getEstatAnterior());
-				operacio.setRetrocesLogId(afectada.getRetrocesLogIdAnterior());
+				operacio.setRetrocesAccioId(afectada.getRetrocesAccioIdAnterior());
 			}
 		}
 		for (RetrocesOperacio operacio : pla.operacions) {
 			extra.getOperacions().add(new RetrocesDades.OperacioAfectada(
-					operacio.getId(), operacio.getEstat(), operacio.getRetrocesLogId()));
+					operacio.getId(), operacio.getEstat(), operacio.getRetrocesAccioId()));
 			operacio.setEstat(RetrocesOperacio.Estat.RETROCEDIT);
-			operacio.setRetrocesLogId(logRetroces.getId());
+			operacio.setRetrocesAccioId(accioRetroces.getId());
 		}
 		retrocesHelper.setDadesRetroces(expedient, extra);
 		avisar(expedient, mode, pla.arrel != null ? descripcioOperacio(pla.arrel) : pla.descripcio);
@@ -322,7 +322,7 @@ public class RetrocesExecucioHelper {
 
 	/**
 	 * Marca les tasques del recorregut on es pot tornar el flux: les ja tramitades (no cancel·lades) que tenen
-	 * l'operació de tramitar-les amb la foto del motor ({@code retrocesLogId}: retrocés temporal o mode
+	 * l'operació de tramitar-les amb la foto del motor ({@code retrocesAccioId}: retrocés temporal o mode
 	 * {@link RetrocesModeEnumDto#FLUX}) o, si no en tenen (retrocés inactiu o purgat), quan el flux és simple
 	 * ({@code tornarFlux}: una sola instància amb un sol flux, vegeu {@link #previsualitzarFlux}).
 	 */
@@ -337,9 +337,9 @@ public class RetrocesExecucioHelper {
 				if (!esDestiFlux(activitat)) {
 					continue;
 				}
-				Long logId = operacionsTasca.get(activitat.getTaskId());
-				if (logId != null) {
-					activitat.setRetrocesLogId(logId);
+				Long accioId = operacionsTasca.get(activitat.getTaskId());
+				if (accioId != null) {
+					activitat.setRetrocesAccioId(accioId);
 				} else if (expedient.getProcessInstanceId().equals(proces.getProcessInstanceId())) {
 					if (simple == null) {
 						simple = expedient.getDataFi() == null && motiuFluxNoSimple(
@@ -370,10 +370,10 @@ public class RetrocesExecucioHelper {
 	}
 
 	private Pla calcularPlaFlux(Expedient expedient, String taskId, boolean administrador) {
-		Long logId = expedient.getProcessInstanceId() != null ? operacionsTasca(expedient).get(taskId) : null;
+		Long accioId = expedient.getProcessInstanceId() != null ? operacionsTasca(expedient).get(taskId) : null;
 		Pla pla;
-		if (logId != null) {
-			pla = calcularPla(expedient, logId, RetrocesModeEnumDto.FLUX, administrador);
+		if (accioId != null) {
+			pla = calcularPla(expedient, accioId, RetrocesModeEnumDto.FLUX, administrador);
 		} else {
 			pla = new Pla();
 			pla.previsualitzacio = new RetrocesPrevisualitzacioDto();
@@ -471,15 +471,15 @@ public class RetrocesExecucioHelper {
 		if (!config.isActiu(expedient.getTipus())) {
 			return resultat;
 		}
-		List<Long> logIds = retrocesOperacioRepository.findByExpedientIdPerData(expedient.getId()).stream()
+		List<Long> accioIds = retrocesOperacioRepository.findByExpedientIdPerData(expedient.getId()).stream()
 				.filter(o -> o.isTemporal() && APLICADES.contains(o.getEstat()))
-				.map(RetrocesOperacio::getLogId)
+				.map(RetrocesOperacio::getAccioId)
 				.collect(Collectors.toList());
-		if (logIds.isEmpty()) {
+		if (accioIds.isEmpty()) {
 			return resultat;
 		}
-		for (ExpedientLog log : expedientLoggerRepository.findAllById(logIds)) {
-			if (log.getAccioTipus() == ExpedientLogAccioTipus.TASCA_COMPLETAR && log.getTargetId() != null) {
+		for (AuditoriaAccio log : auditoriaAccioRepository.findAllById(accioIds)) {
+			if (log.getAccioTipus() == AuditoriaAccioTipus.TASCA_COMPLETAR && log.getTargetId() != null) {
 				resultat.put(log.getTargetId(), log.getId());
 			}
 		}
@@ -488,15 +488,15 @@ public class RetrocesExecucioHelper {
 
 	// ---------------------------------------------------------------------------------------------------------------
 
-	private Pla calcularPla(Expedient expedient, Long logId, RetrocesModeEnumDto mode, boolean administrador) {
+	private Pla calcularPla(Expedient expedient, Long accioId, RetrocesModeEnumDto mode, boolean administrador) {
 		Pla pla = new Pla();
 		RetrocesPrevisualitzacioDto prev = new RetrocesPrevisualitzacioDto();
 		pla.previsualitzacio = prev;
 		prev.setExpedientId(expedient.getId());
-		prev.setLogId(logId);
+		prev.setAccioId(accioId);
 		prev.setMode(mode);
 		prev.setPotForcar(administrador);
-		ExpedientLog arrel = expedientLoggerRepository.findById(logId).orElse(null);
+		AuditoriaAccio arrel = auditoriaAccioRepository.findById(accioId).orElse(null);
 		if (arrel == null || arrel.getExpedient() == null || !expedient.getId().equals(arrel.getExpedient().getId())) {
 			prev.getErrors().add("L'operació no és d'aquest expedient.");
 			return pla;
@@ -510,7 +510,7 @@ public class RetrocesExecucioHelper {
 			prev.getErrors().add(config.motiuInactiu(expedient.getTipus()));
 			return pla;
 		}
-		RetrocesOperacio retroces = retrocesOperacioRepository.findByLogId(logId);
+		RetrocesOperacio retroces = retrocesOperacioRepository.findByAccioId(accioId);
 		if (retroces == null) {
 			prev.getErrors().add("Aquesta operació no té informació de retrocés: no va modificar res, el retrocés "
 					+ "no era actiu o ja s'ha purgat.");
@@ -612,9 +612,9 @@ public class RetrocesExecucioHelper {
 			comprovarLimits(expedient, retroces, prev);
 		}
 		// Operacions afectades, bloquejos, efectes externs i avisos
-		Map<Long, ExpedientLog> logs = new HashMap<>();
-		for (ExpedientLog log : expedientLoggerRepository.findAllById(
-				pla.operacions.stream().map(RetrocesOperacio::getLogId).collect(Collectors.toList()))) {
+		Map<Long, AuditoriaAccio> logs = new HashMap<>();
+		for (AuditoriaAccio log : auditoriaAccioRepository.findAllById(
+				pla.operacions.stream().map(RetrocesOperacio::getAccioId).collect(Collectors.toList()))) {
 			logs.put(log.getId(), log);
 		}
 		for (RetrocesOperacio operacio : pla.operacions) {
@@ -623,8 +623,8 @@ public class RetrocesExecucioHelper {
 				dades = new RetrocesDades();
 			}
 			pla.dadesOperacions.put(operacio.getId(), dades);
-			ExpedientLog log = logs.get(operacio.getLogId());
-			String descripcio = log != null ? descripcioOperacio(log) : String.valueOf(operacio.getLogId());
+			AuditoriaAccio log = logs.get(operacio.getAccioId());
+			String descripcio = log != null ? descripcioOperacio(log) : String.valueOf(operacio.getAccioId());
 			if (log != null) {
 				prev.getOperacions().add(toDto(log, operacio));
 			}
@@ -682,7 +682,7 @@ public class RetrocesExecucioHelper {
 			for (RetrocesDelta delta : dades.getDeltes()) {
 				CanviPla canvi = new CanviPla();
 				canvi.delta = delta;
-				canvi.logId = operacio.getLogId();
+				canvi.accioId = operacio.getAccioId();
 				canvis.put(delta.getClau(), canvi);
 			}
 		}
@@ -927,9 +927,9 @@ public class RetrocesExecucioHelper {
 		}
 		String perDefecte = RetrocesDocumentDto.ACTUAL;
 		for (RetrocesDocument versio : retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(documentStore.getId())) {
-			String valor = versio.getLogId().toString();
+			String valor = versio.getAccioId().toString();
 			document.getOpcions().add(new RetrocesDocumentDto.Opcio(valor, descripcioVersio(versio)));
-			if (versio.getLogId().equals(canvi.logId)) {
+			if (versio.getAccioId().equals(canvi.accioId)) {
 				perDefecte = valor;
 			}
 		}
@@ -956,7 +956,7 @@ public class RetrocesExecucioHelper {
 
 	/** "Abans de <acció> (data, usuari) · nom [Arxiu, versió v]". */
 	String descripcioVersio(RetrocesDocument versio) {
-		ExpedientLog log = expedientLoggerRepository.findById(versio.getLogId()).orElse(null);
+		AuditoriaAccio log = auditoriaAccioRepository.findById(versio.getAccioId()).orElse(null);
 		return "Abans de: " + (log != null ? nomAccio(log) + " (" + data(versio.getData()) + ", " + log.getUsuari() + ")"
 						: data(versio.getData()))
 				+ " · " + versio.getArxiuNom()
@@ -990,7 +990,7 @@ public class RetrocesExecucioHelper {
 		if (document.getOpcions().stream().noneMatch(o -> o.getValor().equals(valor))) {
 			throw new ValidacioException("La versió triada per al document " + document.getCodi() + " no és vàlida.");
 		}
-		if (valor.equals(String.valueOf(canvi.logId))) {
+		if (valor.equals(String.valueOf(canvi.accioId))) {
 			restaurar(expedient, canvi.delta);
 			return;
 		}
@@ -1009,11 +1009,11 @@ public class RetrocesExecucioHelper {
 		versions.setActual(documentStore.getArxiuNom() + " (" + data(documentStore.getDataModificacio()) + ")");
 		for (RetrocesDocument versio : versionsDelDocument(expedient, documentStore)) {
 			DocumentVersionsRetrocesDto.Versio dto = new DocumentVersionsRetrocesDto.Versio();
-			dto.setLogId(versio.getLogId());
+			dto.setAccioId(versio.getAccioId());
 			dto.setData(versio.getData());
 			dto.setArxiuNom(versio.getArxiuNom());
 			dto.setArxiuVersio(versio.getArxiuVersio());
-			expedientLoggerRepository.findById(versio.getLogId()).ifPresent(log -> {
+			auditoriaAccioRepository.findById(versio.getAccioId()).ifPresent(log -> {
 				dto.setUsuari(log.getUsuari());
 				dto.setOperacio(nomAccio(log));
 			});
@@ -1024,9 +1024,9 @@ public class RetrocesExecucioHelper {
 	}
 
 	/** Contingut d'una versió conservada (descarregar-la). */
-	public ArxiuDto contingutVersio(Expedient expedient, DocumentStore documentStore, Long logId) {
-		comprovarVersio(expedient, documentStore, logId);
-		RetrocesDelta delta = deltaVersio(logId, documentStore.getId());
+	public ArxiuDto contingutVersio(Expedient expedient, DocumentStore documentStore, Long accioId) {
+		comprovarVersio(expedient, documentStore, accioId);
+		RetrocesDelta delta = deltaVersio(accioId, documentStore.getId());
 		return documentHelper.contingutVersio(documentStore, metadades(delta.getA()));
 	}
 
@@ -1035,19 +1035,19 @@ public class RetrocesExecucioHelper {
 	 * ({@code PROCES_DOCUMENT_VERSIO_RESTAURAR}): desa la versió que substitueix, per això es pot tornar a la nova
 	 * restaurant-la o desfent l'operació.
 	 */
-	public void restaurarVersio(Expedient expedient, DocumentStore documentStore, Long logId) {
+	public void restaurarVersio(Expedient expedient, DocumentStore documentStore, Long accioId) {
 		String motiu = motiuNoRestaurarVersio(expedient, documentStore);
 		if (motiu != null) {
 			throw new ValidacioException(motiu);
 		}
-		comprovarVersio(expedient, documentStore, logId);
-		RetrocesDelta delta = deltaVersio(logId, documentStore.getId());
-		ExpedientLog log = expedientLoggerHelper.afegirLogExpedientPerProces(
+		comprovarVersio(expedient, documentStore, accioId);
+		RetrocesDelta delta = deltaVersio(accioId, documentStore.getId());
+		AuditoriaAccio log = auditoriaAccioHelper.registrarAccioProces(
 				expedient.getId(),
 				documentStore.getProcessInstanceId(),
-				ExpedientLogAccioTipus.PROCES_DOCUMENT_VERSIO_RESTAURAR,
+				AuditoriaAccioTipus.PROCES_DOCUMENT_VERSIO_RESTAURAR,
 				documentStore.getCodi());
-		log.setDescripcio(documentStore.getCodi() + ": versió d'abans de " + data(retrocesDocumentData(documentStore, logId)));
+		log.setDescripcio(documentStore.getCodi() + ": versió d'abans de " + data(retrocesDocumentData(documentStore, accioId)));
 		restaurar(expedient, delta);
 	}
 
@@ -1061,15 +1061,15 @@ public class RetrocesExecucioHelper {
 		return versions;
 	}
 
-	private void comprovarVersio(Expedient expedient, DocumentStore documentStore, Long logId) {
-		if (versionsDelDocument(expedient, documentStore).stream().noneMatch(v -> v.getLogId().equals(logId))) {
+	private void comprovarVersio(Expedient expedient, DocumentStore documentStore, Long accioId) {
+		if (versionsDelDocument(expedient, documentStore).stream().noneMatch(v -> v.getAccioId().equals(accioId))) {
 			throw new ValidacioException("Aquesta versió del document no es conserva (o ja s'ha purgat).");
 		}
 	}
 
-	private Date retrocesDocumentData(DocumentStore documentStore, Long logId) {
+	private Date retrocesDocumentData(DocumentStore documentStore, Long accioId) {
 		return retrocesDocumentRepository.findByDocumentStoreIdOrderByDataDesc(documentStore.getId()).stream()
-				.filter(v -> v.getLogId().equals(logId))
+				.filter(v -> v.getAccioId().equals(accioId))
 				.map(RetrocesDocument::getData)
 				.findFirst()
 				.orElse(null);
@@ -1094,8 +1094,8 @@ public class RetrocesExecucioHelper {
 	}
 
 	/** Delta {@code DOCUMENT_CONTINGUT} del document a l'operació (estat del document d'abans de l'operació). */
-	RetrocesDelta deltaVersio(Long logId, Long documentStoreId) {
-		RetrocesOperacio operacio = retrocesOperacioRepository.findByLogId(logId);
+	RetrocesDelta deltaVersio(Long accioId, Long documentStoreId) {
+		RetrocesOperacio operacio = retrocesOperacioRepository.findByAccioId(accioId);
 		if (operacio == null) {
 			throw new ValidacioException("La versió del document ja no es conserva (informació de retrocés purgada).");
 		}
@@ -1182,22 +1182,22 @@ public class RetrocesExecucioHelper {
 	 * ho fa, el valor actual (si el hash coincideix amb el que va deixar l'operació). Els elements del resum sense
 	 * valors desats (retrocés inactiu, purgat o "No retrocedir valor") hi surten amb una nota.
 	 */
-	public RegistreCanvisDto detallCanvis(Expedient expedient, Long logId) {
-		ExpedientLog log = expedientLoggerRepository.findById(logId).orElse(null);
-		List<ExpedientLog> fills = null;
+	public RegistreCanvisDto detallCanvis(Expedient expedient, Long accioId) {
+		AuditoriaAccio log = auditoriaAccioRepository.findById(accioId).orElse(null);
+		List<AuditoriaAccio> fills = null;
 		if (log == null && auditoriaArxiuHelper != null && auditoriaArxiuHelper.teArxivada(expedient)) {
 			// Auditoria arxivada (expedient finalitzat): no té informació de retrocés
-			List<ExpedientLog> arxivats = auditoriaArxiuHelper.logsArxivats(expedient);
-			log = arxivats.stream().filter(l -> logId.equals(l.getId())).findFirst().orElse(null);
-			fills = arxivats.stream().filter(l -> logId.equals(l.getOperacioPareId())).collect(Collectors.toList());
+			List<AuditoriaAccio> arxivats = auditoriaArxiuHelper.accionsArxivades(expedient);
+			log = arxivats.stream().filter(l -> accioId.equals(l.getId())).findFirst().orElse(null);
+			fills = arxivats.stream().filter(l -> accioId.equals(l.getOperacioPareId())).collect(Collectors.toList());
 		}
 		if (log == null || log.getExpedient() == null || !expedient.getId().equals(log.getExpedient().getId())) {
 			throw new ValidacioException("L'operació no és d'aquest expedient.");
 		}
-		RetrocesOperacio retroces = retrocesOperacioRepository.findByLogId(logId);
+		RetrocesOperacio retroces = retrocesOperacioRepository.findByAccioId(accioId);
 		RegistreCanvisDto detall = new RegistreCanvisDto();
-		ExpedientLogDto operacio = toDto(log, retroces);
-		for (ExpedientLog fill : fills != null ? fills : expedientLoggerRepository.findByOperacioPareIdOrderByIdAsc(logId)) {
+		AuditoriaAccioDto operacio = toDto(log, retroces);
+		for (AuditoriaAccio fill : fills != null ? fills : auditoriaAccioRepository.findByOperacioPareIdOrderByIdAsc(accioId)) {
 			operacio.getFills().add(toDto(fill, null));
 		}
 		detall.setOperacio(operacio);
@@ -1298,7 +1298,7 @@ public class RetrocesExecucioHelper {
 		Map<String, RetrocesDelta> primers = new LinkedHashMap<>();
 		Map<String, RetrocesDelta> darrers = new HashMap<>();
 		Map<String, RetrocesDelta> posteriors = new HashMap<>();
-		Set<Long> logsAmbDades = new HashSet<>();
+		Set<Long> accionsAmbDades = new HashSet<>();
 		int numOperacions = 0;
 		List<String> noDisponibles = new ArrayList<>();
 		for (RetrocesOperacio operacio : retrocesOperacioRepository.findByExpedientIdPerData(expedient.getId())) {
@@ -1314,7 +1314,7 @@ public class RetrocesExecucioHelper {
 					continue;
 				}
 				numOperacions++;
-				logsAmbDades.add(operacio.getLogId());
+				accionsAmbDades.add(operacio.getAccioId());
 				for (RetrocesDelta delta : dades.getDeltes()) {
 					primers.putIfAbsent(delta.getClau(), delta);
 					darrers.put(delta.getClau(), delta);
@@ -1346,10 +1346,10 @@ public class RetrocesExecucioHelper {
 			comparacio.getCanvis().add(canvi);
 		}
 		int senseDades = 0;
-		for (ExpedientLog log : expedientLoggerRepository.findOperacionsPerData(expedient.getId())) {
+		for (AuditoriaAccio log : auditoriaAccioRepository.findOperacionsPerData(expedient.getId())) {
 			Date data = log.getData();
 			if ((des == null || !des.conte(data)) && (fins == null || fins.conte(data))
-					&& log.getResumCanvis() != null && !logsAmbDades.contains(log.getId())) {
+					&& log.getResumCanvis() != null && !accionsAmbDades.contains(log.getId())) {
 				senseDades++;
 			}
 		}
@@ -1476,24 +1476,23 @@ public class RetrocesExecucioHelper {
 				: "");
 	}
 
-	public static ExpedientLogDto toDto(ExpedientLog log, RetrocesOperacio retroces) {
-		ExpedientLogDto dto = new ExpedientLogDto();
+	public static AuditoriaAccioDto toDto(AuditoriaAccio log, RetrocesOperacio retroces) {
+		AuditoriaAccioDto dto = new AuditoriaAccioDto();
 		dto.setId(log.getId());
 		dto.setData(log.getData());
 		dto.setUsuari(log.getUsuari());
 		dto.setAccioTipus(log.getAccioTipus().name());
 		dto.setAccioParams(log.getAccioParams());
-		dto.setEstat(log.getEstat() != null ? log.getEstat().name() : null);
 		dto.setTargetId(log.getTargetId());
 		dto.setTargetTasca(log.isTargetTasca());
 		dto.setTargetProces(log.isTargetProces());
 		dto.setTargetExpedient(log.isTargetExpedient());
-		ExpedientLogCategoriaEnumDto categoria = log.getCategoria() != null
+		AuditoriaCategoriaEnumDto categoria = log.getCategoria() != null
 				? log.getCategoria()
-				: ExpedientLog.categoriaPer(log.getAccioTipus());
+				: AuditoriaAccio.categoriaPer(log.getAccioTipus());
 		dto.setCategoria(categoria != null ? categoria.name() : null);
 		dto.setOrigen(log.getOrigen() != null ? log.getOrigen().name() : null);
-		dto.setResultat(log.getResultat() != null ? log.getResultat().name() : ExpedientLog.ExpedientLogResultat.OK.name());
+		dto.setResultat(log.getResultat() != null ? log.getResultat().name() : AuditoriaAccio.AuditoriaAccioResultat.OK.name());
 		dto.setError(log.getError());
 		dto.setDescripcio(log.getDescripcio());
 		dto.setResumCanvis(log.getResumCanvis());
@@ -1505,22 +1504,22 @@ public class RetrocesExecucioHelper {
 			dto.setRetrocesEstat(retroces.getEstat().name());
 			dto.setRetrocesTemporal(retroces.isTemporal());
 			dto.setRetrocesBloquejant(retroces.isBloquejant());
-			dto.setRetrocesLogId(retroces.getRetrocesLogId());
+			dto.setRetrocesAccioId(retroces.getRetrocesAccioId());
 		}
 		return dto;
 	}
 
 	/** "Nom de l'acció [descripció] (#id)", amb el nom traduït de l'acció (el codi si no té traducció). */
-	private String descripcioOperacio(ExpedientLog log) {
+	private String descripcioOperacio(AuditoriaAccio log) {
 		return nomAccio(log) + (log.getDescripcio() != null ? " " + log.getDescripcio() : "") + " (#" + log.getId() + ")";
 	}
 
-	private String nomAccio(ExpedientLog log) {
+	private String nomAccio(AuditoriaAccio log) {
 		String codi = log.getAccioTipus().name();
 		if (messageHelper == null) {
 			return codi;
 		}
-		String nom = messageHelper.getMessage("expedient.log.accio." + codi);
+		String nom = messageHelper.getMessage("auditoria.accio." + codi);
 		return nom == null || nom.startsWith("???") ? codi : nom;
 	}
 
@@ -1744,7 +1743,7 @@ public class RetrocesExecucioHelper {
 		try {
 			return RetrocesHelper.descomprimir(operacio.getDades());
 		} catch (FitxerNoDisponibleException ex) {
-			log.warn("Informació de retrocés no disponible (operació {}): {}", operacio.getLogId(), ex.getMessage());
+			log.warn("Informació de retrocés no disponible (operació {}): {}", operacio.getAccioId(), ex.getMessage());
 			missatges.add("La informació de retrocés d'una operació (" + data(operacio.getData())
 					+ ") no és accessible al sistema de fitxers (" + ex.getFitxer() + ").");
 			return null;
@@ -1763,7 +1762,7 @@ public class RetrocesExecucioHelper {
 			// s'esborra si es confirma
 			List<Object[]> anterior = retrocesOperacioRepository.findFitxerById(operacio.getId());
 			PaquetsRetroces.Referencia nova = MagatzemFitxers.isActiuRetroces()
-					? MagatzemFitxers.desarRetroces(operacio.getExpedientId(), operacio.getLogId(), blob)
+					? MagatzemFitxers.desarRetroces(operacio.getExpedientId(), operacio.getAccioId(), blob)
 					: null;
 			if (!anterior.isEmpty() && anterior.get(0)[0] != null && anterior.get(0)[1] == null) {
 				MagatzemFitxers.esborrarEnConfirmar((String)anterior.get(0)[0]);
@@ -1818,7 +1817,7 @@ public class RetrocesExecucioHelper {
 		/** Compensacions a executar: de l'operació més recent a la més antiga i, dins cada una, en ordre invers. */
 		private final List<CompensacioPla> compensacions = new ArrayList<>();
 		private RetrocesPrevisualitzacioDto previsualitzacio;
-		private ExpedientLog arrel;
+		private AuditoriaAccio arrel;
 		private RetrocesDades dadesArrel = new RetrocesDades();
 		/** Operacions que es desfan, de la més recent a la més antiga. */
 		private final List<RetrocesOperacio> operacions = new ArrayList<>();
@@ -1834,7 +1833,7 @@ public class RetrocesExecucioHelper {
 		private RetrocesDelta delta;
 		private RetrocesCanviDto dto;
 		/** Operació (log) del delta. */
-		private Long logId;
+		private Long accioId;
 	}
 
 }

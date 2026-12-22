@@ -1607,21 +1607,21 @@ public class ExpedientDocumentController extends BaseExpedientController {
 	}
 
 	/** Descarrega una versió anterior del document conservada per la informació de retrocés. */
-	@RequestMapping(value = "/{expedientId}/proces/{processInstanceId}/document/{documentStoreId}/versionsRetroces/{logId}/descarregar", method = RequestMethod.GET)
+	@RequestMapping(value = "/{expedientId}/proces/{processInstanceId}/document/{documentStoreId}/versionsRetroces/{accioId}/descarregar", method = RequestMethod.GET)
 	public View descarregarVersioRetroces(
 			HttpServletRequest request,
 			@PathVariable Long expedientId,
 			@PathVariable String processInstanceId,
 			@PathVariable Long documentStoreId,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			Model model) {
 		try {
-			ArxiuDto arxiu = expedientDocumentService.arxiuFindVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+			ArxiuDto arxiu = expedientDocumentService.arxiuFindVersioRetroces(expedientId, processInstanceId, documentStoreId, accioId);
 			model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_FILENAME, arxiu.getNom());
 			model.addAttribute(ArxiuView.MODEL_ATTRIBUTE_DATA, arxiu.getContingut());
 			return arxiuView;
 		} catch (Exception e) {
-			logger.error("Error descarregant la versió del document " + documentStoreId + " (logId=" + logId + ")", e);
+			logger.error("Error descarregant la versió del document " + documentStoreId + " (accioId=" + accioId + ")", e);
 			MissatgesHelper.error(request, e.getMessage(), e);
 			model.addAttribute("pipellaActiva", "documents");
 			return new RedirectView("/expedient/" + expedientId);
@@ -1629,20 +1629,20 @@ public class ExpedientDocumentController extends BaseExpedientController {
 	}
 
 	/** Torna el document a una versió conservada per la informació de retrocés (operació que es pot desfer). */
-	@RequestMapping(value = "/{expedientId}/proces/{processInstanceId}/document/{documentStoreId}/versionsRetroces/{logId}/restaurar", method = RequestMethod.POST)
+	@RequestMapping(value = "/{expedientId}/proces/{processInstanceId}/document/{documentStoreId}/versionsRetroces/{accioId}/restaurar", method = RequestMethod.POST)
 	public String restaurarVersioRetroces(
 			HttpServletRequest request,
 			@PathVariable Long expedientId,
 			@PathVariable String processInstanceId,
 			@PathVariable Long documentStoreId,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			Model model) {
 		try {
-			expedientDocumentService.restaurarVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+			expedientDocumentService.restaurarVersioRetroces(expedientId, processInstanceId, documentStoreId, accioId);
 			MissatgesHelper.success(request, getMessage(request, "expedient.document.versions.retroces.restaurada"));
 			return modalUrlTancar();
 		} catch (Exception e) {
-			logger.error("Error restaurant la versió del document " + documentStoreId + " (logId=" + logId + ")", e);
+			logger.error("Error restaurant la versió del document " + documentStoreId + " (accioId=" + accioId + ")", e);
 			MissatgesHelper.error(request, e.getMessage(), e);
 			return versions(request, expedientId, processInstanceId, documentStoreId, model);
 		}

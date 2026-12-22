@@ -51,8 +51,8 @@ public class RetrocesDocument implements Serializable {
 	private Long documentStoreId;
 
 	/** Operació (fila arrel de l'auditoria) que va modificar el document. */
-	@Column(name = "log_id", nullable = false)
-	private Long logId;
+	@Column(name = "accio_id", nullable = false)
+	private Long accioId;
 
 	/** Data de l'operació (la purga talla per aquesta data, com les operacions). */
 	@Column(name = "data", nullable = false)

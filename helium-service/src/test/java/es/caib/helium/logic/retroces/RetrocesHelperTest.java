@@ -32,7 +32,7 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.commons.utils.OrigenOperacio;
@@ -40,12 +40,12 @@ import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.persistence.repository.CampRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
 
@@ -69,7 +69,7 @@ public class RetrocesHelperTest {
 	@Mock
 	private ExpedientRepository expedientRepository;
 	@Mock
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Mock
 	private RetrocesOperacioRepository retrocesOperacioRepository;
 	@Mock
@@ -108,8 +108,8 @@ public class RetrocesHelperTest {
 		when(config.getValorMaxBytes(tipus)).thenReturn(1000);
 		when(config.getDocumentMaxBytes(tipus)).thenReturn(1000);
 		when(expedientRepository.findById(1L)).thenReturn(Optional.of(expedient));
-		when(expedientLoggerRepository.save(any(ExpedientLog.class))).thenAnswer(inv -> {
-			ExpedientLog log = inv.getArgument(0);
+		when(auditoriaAccioRepository.save(any(AuditoriaAccio.class))).thenAnswer(inv -> {
+			AuditoriaAccio log = inv.getArgument(0);
 			if (log.getId() == null) {
 				log.setId(seguentId++);
 			}
@@ -131,7 +131,7 @@ public class RetrocesHelperTest {
 	@Test
 	void ambValorsALAuditoriaLesDadesNoRetrocedirValorNomesHiSurtenPelNom() {
 		when(config.isAuditoriaValors(expedient.getTipus())).thenReturn(true);
-		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.TASCA_FORM_GUARDAR));
+		AuditoriaAccio arrel = helper.desarAccio(log(AuditoriaAccioTipus.TASCA_FORM_GUARDAR));
 		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
 		helper.dadaModificada(expedient, PROCES_ID, null, "secret", json("s1"), json("s2"));
 
@@ -146,7 +146,7 @@ public class RetrocesHelperTest {
 	@Test
 	void unaFilaPerOperacioAmbElValorDAbansIElHashDelDarrer() {
 		OrigenOperacio.establir(OrigenOperacioEnumDto.UI);
-		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.TASCA_FORM_GUARDAR));
+		AuditoriaAccio arrel = helper.desarAccio(log(AuditoriaAccioTipus.TASCA_FORM_GUARDAR));
 		// La mateixa variable escrita diverses vegades: un sol delta amb el valor d'abans de l'operació
 		helper.dadaModificada(expedient, PROCES_ID, "t1", "a", null, json("x"));
 		helper.dadaModificada(expedient, PROCES_ID, "t1", "a", json("x"), json("y"));
@@ -157,7 +157,7 @@ public class RetrocesHelperTest {
 		helper.dadaModificada(expedient, PROCES_ID, null, "c", json("z"), json("z"));
 		// "No retrocedir valor"
 		helper.dadaModificada(expedient, PROCES_ID, null, "secret", json("s1"), json("s2"));
-		ExpedientLog niada = helper.desarLog(log(ExpedientLogAccioTipus.TASCA_ACCIO_EXECUTAR));
+		AuditoriaAccio niada = helper.desarAccio(log(AuditoriaAccioTipus.TASCA_ACCIO_EXECUTAR));
 		expedient.setTitol("Títol nou");
 
 		confirmar();
@@ -165,14 +165,14 @@ public class RetrocesHelperTest {
 		assertNull(arrel.getOperacioPareId());
 		assertEquals(arrel.getId(), niada.getOperacioPareId());
 		assertEquals(OrigenOperacioEnumDto.UI, arrel.getOrigen());
-		assertEquals(ExpedientLogCategoriaEnumDto.DADES, arrel.getCategoria());
+		assertEquals(AuditoriaCategoriaEnumDto.DADES, arrel.getCategoria());
 		assertEquals("EXP-1", arrel.getExpedientNumero());
 		assertEquals(10L, arrel.getExpedientTipusId());
-		assertEquals(ExpedientLog.ExpedientLogResultat.OK, arrel.getResultat());
+		assertEquals(AuditoriaAccio.AuditoriaAccioResultat.OK, arrel.getResultat());
 		assertEquals("Dades: a, b, secret. Expedient: titol", arrel.getResumCanvis());
 
 		RetrocesOperacio retroces = retrocesDesat();
-		assertEquals(arrel.getId(), retroces.getLogId());
+		assertEquals(arrel.getId(), retroces.getAccioId());
 		assertEquals(RetrocesOperacio.Estat.DISPONIBLE, retroces.getEstat());
 		assertFalse(retroces.isTemporal());
 		RetrocesDades dades = RetrocesHelper.descomprimir(retroces.getDades());
@@ -192,7 +192,7 @@ public class RetrocesHelperTest {
 
 	@Test
 	void nomesEsConservenEnEsborrarLosDocumentsQueNoSuperenElMaxim() {
-		helper.desarLog(log(ExpedientLogAccioTipus.PROCES_DOCUMENT_ESBORRAR));
+		helper.desarAccio(log(AuditoriaAccioTipus.PROCES_DOCUMENT_ESBORRAR));
 		DocumentStore petit = document(11L, new byte[1000], null);
 		DocumentStore gran = document(12L, new byte[1001], null);
 		DocumentStore aLArxiu = document(13L, null, "uuid-arxiu");
@@ -224,7 +224,7 @@ public class RetrocesHelperTest {
 	@Test
 	void ambElRetrocesDesactivatNomesSEscriuLAuditoria() {
 		when(config.isActiu(expedient.getTipus())).thenReturn(false);
-		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR));
+		AuditoriaAccio arrel = helper.desarAccio(log(AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR));
 		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
 
 		confirmar();
@@ -236,7 +236,7 @@ public class RetrocesHelperTest {
 	@Test
 	void senseAuditoriaNoSEscriuCapFilaNiInformacioDeRetroces() {
 		when(config.isAuditoriaActiva(expedient.getTipus())).thenReturn(false);
-		ExpedientLog log = helper.desarLog(log(ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR));
+		AuditoriaAccio log = helper.desarAccio(log(AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR));
 		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
 		helper.obrirOperacio(expedient);
 		expedient.setTitol("Títol nou");
@@ -246,7 +246,7 @@ public class RetrocesHelperTest {
 		// La fila es retorna sense desar (qui la crida la pot continuar modificant)
 		assertNull(log.getId());
 		assertNull(helper.operacio(expedient));
-		verify(expedientLoggerRepository, never()).save(any());
+		verify(auditoriaAccioRepository, never()).save(any());
 		verify(retrocesOperacioRepository, never()).save(any());
 	}
 
@@ -257,18 +257,18 @@ public class RetrocesHelperTest {
 
 		confirmar();
 
-		ArgumentCaptor<ExpedientLog> logs = ArgumentCaptor.forClass(ExpedientLog.class);
-		verify(expedientLoggerRepository).save(logs.capture());
-		ExpedientLog automatica = logs.getValue();
-		assertEquals(ExpedientLogAccioTipus.PROCES_EXECUCIO_AUTOMATICA, automatica.getAccioTipus());
+		ArgumentCaptor<AuditoriaAccio> logs = ArgumentCaptor.forClass(AuditoriaAccio.class);
+		verify(auditoriaAccioRepository).save(logs.capture());
+		AuditoriaAccio automatica = logs.getValue();
+		assertEquals(AuditoriaAccioTipus.PROCES_EXECUCIO_AUTOMATICA, automatica.getAccioTipus());
 		assertEquals(OrigenOperacioEnumDto.SISTEMA, automatica.getOrigen());
 		assertEquals(RetrocesHelper.USUARI_SISTEMA, automatica.getUsuari());
-		assertEquals(automatica.getId(), retrocesDesat().getLogId());
+		assertEquals(automatica.getId(), retrocesDesat().getAccioId());
 	}
 
 	@Test
 	void unPuntMarcatPerUnHandlerSAncoraAbansDeLOperacio() {
-		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.TASCA_COMPLETAR));
+		AuditoriaAccio arrel = helper.desarAccio(log(AuditoriaAccioTipus.TASCA_COMPLETAR));
 		assertTrue(helper.marcarPunt(expedient, "Abans d'enviar a signar"));
 
 		confirmar();
@@ -278,7 +278,7 @@ public class RetrocesHelperTest {
 		verify(retrocesPuntRepository).save(captor.capture());
 		es.caib.helium.persistence.entity.RetrocesPunt punt = captor.getValue();
 		assertEquals("Abans d'enviar a signar", punt.getNom());
-		assertEquals(arrel.getId(), punt.getLogId());
+		assertEquals(arrel.getId(), punt.getAccioId());
 		assertTrue(punt.isAbans());
 		assertEquals(es.caib.helium.persistence.entity.RetrocesPunt.Origen.HANDLER, punt.getOrigen());
 	}
@@ -290,7 +290,7 @@ public class RetrocesHelperTest {
 
 		confirmar();
 
-		verify(expedientLoggerRepository).save(any());
+		verify(auditoriaAccioRepository).save(any());
 		verify(retrocesPuntRepository).save(any());
 	}
 
@@ -300,7 +300,7 @@ public class RetrocesHelperTest {
 
 		confirmar();
 
-		verify(expedientLoggerRepository, never()).save(any());
+		verify(auditoriaAccioRepository, never()).save(any());
 		verify(retrocesOperacioRepository, never()).save(any());
 	}
 
@@ -313,7 +313,7 @@ public class RetrocesHelperTest {
 		foto.getInstancies().add(instancia);
 		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(foto);
 
-		helper.desarLog(log(ExpedientLogAccioTipus.TASCA_COMPLETAR));
+		helper.desarAccio(log(AuditoriaAccioTipus.TASCA_COMPLETAR));
 
 		confirmar();
 
@@ -331,7 +331,7 @@ public class RetrocesHelperTest {
 		expedient.getTipus().setTipus(ExpedientTipusTipusEnumDto.ESTAT);
 		expedient.setEstat(estat(5L));
 		expedient.setEstatsPrevis("3");
-		ExpedientLog arrel = helper.desarLog(log(ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR));
+		AuditoriaAccio arrel = helper.desarAccio(log(AuditoriaAccioTipus.EXPEDIENT_ESTAT_CANVIAR));
 		expedient.setEstat(estat(7L));
 		expedient.setEstatsPrevis("3,5");
 
@@ -359,7 +359,7 @@ public class RetrocesHelperTest {
 
 	@Test
 	void finalitzarLExpedientFaLOperacioBloquejant() {
-		helper.desarLog(log(ExpedientLogAccioTipus.EXPEDIENT_FINALITZAR));
+		helper.desarAccio(log(AuditoriaAccioTipus.EXPEDIENT_FINALITZAR));
 		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
 		expedient.setDataFi(new java.util.Date());
 
@@ -370,7 +370,7 @@ public class RetrocesHelperTest {
 
 	@Test
 	void laFinalitzacioPerLEventDeFiDelProcesNoEsBloquejant() {
-		helper.desarLog(log(ExpedientLogAccioTipus.TASCA_COMPLETAR));
+		helper.desarAccio(log(AuditoriaAccioTipus.TASCA_COMPLETAR));
 		helper.dadaModificada(expedient, PROCES_ID, null, "a", json("1"), json("2"));
 		expedient.setDataFi(new java.util.Date());
 		// El procés principal ha arribat al seu event de fi: el retrocés temporal el pot reactivar
@@ -386,7 +386,7 @@ public class RetrocesHelperTest {
 	@Test
 	void unValorMassaGranEsMarcaComNoRestaurable() {
 		String gran = json("x".repeat(2000));
-		helper.desarLog(log(ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR));
+		helper.desarAccio(log(AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR));
 		helper.dadaModificada(expedient, PROCES_ID, null, "a", gran, json("petit"));
 
 		confirmar();
@@ -399,20 +399,20 @@ public class RetrocesHelperTest {
 
 	@Test
 	void unIntentFallitQuedaALAuditoriaAmbElMissatge() {
-		ExpedientLog arrel = log(ExpedientLogAccioTipus.TASCA_COMPLETAR);
-		helper.desarLog(arrel);
+		AuditoriaAccio arrel = log(AuditoriaAccioTipus.TASCA_COMPLETAR);
+		helper.desarAccio(arrel);
 		RetrocesHelper.marcarError(new IllegalStateException("Falten dades obligatòries"));
 
 		for (TransactionSynchronization sincronitzacio : TransactionSynchronizationManager.getSynchronizations()) {
 			sincronitzacio.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
 		}
 
-		ArgumentCaptor<ExpedientLog> logs = ArgumentCaptor.forClass(ExpedientLog.class);
-		verify(expedientLoggerRepository, org.mockito.Mockito.times(2)).save(logs.capture());
-		ExpedientLog error = logs.getAllValues().get(1);
-		assertEquals(ExpedientLog.ExpedientLogResultat.ERROR, error.getResultat());
+		ArgumentCaptor<AuditoriaAccio> logs = ArgumentCaptor.forClass(AuditoriaAccio.class);
+		verify(auditoriaAccioRepository, org.mockito.Mockito.times(2)).save(logs.capture());
+		AuditoriaAccio error = logs.getAllValues().get(1);
+		assertEquals(AuditoriaAccio.AuditoriaAccioResultat.ERROR, error.getResultat());
 		assertEquals("Falten dades obligatòries", error.getError());
-		assertEquals(ExpedientLogAccioTipus.TASCA_COMPLETAR, error.getAccioTipus());
+		assertEquals(AuditoriaAccioTipus.TASCA_COMPLETAR, error.getAccioTipus());
 		verify(retrocesOperacioRepository, never()).save(any());
 	}
 
@@ -443,8 +443,8 @@ public class RetrocesHelperTest {
 		assertEquals("—", RetrocesHelper.resumValorDada(null));
 	}
 
-	private ExpedientLog log(ExpedientLogAccioTipus tipus) {
-		ExpedientLog log = new ExpedientLog(expedient, "usuari1", PROCES_ID, tipus);
+	private AuditoriaAccio log(AuditoriaAccioTipus tipus) {
+		AuditoriaAccio log = new AuditoriaAccio(expedient, "usuari1", PROCES_ID, tipus);
 		log.setProcessInstanceId(PROCES_ID);
 		return log;
 	}

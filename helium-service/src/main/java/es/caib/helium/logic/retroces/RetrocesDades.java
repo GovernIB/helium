@@ -45,12 +45,12 @@ public class RetrocesDades {
 		/** Id de hel_retroces_operacio. */
 		private Long id;
 		private RetrocesOperacio.Estat estatAnterior;
-		private Long retrocesLogIdAnterior;
+		private Long retrocesAccioIdAnterior;
 
-		public OperacioAfectada(Long id, RetrocesOperacio.Estat estatAnterior, Long retrocesLogIdAnterior) {
+		public OperacioAfectada(Long id, RetrocesOperacio.Estat estatAnterior, Long retrocesAccioIdAnterior) {
 			this.id = id;
 			this.estatAnterior = estatAnterior;
-			this.retrocesLogIdAnterior = retrocesLogIdAnterior;
+			this.retrocesAccioIdAnterior = retrocesAccioIdAnterior;
 		}
 	}
 

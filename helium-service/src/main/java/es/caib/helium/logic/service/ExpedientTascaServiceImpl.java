@@ -23,9 +23,9 @@ import es.caib.helium.bpmn.engine.WProcessInstance;
 import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.logic.intf.service.ExpedientTascaService;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.TascaHelper;
 import es.caib.helium.logic.security.ExtendedPermission;
 
@@ -41,7 +41,7 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 	@Resource
 	private ExpedientHelper expedientHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	private TascaHelper tascaHelper;
 	@Resource
@@ -144,10 +144,10 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 			WTaskInstance task = tascaHelper.comprovarTascaPertanyExpedient(
 							tascaId,
 							expedient);
-			expedientLoggerHelper.afegirLogExpedientPerProces(
+			auditoriaAccioHelper.registrarAccioProces(
 					expedientId,
 					task.getProcessInstanceId(),
-					ExpedientLogAccioTipus.TASCA_CANCELAR,
+					AuditoriaAccioTipus.TASCA_CANCELAR,
 					null);
 			workflowEngineApi.cancelTaskInstance(String.valueOf(tascaId));
 			tascaHelper.refreshExpedientTasca(tascaId);
@@ -174,10 +174,10 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 			WTaskInstance task = tascaHelper.comprovarTascaPertanyExpedient(
 					tascaId,
 					expedient);
-			expedientLoggerHelper.afegirLogExpedientPerProces(
+			auditoriaAccioHelper.registrarAccioProces(
 					expedientId,
 					task.getProcessInstanceId(),
-					ExpedientLogAccioTipus.TASCA_SUSPENDRE,
+					AuditoriaAccioTipus.TASCA_SUSPENDRE,
 					null);
 			workflowEngineApi.suspendTaskInstance(String.valueOf(tascaId));
 			tascaHelper.refreshExpedientTasca(tascaId);
@@ -204,10 +204,10 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 			WTaskInstance task = tascaHelper.comprovarTascaPertanyExpedient(
 					tascaId,
 					expedient);
-			expedientLoggerHelper.afegirLogExpedientPerProces(
+			auditoriaAccioHelper.registrarAccioProces(
 					expedientId,
 					task.getProcessInstanceId(),
-					ExpedientLogAccioTipus.TASCA_CONTINUAR,
+					AuditoriaAccioTipus.TASCA_CONTINUAR,
 					null);
 			workflowEngineApi.resumeTaskInstance(String.valueOf(tascaId));
 			tascaHelper.refreshExpedientTasca(tascaId);
@@ -236,16 +236,16 @@ public class ExpedientTascaServiceImpl implements ExpedientTascaService {
 		tascaHelper.comprovarTascaPertanyExpedient(
 				tascaId,
 				expedient);
-		String previousActors = expedientLoggerHelper.getActorsPerReassignacioTasca(tascaId);
-		ExpedientLog expedientLog = null;
-		expedientLog = expedientLoggerHelper.afegirLogExpedientPerTasca(
+		String previousActors = auditoriaAccioHelper.getActorsPerReassignacioTasca(tascaId);
+		AuditoriaAccio accioAuditoria = null;
+		accioAuditoria = auditoriaAccioHelper.registrarAccioTasca(
 				tascaId,
-				ExpedientLogAccioTipus.TASCA_REASSIGNAR,
+				AuditoriaAccioTipus.TASCA_REASSIGNAR,
 				null);
 		if (!expedient.isAturat()) {
 			workflowEngineApi.reassignTaskInstance(tascaId, expressio, expedient.getEntorn().getId());
-			String currentActors = expedientLoggerHelper.getActorsPerReassignacioTasca(tascaId);
-			expedientLog.setAccioParams(previousActors + "::" + currentActors);
+			String currentActors = auditoriaAccioHelper.getActorsPerReassignacioTasca(tascaId);
+			accioAuditoria.setAccioParams(previousActors + "::" + currentActors);
 			String usuari = SecurityContextHolder.getContext().getAuthentication().getName();
 			tascaHelper.refreshExpedientTasca(tascaId);
 		} else {

@@ -168,9 +168,9 @@ public class MagatzemFitxers {
 	 * Afegeix les dades de retrocés d'una operació al fitxer del mes en curs de l'expedient (d'aquest node) i en
 	 * retorna la referència.
 	 */
-	public static PaquetsRetroces.Referencia desarRetroces(Long expedientId, Long logId, byte[] dades) {
+	public static PaquetsRetroces.Referencia desarRetroces(Long expedientId, Long accioId, byte[] dades) {
 		String ruta = PaquetsRetroces.rutaFitxer(carpetaNeta(carpetaRetroces(expedientId)), java.time.YearMonth.now());
-		return PaquetsRetroces.afegir(arrelActiva(), ruta, logId != null ? logId : 0L, expedientId != null ? expedientId : 0L, dades);
+		return PaquetsRetroces.afegir(arrelActiva(), ruta, accioId != null ? accioId : 0L, expedientId != null ? expedientId : 0L, dades);
 	}
 
 	/**

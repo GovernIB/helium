@@ -40,6 +40,13 @@ public class HeliumHandlerFactory {
 	private final ExpedientTipusRecursHelper expedientTipusRecursHelper;
 	private final Map<Class<?>, Class<? extends HeliumBpmnHandler>> implementacions = new ConcurrentHashMap<>();
 
+	/** Handlers predefinits reanomenats: nom antic (diagrames ja desplegats) → nom actual. */
+	private static final Map<String, String> RENOMENATS = Map.of(
+			"es.caib.helium.logic.bpmn.ExpedientBuidaLogHandler",
+			"es.caib.helium.logic.bpmn.ExpedientEliminarRetrocesHandler",
+			"es.caib.helium.disseny.handler.ExpedientBuidaLogHandler",
+			"es.caib.helium.disseny.handler.ExpedientEliminarRetrocesHandler");
+
 	@Autowired
 	public HeliumHandlerFactory(@Lazy ExpedientTipusRecursHelper expedientTipusRecursHelper) {
 		this.expedientTipusRecursHelper = expedientTipusRecursHelper;
@@ -100,7 +107,7 @@ public class HeliumHandlerFactory {
 		if (classe == null || classe.trim().isEmpty()) {
 			throw new HeliumHandlerException("No s'ha especificat la classe del handler");
 		}
-		classe = classe.trim();
+		classe = RENOMENATS.getOrDefault(classe.trim(), classe.trim());
 		Class<?> clazz;
 		try {
 			clazz = Class.forName(classe, false, HeliumHandlerFactory.class.getClassLoader());

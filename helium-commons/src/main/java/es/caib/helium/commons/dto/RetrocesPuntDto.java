@@ -23,11 +23,11 @@ public class RetrocesPuntDto {
 	/** Cert: l'estat d'abans de l'operació; fals: el de just després. */
 	private boolean abans;
 	/** Operació on s'ancora (fila arrel de l'auditoria). */
-	private Long logId;
+	private Long accioId;
 	private String operacioDescripcio;
 	private Date operacioData;
 	/** Operació des de la qual es fa el retrocés temporal per tornar al punt; null si no s'hi pot tornar. */
-	private Long retrocesLogId;
-	/** Per què no s'hi pot tornar (si {@code retrocesLogId} és null). */
+	private Long retrocesAccioId;
+	/** Per què no s'hi pot tornar (si {@code retrocesAccioId} és null). */
 	private String motiu;
 }

@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import es.caib.helium.commons.dto.AuditoriaFiltreDto;
 import es.caib.helium.commons.dto.EntornDto;
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.commons.dto.PaginaDto;
 import es.caib.helium.commons.dto.PaginacioParamsDto;
@@ -52,10 +52,10 @@ public class AuditoriaRestController {
 	@Operation(summary = "Operacions d'un expedient",
 			description = "Operacions (amb les accions incloses a fills) de la més recent a la més antiga, inclosa l'auditoria arxivada")
 	@GetMapping("/expedients/{expedientId}/operacions")
-	public List<ExpedientLogDto> operacions(
+	public List<AuditoriaAccioDto> operacions(
 			@PathVariable Long expedientId,
 			@RequestParam(required = false) String usuari,
-			@RequestParam(required = false) ExpedientLogCategoriaEnumDto categoria,
+			@RequestParam(required = false) AuditoriaCategoriaEnumDto categoria,
 			@RequestParam(required = false) OrigenOperacioEnumDto origen,
 			@Parameter(description = "OK o ERROR") @RequestParam(required = false) String resultat,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date dataInici,
@@ -71,27 +71,27 @@ public class AuditoriaRestController {
 	}
 
 	@Operation(summary = "Detall dels canvis d'una operació", description = "Valor anterior i posterior de cada element modificat")
-	@GetMapping("/expedients/{expedientId}/operacions/{logId}/canvis")
-	public RegistreCanvisDto canvis(@PathVariable Long expedientId, @PathVariable Long logId) {
-		return expedientRegistreService.registreDetallCanvis(expedientId, logId);
+	@GetMapping("/expedients/{expedientId}/operacions/{accioId}/canvis")
+	public RegistreCanvisDto canvis(@PathVariable Long expedientId, @PathVariable Long accioId) {
+		return expedientRegistreService.registreDetallCanvis(expedientId, accioId);
 	}
 
 	@Operation(summary = "Previsualitza un retrocés",
 			description = "Canvis, conflictes, efectes externs, moviment del procés i motius que l'impedeixen, sense fer res")
-	@GetMapping("/expedients/{expedientId}/operacions/{logId}/retroces")
+	@GetMapping("/expedients/{expedientId}/operacions/{accioId}/retroces")
 	public RetrocesPrevisualitzacioDto previsualitzar(
 			@PathVariable Long expedientId,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			@Parameter(description = "SELECTIU, TEMPORAL o REFER") @RequestParam RetrocesModeEnumDto mode) {
-		return expedientRegistreService.registrePrevisualitzarRetroces(expedientId, logId, mode);
+		return expedientRegistreService.registrePrevisualitzarRetroces(expedientId, accioId, mode);
 	}
 
 	@Operation(summary = "Executa un retrocés",
 			description = "Desfà una operació (SELECTIU), retrocedeix fins a la tramitació d'una tasca (TEMPORAL) o refà un retrocés (REFER)")
-	@PostMapping("/expedients/{expedientId}/operacions/{logId}/retroces")
+	@PostMapping("/expedients/{expedientId}/operacions/{accioId}/retroces")
 	public ResponseEntity<Void> retrocedir(
 			@PathVariable Long expedientId,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			@RequestParam RetrocesModeEnumDto mode,
 			@Parameter(description = "Sobreescriure conflictes; amb permís d'administració, travessar bloquejos i ometre compensacions fallides")
 			@RequestParam(defaultValue = "false") boolean forcar,
@@ -108,19 +108,19 @@ public class AuditoriaRestController {
 				versions.put(Long.valueOf(document.substring(0, separador).trim()), document.substring(separador + 1).trim());
 			}
 		}
-		expedientRegistreService.registreRetrocedir(expedientId, logId, mode, forcar, versions);
+		expedientRegistreService.registreRetrocedir(expedientId, accioId, mode, forcar, versions);
 		return ResponseEntity.noContent().build();
 	}
 
 	@Operation(summary = "Consulta transversal de l'auditoria d'un entorn",
 			description = "Operacions dels tipus d'expedient que l'usuari administra (o de tot l'entorn si l'administra)")
 	@GetMapping("/entorns/{entornCodi}")
-	public PaginaDto<ExpedientLogDto> auditoria(
+	public PaginaDto<AuditoriaAccioDto> auditoria(
 			@PathVariable String entornCodi,
 			@RequestParam(required = false) Long expedientTipusId,
 			@RequestParam(required = false) String usuari,
 			@RequestParam(required = false) String expedientNumero,
-			@RequestParam(required = false) ExpedientLogCategoriaEnumDto categoria,
+			@RequestParam(required = false) AuditoriaCategoriaEnumDto categoria,
 			@RequestParam(required = false) OrigenOperacioEnumDto origen,
 			@RequestParam(required = false) String resultat,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date dataInici,

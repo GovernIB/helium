@@ -69,7 +69,7 @@
 				<select name="categoria" id="categoria" class="form-control registre-select">
 					<option value=""></option>
 					<c:forEach var="categoria" items="${categories}">
-						<option value="${categoria}"<c:if test="${auditoriaFiltreCommand.categoria == categoria}"> selected</c:if>><spring:message code="expedient.log.categoria.${categoria}"/></option>
+						<option value="${categoria}"<c:if test="${auditoriaFiltreCommand.categoria == categoria}"> selected</c:if>><spring:message code="auditoria.categoria.${categoria}"/></option>
 					</c:forEach>
 				</select>
 			</div>
@@ -77,15 +77,15 @@
 				<select name="origen" id="origen" class="form-control registre-select">
 					<option value=""></option>
 					<c:forEach var="origen" items="${origens}">
-						<option value="${origen}"<c:if test="${auditoriaFiltreCommand.origen == origen}"> selected</c:if>><spring:message code="expedient.log.origen.${origen}"/></option>
+						<option value="${origen}"<c:if test="${auditoriaFiltreCommand.origen == origen}"> selected</c:if>><spring:message code="auditoria.origen.${origen}"/></option>
 					</c:forEach>
 				</select>
 			</div>
 			<div class="col-md-2">
 				<select name="resultat" id="resultat" class="form-control registre-select">
 					<option value=""></option>
-					<option value="OK"<c:if test="${auditoriaFiltreCommand.resultat == 'OK'}"> selected</c:if>><spring:message code="expedient.log.resultat.OK"/></option>
-					<option value="ERROR"<c:if test="${auditoriaFiltreCommand.resultat == 'ERROR'}"> selected</c:if>><spring:message code="expedient.log.resultat.ERROR"/></option>
+					<option value="OK"<c:if test="${auditoriaFiltreCommand.resultat == 'OK'}"> selected</c:if>><spring:message code="auditoria.resultat.OK"/></option>
+					<option value="ERROR"<c:if test="${auditoriaFiltreCommand.resultat == 'ERROR'}"> selected</c:if>><spring:message code="auditoria.resultat.ERROR"/></option>
 				</select>
 			</div>
 			<div class="col-md-2">
@@ -121,11 +121,11 @@
 						{{if expedientId}}<a href="<c:url value="/expedient/{{:expedientId}}"/>?pipellaActiva=registre" target="_blank">{{>expedientNumero}}</a>{{else expedientNumero}}{{>expedientNumero}} <span class="label label-default"><spring:message code="auditoria.expedient.esborrat"/></span>{{else}}<span class="label label-info"><spring:message code="auditoria.expedient.administracio"/></span>{{/if}}
 					</script>
 				</th>
-				<th data-col-name="accioTipus" data-template="#cellAccioTemplate"><spring:message code="expedient.log.accio"/>
+				<th data-col-name="accioTipus" data-template="#cellAccioTemplate"><spring:message code="auditoria.accio"/>
 					<script id="cellAccioTemplate" type="text/x-jsrender">
 						{{>accioText}}{{if descripcio}}<br/><small>{{>descripcio}}</small>{{/if}}
 						{{if !expedientId && !expedientNumero && accioParams}}<br/><small>{{>accioParams}}</small>{{/if}}
-						{{if resultat == 'ERROR'}}<br/><span class="label label-danger"><spring:message code="expedient.log.resultat.ERROR"/></span> <small>{{>error}}</small>{{/if}}
+						{{if resultat == 'ERROR'}}<br/><span class="label label-danger"><spring:message code="auditoria.resultat.ERROR"/></span> <small>{{>error}}</small>{{/if}}
 					</script>
 				</th>
 				<th data-col-name="categoria" data-template="#cellCategoriaTemplate" width="8%"><spring:message code="expedient.registre.categoria"/>
@@ -217,8 +217,8 @@
 
 	<script type="text/javascript">
 	// <![CDATA[
-	var textsCategoria = {<c:forEach var="categoria" items="${categories}" varStatus="st">"${categoria}": "<spring:message code='expedient.log.categoria.${categoria}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
-	var textsOrigen = {<c:forEach var="origen" items="${origens}" varStatus="st">"${origen}": "<spring:message code='expedient.log.origen.${origen}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
+	var textsCategoria = {<c:forEach var="categoria" items="${categories}" varStatus="st">"${categoria}": "<spring:message code='auditoria.categoria.${categoria}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
+	var textsOrigen = {<c:forEach var="origen" items="${origens}" varStatus="st">"${origen}": "<spring:message code='auditoria.origen.${origen}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
 	var textsElement = {<c:forEach var="element" items="${elementsConsulta}" varStatus="st">"${element}": "<spring:message code='auditoria.consulta.element.${element}' javaScriptEscape='true'/>"<c:if test="${!st.last}">,</c:if></c:forEach>};
 	$.views.helpers({
 		textElement: function(codi) { return textsElement[codi] || codi; },

@@ -185,22 +185,22 @@ public interface ExpedientDocumentService {
 			String processInstanceId,
 			Long documentStoreId) throws NoTrobatException, PermisDenegatException;
 
-	/** Contingut d'una versió conservada del document: l'estat d'abans de l'operació {@code logId}. */
+	/** Contingut d'una versió conservada del document: l'estat d'abans de l'operació {@code accioId}. */
 	public ArxiuDto arxiuFindVersioRetroces(
 			Long expedientId,
 			String processInstanceId,
 			Long documentStoreId,
-			Long logId) throws NoTrobatException, PermisDenegatException, SistemaExternException;
+			Long accioId) throws NoTrobatException, PermisDenegatException, SistemaExternException;
 
 	/**
-	 * Torna el document a una versió conservada (l'estat d'abans de l'operació {@code logId}). És una operació de
+	 * Torna el document a una versió conservada (l'estat d'abans de l'operació {@code accioId}). És una operació de
 	 * l'expedient que es pot desfer.
 	 */
 	public void restaurarVersioRetroces(
 			Long expedientId,
 			String processInstanceId,
 			Long documentStoreId,
-			Long logId) throws NoTrobatException, PermisDenegatException, SistemaExternException;
+			Long accioId) throws NoTrobatException, PermisDenegatException, SistemaExternException;
 
 	/**
 	 * Retorna la llista de documents d'una instància de procés de

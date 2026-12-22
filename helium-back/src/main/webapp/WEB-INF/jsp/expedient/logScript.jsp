@@ -5,7 +5,7 @@
 
 <html>
 <head>
-	<title><spring:message code="expedient.log.accio.${log.accioTipus}"/></title>
+	<title><spring:message code="auditoria.accio.${log.accioTipus}"/></title>
 	<hel:modalHead/>
 </head>
 <body>		

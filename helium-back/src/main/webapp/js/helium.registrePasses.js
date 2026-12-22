@@ -3,7 +3,7 @@
  *
  * Dades de la taula (tags registreOperacio i registrePassa):
  *   tr[data-op-id]: operacions arrel, amb data-op-data (ms), data-op-retroces (estat de retrocés),
- *                   data-op-retroces-log (retrocés que l'ha desfet) i, les de retrocés, data-op-objectiu (operació
+ *                   data-op-retroces-accio (retrocés que l'ha desfet) i, les de retrocés, data-op-objectiu (operació
  *                   que desfan);
  *   td.registre-passa[data-passa-ops]: passes, amb el tipus, les operacions que representen i la que les obre;
  *   a[data-retroces-mode][data-retroces-op]: icones de retrocés (SELECTIU, TEMPORAL o REFER).
@@ -41,7 +41,7 @@ function registrePassesPrevisualitzar($taula, mode, opId) {
 			id: Number(id),
 			data: Number($tr.attr('data-op-data') || 0),
 			retrocedit: $tr.attr('data-op-retroces') === 'RETROCEDIT',
-			retrocesLog: String($tr.attr('data-op-retroces-log') || ''),
+			retrocesLog: String($tr.attr('data-op-retroces-accio') || ''),
 			objectiu: String($tr.attr('data-op-objectiu') || '')
 		};
 	});

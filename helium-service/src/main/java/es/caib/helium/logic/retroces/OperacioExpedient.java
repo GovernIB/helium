@@ -9,7 +9,7 @@ import java.util.TreeSet;
 
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.logic.intf.bpmn.EstatMotorDto;
-import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -37,9 +37,9 @@ public class OperacioExpedient {
 	private Long execucioMassivaId;
 
 	/** Primera fila d'auditoria de la transacció: l'operació. */
-	private ExpedientLog arrel;
+	private AuditoriaAccio arrel;
 	/** Files niades (operacions fetes dins l'arrel). */
-	private final List<ExpedientLog> logs = new ArrayList<>();
+	private final List<AuditoriaAccio> accions = new ArrayList<>();
 	/** Camps de l'expedient en obrir l'operació. */
 	private Map<String, String> campsExpedient;
 	/** Foto del motor d'abans de l'operació. */
@@ -153,12 +153,12 @@ public class OperacioExpedient {
 		return !deltes.isEmpty() || !codisDades.isEmpty() || !codisDocuments.isEmpty() || !compensacions.isEmpty();
 	}
 
-	List<ExpedientLog> getTotsElsLogs() {
-		List<ExpedientLog> tots = new ArrayList<>();
+	List<AuditoriaAccio> getTotsElsLogs() {
+		List<AuditoriaAccio> tots = new ArrayList<>();
 		if (arrel != null) {
 			tots.add(arrel);
 		}
-		tots.addAll(logs);
+		tots.addAll(accions);
 		return tots;
 	}
 

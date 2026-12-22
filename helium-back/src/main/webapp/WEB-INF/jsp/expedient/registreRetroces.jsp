@@ -51,7 +51,7 @@
 					<td><fmt:formatDate value="${operacio.data}" pattern="dd/MM/yyyy HH:mm:ss"/></td>
 					<td>${fn:escapeXml(operacio.usuari)}</td>
 					<td>
-						<hel:accioLog tipus="${operacio.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
+						<hel:accioAuditoria tipus="${operacio.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 						<c:if test="${not empty operacio.descripcio}"> · ${fn:escapeXml(operacio.descripcio)}</c:if>
 					</td>
 					<td><c:if test="${operacio.retrocesEstat == 'RETROCEDIT'}"><span class="label label-default"><spring:message code="expedient.registre.estat.RETROCEDIT"/></span></c:if></td>
@@ -123,7 +123,7 @@
 
 	<c:choose>
 		<c:when test="${not empty prev.taskId}"><c:url var="retrocesAccio" value="/modal/expedient/${prev.expedientId}/registre/flux/tasca/${prev.taskId}/retroces"/></c:when>
-		<c:otherwise><c:url var="retrocesAccio" value="/modal/expedient/${prev.expedientId}/registre/${prev.logId}/retroces"/></c:otherwise>
+		<c:otherwise><c:url var="retrocesAccio" value="/modal/expedient/${prev.expedientId}/registre/${prev.accioId}/retroces"/></c:otherwise>
 	</c:choose>
 	<form id="retrocesForm" method="post" action="${retrocesAccio}">
 		<input type="hidden" name="mode" value="${prev.mode}"/>

@@ -30,18 +30,18 @@
 		<dd><fmt:formatDate value="${operacio.data}" pattern="dd/MM/yyyy HH:mm:ss"/></dd>
 		<dt><spring:message code="expedient.registre.usuari"/></dt>
 		<dd>${fn:escapeXml(operacio.usuari)}</dd>
-		<dt><spring:message code="expedient.log.accio"/></dt>
+		<dt><spring:message code="auditoria.accio"/></dt>
 		<dd>
-			<hel:accioLog tipus="${operacio.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
+			<hel:accioAuditoria tipus="${operacio.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 			<c:if test="${not empty operacio.descripcio}"> · ${fn:escapeXml(operacio.descripcio)}</c:if>
 		</dd>
 		<c:if test="${not empty operacio.origen}">
 			<dt><spring:message code="expedient.registre.origen"/></dt>
-			<dd><spring:message code="expedient.log.origen.${operacio.origen}"/><c:if test="${not empty operacio.execucioMassivaId}"> #${operacio.execucioMassivaId}</c:if></dd>
+			<dd><spring:message code="auditoria.origen.${operacio.origen}"/><c:if test="${not empty operacio.execucioMassivaId}"> #${operacio.execucioMassivaId}</c:if></dd>
 		</c:if>
 		<c:if test="${operacio.resultatError}">
 			<dt><spring:message code="expedient.registre.filtre.resultat"/></dt>
-			<dd><span class="label label-danger"><spring:message code="expedient.log.resultat.ERROR"/></span> ${fn:escapeXml(operacio.error)}</dd>
+			<dd><span class="label label-danger"><spring:message code="auditoria.resultat.ERROR"/></span> ${fn:escapeXml(operacio.error)}</dd>
 		</c:if>
 	</dl>
 
@@ -112,10 +112,10 @@
 					<tr>
 						<td style="white-space: nowrap;"><fmt:formatDate value="${fill.data}" pattern="dd/MM/yyyy HH:mm:ss"/></td>
 						<td>
-							<hel:accioLog tipus="${fill.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
+							<hel:accioAuditoria tipus="${fill.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 							<c:if test="${not empty fill.descripcio}"> · ${fn:escapeXml(fill.descripcio)}</c:if>
 							<c:if test="${not empty fill.accioParams}"><br/><small class="text-muted">${fn:escapeXml(fill.accioParams)}</small></c:if>
-							<c:if test="${fill.resultatError}"><br/><span class="label label-danger"><spring:message code="expedient.log.resultat.ERROR"/></span> <small>${fn:escapeXml(fill.error)}</small></c:if>
+							<c:if test="${fill.resultatError}"><br/><span class="label label-danger"><spring:message code="auditoria.resultat.ERROR"/></span> <small>${fn:escapeXml(fill.error)}</small></c:if>
 						</td>
 					</tr>
 				</c:forEach>

@@ -44,7 +44,7 @@
 						<dd><spring:message code="retroces.admin.purga.comptadors" arguments="${estat.purgaExpedients},${estat.purgaOperacions},${estat.purgaDocuments},${empty estat.purgaArxivats ? 0 : estat.purgaArxivats}"/></dd>
 					</c:if>
 					<c:if test="${not empty estat.purgaError}">
-						<dt><spring:message code="expedient.log.resultat.ERROR"/></dt>
+						<dt><spring:message code="auditoria.resultat.ERROR"/></dt>
 						<dd class="text-danger">${fn:escapeXml(estat.purgaError)}</dd>
 					</c:if>
 				</dl>
@@ -112,7 +112,7 @@
 						</form>
 					</dd>
 					<c:if test="${not empty estat.manifestDarrerError}">
-						<dt><spring:message code="expedient.log.resultat.ERROR"/></dt>
+						<dt><spring:message code="auditoria.resultat.ERROR"/></dt>
 						<dd class="text-danger">${fn:escapeXml(estat.manifestDarrerError)}</dd>
 					</c:if>
 				</dl>
@@ -157,7 +157,7 @@
 						</c:choose>
 					</dd>
 					<c:if test="${not empty estat.segellError}">
-						<dt><spring:message code="expedient.log.resultat.ERROR"/></dt>
+						<dt><spring:message code="auditoria.resultat.ERROR"/></dt>
 						<dd class="text-danger">${fn:escapeXml(estat.segellError)}</dd>
 					</c:if>
 				</dl>

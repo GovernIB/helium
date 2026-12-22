@@ -11,7 +11,7 @@ import es.caib.helium.bpmn.handler.HeliumRetroces;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @HeliumRetroces(HeliumRetroces.Tipus.SENSE_EFECTES_EXTERNS)
-public class ExpedientBuidaLogHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.ExpedientBuidaLogHandler {
+public class ExpedientEliminarRetrocesHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.ExpedientEliminarRetrocesHandler {
 
 	@Override
 	public void execute(HeliumApi heliumApi) throws HeliumHandlerException {

@@ -48,11 +48,11 @@ tipus de canvi d'estat ordenat per dada. -->
 					<c:choose>
 						<c:when test="${detall == false}">
 							<input type="hidden" id="detall" name="detall" value="true"/>
-							<spring:message code="expedient.log.tipus.detall"/>
+							<spring:message code="auditoria.tipus.detall"/>
 						</c:when>
 						<c:otherwise>
 							<input type="hidden" id="detall" name="detall" value="false"/>
-							<spring:message code="expedient.log.tipus.estat"/>
+							<spring:message code="auditoria.tipus.estat"/>
 						</c:otherwise>
 					</c:choose>
 			</button>
@@ -87,7 +87,7 @@ tipus de canvi d'estat ordenat per dada. -->
 							<c:when test="${empty estada.nomEstat}"><spring:message code="expedient.registre.estada.sense"/></c:when>
 							<c:otherwise>${fn:escapeXml(estada.nomEstat)}</c:otherwise>
 						</c:choose>
-						<c:if test="${not empty obertura && obertura.accioTipus != 'EXPEDIENT_ESTAT_CANVIAR'}"><br/><small class="text-muted"><hel:accioLog tipus="${obertura.accioTipus}" perEstats="${true}"/></small></c:if>
+						<c:if test="${not empty obertura && obertura.accioTipus != 'EXPEDIENT_ESTAT_CANVIAR'}"><br/><small class="text-muted"><hel:accioAuditoria tipus="${obertura.accioTipus}" perEstats="${true}"/></small></c:if>
 					</td>
 					<td>${fn:escapeXml(not empty obertura ? obertura.usuari : estada.usuaris)}</td>
 					<hel:registrePassa passa="${fila.passa}" posicio="${filaStatus.first && filaStatus.last ? 'unica' : (filaStatus.first ? 'primera' : (filaStatus.last ? 'darrera' : ''))}"/>
@@ -105,9 +105,9 @@ tipus de canvi d'estat ordenat per dada. -->
 					<tr>
 						<th class="estat-ordre" title="<spring:message code='expedient.registre.ordre.${ordre}'/>"><spring:message code="expedient.document.data"/>&nbsp;<span class="fa fa-sort-amount-${ordre == 'ASC' ? 'asc' : 'desc'}"></span></th>
 						<th><spring:message code="expedient.editar.responsable"/></th>
-						<th><spring:message code="expedient.log.accio"/></th>
+						<th><spring:message code="auditoria.accio"/></th>
 						<c:if test="${permisReg}">
-							<th><spring:message code="expedient.log.info"/></th>
+							<th><spring:message code="auditoria.info"/></th>
 						</c:if>
 					</tr>
 				</thead>
@@ -121,32 +121,32 @@ tipus de canvi d'estat ordenat per dada. -->
 							${log.usuari}
 						</td>
 						<td>
-							<hel:accioLog tipus="${log.accioTipus}" perEstats="${true}"/>
+							<hel:accioAuditoria tipus="${log.accioTipus}" perEstats="${true}"/>
 						</td>
 						<c:if test="${permisReg}">
 							<td>
 								<c:choose>
-									<c:when test="${log.accioTipus == 'PROCES_LLAMAR_SUBPROCES'}"><spring:message code="expedient.log.info.nom"/>: ${registre.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'PROCES_VARIABLE_CREAR'}"><spring:message code="expedient.log.info.variable"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'PROCES_VARIABLE_MODIFICAR'}"><spring:message code="expedient.log.info.variable"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'PROCES_VARIABLE_ESBORRAR'}"><spring:message code="expedient.log.info.variable"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_AFEGIR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_MODIFICAR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_ESBORRAR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_ADJUNTAR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_LLAMAR_SUBPROCES'}"><spring:message code="auditoria.info.nom"/>: ${registre.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_VARIABLE_CREAR'}"><spring:message code="auditoria.info.variable"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_VARIABLE_MODIFICAR'}"><spring:message code="auditoria.info.variable"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_VARIABLE_ESBORRAR'}"><spring:message code="auditoria.info.variable"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_AFEGIR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_MODIFICAR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_ESBORRAR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'PROCES_DOCUMENT_ADJUNTAR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
 									<c:when test="${log.accioTipus == 'PROCES_SCRIPT_EXECUTAR'}">
 										<a data-toggle="modal" href="<c:url value="/expedient/scriptForm/${log.id}"/>" class="icon a-modal-registre scriptLink_${log.id}"><i class="fa fa-search"></i></a>
 									</c:when>
-									<c:when test="${log.accioTipus == 'TASCA_REASSIGNAR'}"><spring:message code="expedient.log.info.abans"/>: ${fn:split(log.accioParams, "::")[0]}, <spring:message code="expedient.log.info.despres"/>: ${fn:split(log.accioParams, "::")[1]}</c:when>
-									<c:when test="${log.accioTipus == 'TASCA_ACCIO_EXECUTAR'}"><spring:message code="expedient.log.info.accio"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_AFEGIR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_MODIFICAR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_ESBORRAR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_SIGNAR'}"><spring:message code="expedient.log.info.document"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'TASCA_COMPLETAR'}"><c:if test="${not empty log.accioParams}"><spring:message code="expedient.log.info.opcio"/>: ${log.accioParams}</c:if></c:when>
-									<c:when test="${log.accioTipus == 'TASCA_MARCAR_FINALITZAR'}"><c:if test="${not empty log.accioParams}"><spring:message code="expedient.log.info.opcio"/>: ${log.accioParams}</c:if></c:when>
-									<c:when test="${log.accioTipus == 'EXPEDIENT_ATURAR'}"><spring:message code="expedient.log.info.missatges"/>: ${log.accioParams}</c:when>
-									<c:when test="${log.accioTipus == 'EXPEDIENT_ACCIO'}"><spring:message code="expedient.log.info.accio"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'TASCA_REASSIGNAR'}"><spring:message code="auditoria.info.abans"/>: ${fn:split(log.accioParams, "::")[0]}, <spring:message code="auditoria.info.despres"/>: ${fn:split(log.accioParams, "::")[1]}</c:when>
+									<c:when test="${log.accioTipus == 'TASCA_ACCIO_EXECUTAR'}"><spring:message code="auditoria.info.accio"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_AFEGIR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_MODIFICAR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_ESBORRAR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'TASCA_DOCUMENT_SIGNAR'}"><spring:message code="auditoria.info.document"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'TASCA_COMPLETAR'}"><c:if test="${not empty log.accioParams}"><spring:message code="auditoria.info.opcio"/>: ${log.accioParams}</c:if></c:when>
+									<c:when test="${log.accioTipus == 'TASCA_MARCAR_FINALITZAR'}"><c:if test="${not empty log.accioParams}"><spring:message code="auditoria.info.opcio"/>: ${log.accioParams}</c:if></c:when>
+									<c:when test="${log.accioTipus == 'EXPEDIENT_ATURAR'}"><spring:message code="auditoria.info.missatges"/>: ${log.accioParams}</c:when>
+									<c:when test="${log.accioTipus == 'EXPEDIENT_ACCIO'}"><spring:message code="auditoria.info.accio"/>: ${log.accioParams}</c:when>
 									<c:when test="${log.accioTipus == 'ANOTACIO_RELACIONAR'}">
 										${log.accioParams}
 									</c:when>

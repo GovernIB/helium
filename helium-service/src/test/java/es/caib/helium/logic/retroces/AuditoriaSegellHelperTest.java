@@ -36,11 +36,11 @@ import es.caib.helium.commons.dto.AuditoriaVerificacioDto;
 import es.caib.helium.persistence.entity.AuditoriaCadena;
 import es.caib.helium.persistence.entity.Entorn;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.repository.AuditoriaCadenaRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.RetrocesPurgaRepository;
 
@@ -54,7 +54,7 @@ import es.caib.helium.persistence.repository.RetrocesPurgaRepository;
 public class AuditoriaSegellHelperTest {
 
 	@Mock
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Mock
 	private AuditoriaCadenaRepository auditoriaCadenaRepository;
 	@Mock
@@ -71,7 +71,7 @@ public class AuditoriaSegellHelperTest {
 	@InjectMocks
 	private AuditoriaSegellHelper helper;
 
-	private final Map<Long, ExpedientLog> taula = new TreeMap<>();
+	private final Map<Long, AuditoriaAccio> taula = new TreeMap<>();
 	private final Map<String, AuditoriaCadena> cadenes = new HashMap<>();
 	private Expedient expedient;
 	private long seguentId = 100;
@@ -90,26 +90,26 @@ public class AuditoriaSegellHelperTest {
 		when(expedientRepository.findById(7L)).thenReturn(Optional.of(expedient));
 		when(environment.getProperty(AuditoriaSegellHelper.PROPIETAT_CLAU)).thenReturn("clau-secreta");
 
-		when(expedientLoggerRepository.findPendentsSegellar(any(Pageable.class))).thenAnswer(inv -> taula.values().stream()
+		when(auditoriaAccioRepository.findPendentsSegellar(any(Pageable.class))).thenAnswer(inv -> taula.values().stream()
 				.filter(l -> l.getSegellOrdre() == null)
-				.map(ExpedientLog::getId)
+				.map(AuditoriaAccio::getId)
 				.limit(((Pageable) inv.getArgument(0)).getPageSize())
 				.collect(Collectors.toList()));
-		when(expedientLoggerRepository.findAllById(any())).thenAnswer(inv -> {
-			List<ExpedientLog> resultat = new ArrayList<>();
+		when(auditoriaAccioRepository.findAllById(any())).thenAnswer(inv -> {
+			List<AuditoriaAccio> resultat = new ArrayList<>();
 			for (Object id : (Iterable<?>) inv.getArgument(0)) {
 				resultat.add(taula.get(id));
 			}
 			return resultat;
 		});
-		when(expedientLoggerRepository.existsById(anyLong())).thenAnswer(inv -> taula.containsKey(inv.getArgument(0)));
-		when(expedientLoggerRepository.findSegellOrdre(anyLong())).thenAnswer(inv -> {
-			ExpedientLog fila = taula.get(inv.getArgument(0));
+		when(auditoriaAccioRepository.existsById(anyLong())).thenAnswer(inv -> taula.containsKey(inv.getArgument(0)));
+		when(auditoriaAccioRepository.findSegellOrdre(anyLong())).thenAnswer(inv -> {
+			AuditoriaAccio fila = taula.get(inv.getArgument(0));
 			return fila != null ? fila.getSegellOrdre() : null;
 		});
-		when(expedientLoggerRepository.segellar(anyLong(), anyString(), anyLong(), any(), any(), anyString(), anyString(), any(), any(), any(), any()))
+		when(auditoriaAccioRepository.segellar(anyLong(), anyString(), anyLong(), any(), any(), anyString(), anyString(), any(), any(), any(), any()))
 				.thenAnswer(inv -> {
-					ExpedientLog fila = taula.get(inv.getArgument(0));
+					AuditoriaAccio fila = taula.get(inv.getArgument(0));
 					if (fila == null || fila.getSegellOrdre() != null) {
 						return 0;
 					}
@@ -125,11 +125,11 @@ public class AuditoriaSegellHelperTest {
 					fila.setEntornId(inv.getArgument(10));
 					return 1;
 				});
-		when(expedientLoggerRepository.findSegelladesPerCadena(anyString())).thenAnswer(inv -> taula.values().stream()
+		when(auditoriaAccioRepository.findSegelladesPerCadena(anyString())).thenAnswer(inv -> taula.values().stream()
 				.filter(l -> inv.getArgument(0).equals(l.getCadena()) && l.getSegellOrdre() != null)
-				.sorted(Comparator.comparing(ExpedientLog::getSegellOrdre))
+				.sorted(Comparator.comparing(AuditoriaAccio::getSegellOrdre))
 				.collect(Collectors.toList()));
-		when(expedientLoggerRepository.countPendentsSegellarCadena(anyString())).thenAnswer(inv -> taula.values().stream()
+		when(auditoriaAccioRepository.countPendentsSegellarCadena(anyString())).thenAnswer(inv -> taula.values().stream()
 				.filter(l -> inv.getArgument(0).equals(l.getCadena()) && l.getSegellOrdre() == null)
 				.count());
 		when(auditoriaCadenaRepository.findById(anyString())).thenAnswer(inv -> Optional.ofNullable(cadenes.get(inv.getArgument(0))));
@@ -138,19 +138,19 @@ public class AuditoriaSegellHelperTest {
 			cadenes.put(cadena.getCadena(), cadena);
 			return cadena;
 		});
-		when(auditoriaArxiuHelper.logsArxivats(any())).thenReturn(new ArrayList<>());
+		when(auditoriaArxiuHelper.accionsArxivades(any())).thenReturn(new ArrayList<>());
 	}
 
 	@Test
 	void segellaIVerificaUnaCadenaAmbOperacionsIFills() {
-		ExpedientLog operacio = afegir(null, ExpedientLogAccioTipus.TASCA_COMPLETAR, "canvis A");
-		afegir(operacio.getId(), ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, null);
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		AuditoriaAccio operacio = afegir(null, AuditoriaAccioTipus.TASCA_COMPLETAR, "canvis A");
+		afegir(operacio.getId(), AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 
 		assertEquals(3, helper.segellarLot());
 		assertEquals(0, helper.segellarLot());
 
-		ExpedientLog fill = taula.get(operacio.getId() + 1);
+		AuditoriaAccio fill = taula.get(operacio.getId() + 1);
 		assertEquals("X7", fill.getCadena());
 		assertEquals(2L, fill.getSegellOrdre());
 		assertEquals(1L, fill.getSegellPare());
@@ -169,8 +169,8 @@ public class AuditoriaSegellHelperTest {
 
 	@Test
 	void detectaUnaFilaModificada() {
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
-		ExpedientLog fila = afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
+		AuditoriaAccio fila = afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 		helper.segellarLot();
 
 		fila.setUsuari("altre");
@@ -182,9 +182,9 @@ public class AuditoriaSegellHelperTest {
 
 	@Test
 	void detectaUnaFilaEsborradaAlMig() {
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
-		ExpedientLog mig = afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
+		AuditoriaAccio mig = afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 		helper.segellarLot();
 
 		taula.remove(mig.getId());
@@ -196,8 +196,8 @@ public class AuditoriaSegellHelperTest {
 
 	@Test
 	void detectaLesDarreresFilesEsborrades() {
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
-		ExpedientLog darrera = afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
+		AuditoriaAccio darrera = afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 		helper.segellarLot();
 
 		taula.remove(darrera.getId());
@@ -209,10 +209,10 @@ public class AuditoriaSegellHelperTest {
 
 	@Test
 	void detectaUnaFilaInseridaAmbSegellFals() {
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 		helper.segellarLot();
 		// Algú afegeix una fila a mà copiant el format (sense la clau no pot calcular l'HMAC)
-		ExpedientLog falsa = afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		AuditoriaAccio falsa = afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 		falsa.setCadena("X7");
 		falsa.setSegellOrdre(2L);
 		falsa.setSegellAnterior(taula.get(falsa.getId() - 1).getSegellHash());
@@ -227,7 +227,7 @@ public class AuditoriaSegellHelperTest {
 
 	@Test
 	void detectaUnResumDeCanvisModificatPeroAcceptaLaDegradacio() {
-		ExpedientLog fila = afegir(null, ExpedientLogAccioTipus.TASCA_COMPLETAR, "valor: 1 → 2");
+		AuditoriaAccio fila = afegir(null, AuditoriaAccioTipus.TASCA_COMPLETAR, "valor: 1 → 2");
 		helper.segellarLot();
 
 		fila.setResumCanvis("valor: 1 → 3");
@@ -240,9 +240,9 @@ public class AuditoriaSegellHelperTest {
 
 	@Test
 	void acceptaLesFilesPurgadesPerRetencio() {
-		ExpedientLog primera = afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
-		ExpedientLog segona = afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		AuditoriaAccio primera = afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
+		AuditoriaAccio segona = afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 		helper.segellarLot();
 
 		taula.remove(primera.getId());
@@ -258,9 +258,9 @@ public class AuditoriaSegellHelperTest {
 	@Test
 	void senseClauSegellaAmbShaIAvisaSiFaltaLaClau() {
 		when(environment.getProperty(AuditoriaSegellHelper.PROPIETAT_CLAU)).thenReturn(null);
-		afegir(null, ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR, null);
+		afegir(null, AuditoriaAccioTipus.EXPEDIENT_MODIFICAR, null);
 		helper.segellarLot();
-		ExpedientLog fila = taula.values().iterator().next();
+		AuditoriaAccio fila = taula.values().iterator().next();
 		assertEquals(AuditoriaSegellHelper.ALGORISME_SHA, fila.getSegellAlgorisme());
 		assertTrue(helper.verificar("X7").isOk());
 
@@ -284,16 +284,16 @@ public class AuditoriaSegellHelperTest {
 
 	@Test
 	void lesAccionsSenseExpedientVanALaCadenaDelTipusODeLEntorn() {
-		assertEquals("X7", ExpedientLog.cadenaPer(7L, 10L, 3L));
-		assertEquals("T10", ExpedientLog.cadenaPer(null, 10L, 3L));
-		assertEquals("N3", ExpedientLog.cadenaPer(null, null, 3L));
-		assertEquals("G", ExpedientLog.cadenaPer(null, null, null));
+		assertEquals("X7", AuditoriaAccio.cadenaPer(7L, 10L, 3L));
+		assertEquals("T10", AuditoriaAccio.cadenaPer(null, 10L, 3L));
+		assertEquals("N3", AuditoriaAccio.cadenaPer(null, null, 3L));
+		assertEquals("G", AuditoriaAccio.cadenaPer(null, null, null));
 		assertEquals(7L, AuditoriaSegellHelper.expedientIdDeCadena("X7"));
 		assertNull(AuditoriaSegellHelper.expedientIdDeCadena("T10"));
 	}
 
-	private ExpedientLog afegir(Long operacioPareId, ExpedientLogAccioTipus tipus, String resumCanvis) {
-		ExpedientLog fila = new ExpedientLog(expedient, "usuari", "target", tipus);
+	private AuditoriaAccio afegir(Long operacioPareId, AuditoriaAccioTipus tipus, String resumCanvis) {
+		AuditoriaAccio fila = new AuditoriaAccio(expedient, "usuari", "target", tipus);
 		fila.setId(seguentId++);
 		fila.setData(new Date(1_700_000_000_000L + fila.getId()));
 		fila.setOperacioPareId(operacioPareId);

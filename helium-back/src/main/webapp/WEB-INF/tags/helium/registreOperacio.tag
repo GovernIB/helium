@@ -14,7 +14,7 @@
 	Les operacions arrel porten data-op-* perquè el navegador previsualitzi al plafó l'efecte de les icones de
 	retrocés (data-retroces-mode, data-retroces-op).
 --%>
-<%@ attribute name="log" required="true" rtexprvalue="true" type="es.caib.helium.commons.dto.ExpedientLogDto"%>
+<%@ attribute name="log" required="true" rtexprvalue="true" type="es.caib.helium.commons.dto.AuditoriaAccioDto"%>
 <%@ attribute name="expedient" required="true" rtexprvalue="true" type="java.lang.Object"%>
 <%@ attribute name="nivell" required="false" rtexprvalue="true" type="java.lang.Integer"%>
 <%@ attribute name="grup" required="false" rtexprvalue="true"%>
@@ -26,14 +26,14 @@
 <%@ attribute name="posicio" required="false" rtexprvalue="true"%>
 <%@ attribute name="senseLinia" required="false" rtexprvalue="true" type="java.lang.Boolean"%>
 <c:if test="${empty nivell}"><c:set var="nivell" value="${0}"/></c:if>
-<tr class="registre-nivell-${nivell}<c:if test="${not empty grup}"> registre-fill</c:if><c:if test="${log.resultatError}"> registre-error</c:if><c:if test="${log.retrocesEstat == 'RETROCEDIT'}"> registre-retrocedit</c:if>"<c:if test="${not empty grup}"> data-grup="${fn:escapeXml(grup)}" style="display: none;"</c:if><c:if test="${accions}"> data-op-id="${log.id}" data-op-data="${log.data.time}" data-op-retroces="${log.retrocesEstat}" data-op-retroces-log="${log.retrocesLogId}"<c:if test="${log.categoria == 'RETROCES'}"> data-op-objectiu="${fn:escapeXml(log.accioParams)}"</c:if></c:if>>
+<tr class="registre-nivell-${nivell}<c:if test="${not empty grup}"> registre-fill</c:if><c:if test="${log.resultatError}"> registre-error</c:if><c:if test="${log.retrocesEstat == 'RETROCEDIT'}"> registre-retrocedit</c:if>"<c:if test="${not empty grup}"> data-grup="${fn:escapeXml(grup)}" style="display: none;"</c:if><c:if test="${accions}"> data-op-id="${log.id}" data-op-data="${log.data.time}" data-op-retroces="${log.retrocesEstat}" data-op-retroces-accio="${log.retrocesAccioId}"<c:if test="${log.categoria == 'RETROCES'}"> data-op-objectiu="${fn:escapeXml(log.accioParams)}"</c:if></c:if>>
 	<td class="registre-data">
 		<c:if test="${not empty desplegar}"><span class="fa fa-caret-right registre-desplegar" data-grup="${fn:escapeXml(desplegar)}" title="<spring:message code='expedient.registre.fills'/>"></span></c:if>
 		<fmt:formatDate value="${log.data}" pattern="dd/MM/yyyy HH:mm:ss"/>
 	</td>
 	<td>${fn:escapeXml(log.usuari)}</td>
 	<td>
-		<hel:accioLog tipus="${log.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
+		<hel:accioAuditoria tipus="${log.accioTipus}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 		<c:if test="${not empty proces}"> <span class="label label-primary" title="<spring:message code='expedient.registre.proces'/>">${fn:escapeXml(proces)}</span></c:if>
 		<c:if test="${not empty log.descripcio}"><br/><small>${fn:escapeXml(log.descripcio)}</small></c:if>
 		<c:if test="${not empty log.tascaInicial}"><br/><small><span class="fa fa-check-square-o"></span> <spring:message code="expedient.registre.tascaInicial"/>: ${fn:escapeXml(log.tascaInicial)}</small></c:if>
@@ -41,10 +41,10 @@
 		<c:if test="${log.accioTipus == 'PROCES_SCRIPT_EXECUTAR'}">
 			<a class="icon" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/scriptForm/${log.id}"/>"><span class="fa fa-search"></span></a>
 		</c:if>
-		<c:if test="${log.resultatError}"><br/><span class="label label-danger"><spring:message code="expedient.log.resultat.ERROR"/></span> <small>${fn:escapeXml(log.error)}</small></c:if>
+		<c:if test="${log.resultatError}"><br/><span class="label label-danger"><spring:message code="auditoria.resultat.ERROR"/></span> <small>${fn:escapeXml(log.error)}</small></c:if>
 	</td>
-	<td><c:if test="${not empty log.categoria}"><spring:message code="expedient.log.categoria.${log.categoria}"/></c:if></td>
-	<td><c:if test="${not empty log.origen}"><spring:message code="expedient.log.origen.${log.origen}"/></c:if><c:if test="${not empty log.execucioMassivaId}"> #${log.execucioMassivaId}</c:if></td>
+	<td><c:if test="${not empty log.categoria}"><spring:message code="auditoria.categoria.${log.categoria}"/></c:if></td>
+	<td><c:if test="${not empty log.origen}"><spring:message code="auditoria.origen.${log.origen}"/></c:if><c:if test="${not empty log.execucioMassivaId}"> #${log.execucioMassivaId}</c:if></td>
 	<td class="registre-canvis">
 		<c:if test="${not empty log.resumCanvis}">
 			<div class="registre-canvis-contingut">

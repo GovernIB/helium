@@ -162,8 +162,8 @@ public class ExpedientDocumentServiceBean extends AbstractServiceEjb<ExpedientDo
 			Long expedientId,
 			String processInstanceId,
 			Long documentStoreId,
-			Long logId) {
-		return delegateService.arxiuFindVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+			Long accioId) {
+		return delegateService.arxiuFindVersioRetroces(expedientId, processInstanceId, documentStoreId, accioId);
 	}
 
 	@Override
@@ -172,8 +172,8 @@ public class ExpedientDocumentServiceBean extends AbstractServiceEjb<ExpedientDo
 			Long expedientId,
 			String processInstanceId,
 			Long documentStoreId,
-			Long logId) {
-		delegateService.restaurarVersioRetroces(expedientId, processInstanceId, documentStoreId, logId);
+			Long accioId) {
+		delegateService.restaurarVersioRetroces(expedientId, processInstanceId, documentStoreId, accioId);
 	}
 
 	@Override

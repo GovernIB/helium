@@ -4,7 +4,7 @@
 package es.caib.helium.persistence.repository;
 
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import java.util.Date;
@@ -17,7 +17,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
 
 /**
  * Especifica els mètodes que s'han d'emprar per obtenir i modificar la
@@ -26,54 +26,41 @@ import es.caib.helium.persistence.entity.ExpedientLog;
  * 
  * @author Limit Tecnologies <limit@limit.es>
  */
-public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, Long> {
-	@Query("select r from ExpedientLog r where r.expedient.id=:expedientId order by r.data")
-	List<ExpedientLog> findAmbExpedientIdOrdenatsPerData(@Param("expedientId") Long expedientId);
+public interface AuditoriaAccioRepository extends JpaRepository<AuditoriaAccio, Long> {
+	@Query("select r from AuditoriaAccio r where r.expedient.id=:expedientId order by r.data")
+	List<AuditoriaAccio> findAmbExpedientIdOrdenatsPerData(@Param("expedientId") Long expedientId);
 
 	/** Operacions (files arrel) de l'expedient per ordre de data. */
-	@Query("select r from ExpedientLog r where r.expedient.id = :expedientId and r.operacioPareId is null " +
+	@Query("select r from AuditoriaAccio r where r.expedient.id = :expedientId and r.operacioPareId is null " +
 			"order by r.data asc, r.id asc")
-	List<ExpedientLog> findOperacionsPerData(@Param("expedientId") Long expedientId);
+	List<AuditoriaAccio> findOperacionsPerData(@Param("expedientId") Long expedientId);
 
 	/** Accions incloses en una operació (files que hi pengen). */
-	List<ExpedientLog> findByOperacioPareIdOrderByIdAsc(Long operacioPareId);
+	List<AuditoriaAccio> findByOperacioPareIdOrderByIdAsc(Long operacioPareId);
 
-	@Query("select r from ExpedientLog r where r.iniciadorRetroces=:iniciadorId order by r.data")
-	List<ExpedientLog> findAmbExpedientRetroceditIdOrdenatsPerData(@Param("iniciadorId") Long iniciadorId);
 	
 	@Query("select l from " +
-			"    ExpedientLog l " +
+			"    AuditoriaAccio l " +
 			"where " +
 			"    l.targetId=:targetId " +
 			"order by data")
-	List<ExpedientLog> findLogsTascaByIdOrdenatsPerData(@Param("targetId") String targetId);
+	List<AuditoriaAccio> findLogsTascaByIdOrdenatsPerData(@Param("targetId") String targetId);
 
-	Optional<ExpedientLog> 	findById(Long expedientLogId);
+	Optional<AuditoriaAccio> 	findById(Long expedientLogId);
 
 
-	@Query(	"select l.id, l.estat, l.targetId " +
-			" from " +
-			" ExpedientLog l " +
-			" where " +
-			" l.targetId in (:tasquesIds) " +
-			" and l.id = " +
-			" (select min(id) "+
-			" from ExpedientLog "+
-			" where targetId = l.targetId) " +
-			" order by l.targetId")
-	List<Object> findLogIdTasquesById(@Param("tasquesIds") Collection<String> tasquesIds);
 
 	/**
 	 * Desvincula l'auditoria d'un expedient que s'esborra: les files es conserven amb el número i el tipus
 	 * desnormalitzats.
 	 */
 	@Modifying
-	@Query("update ExpedientLog l set l.expedient = null where l.expedient.id = :expedientId")
+	@Query("update AuditoriaAccio l set l.expedient = null where l.expedient.id = :expedientId")
 	int desvincularExpedient(@Param("expedientId") Long expedientId);
 
 	/** Desnormalitza el número i el tipus a les files antigues de l'expedient que encara no els tenen. */
 	@Modifying
-	@Query("update ExpedientLog l set l.expedientNumero = :numero, l.expedientTipusId = :expedientTipusId, " +
+	@Query("update AuditoriaAccio l set l.expedientNumero = :numero, l.expedientTipusId = :expedientTipusId, " +
 			"l.entornId = :entornId where l.expedient.id = :expedientId and l.expedientNumero is null")
 	int desnormalitzarExpedient(
 			@Param("expedientId") Long expedientId,
@@ -85,7 +72,7 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 	// Arxivat, degradació i retenció de l'auditoria
 
 	/** Expedients del tipus finalitzats abans de la data que encara tenen auditoria a la taula. */
-	@Query("select distinct l.expedient.id from ExpedientLog l where l.expedient.tipus.id = :expedientTipusId " +
+	@Query("select distinct l.expedient.id from AuditoriaAccio l where l.expedient.tipus.id = :expedientTipusId " +
 			"and l.expedient.dataFi < :data")
 	List<Long> findExpedientsFinalitzatsAmbAuditoria(
 			@Param("expedientTipusId") Long expedientTipusId,
@@ -93,7 +80,7 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 			Pageable pageable);
 
 	@Modifying
-	@Query("delete from ExpedientLog l where l.expedient.id = :expedientId")
+	@Query("delete from AuditoriaAccio l where l.expedient.id = :expedientId")
 	int deleteByExpedientId(@Param("expedientId") Long expedientId);
 
 	/**
@@ -101,11 +88,11 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 	 * retrocés, no n'és el retrocés d'una que en té (per refer-la) i no hi ha cap punt de retrocés ancorat.
 	 */
 	String ARXIVABLE = "l.operacioPareId is null and l.data < :data "
-			+ "and not exists (select r.id from RetrocesOperacio r where r.logId = l.id or r.retrocesLogId = l.id) "
-			+ "and not exists (select p.id from RetrocesPunt p where p.logId = l.id)";
+			+ "and not exists (select r.id from RetrocesOperacio r where r.accioId = l.id or r.retrocesAccioId = l.id) "
+			+ "and not exists (select p.id from RetrocesPunt p where p.accioId = l.id)";
 
 	/** Expedients oberts del tipus amb operacions anteriors a la data que es poden arxivar (arxivat per antiguitat). */
-	@Query("select distinct l.expedient.id from ExpedientLog l where l.expedient.tipus.id = :expedientTipusId "
+	@Query("select distinct l.expedient.id from AuditoriaAccio l where l.expedient.tipus.id = :expedientTipusId "
 			+ "and l.expedient.dataFi is null and " + ARXIVABLE)
 	List<Long> findExpedientsObertsAmbAuditoriaArxivable(
 			@Param("expedientTipusId") Long expedientTipusId,
@@ -113,16 +100,16 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 			Pageable pageable);
 
 	/** Operacions (files arrel) de l'expedient anteriors a la data que es poden arxivar. */
-	@Query("select l from ExpedientLog l where l.expedient.id = :expedientId and " + ARXIVABLE + " order by l.data, l.id")
-	List<ExpedientLog> findOperacionsArxivables(
+	@Query("select l from AuditoriaAccio l where l.expedient.id = :expedientId and " + ARXIVABLE + " order by l.data, l.id")
+	List<AuditoriaAccio> findOperacionsArxivables(
 			@Param("expedientId") Long expedientId,
 			@Param("data") Date data);
 
-	@Query("select l from ExpedientLog l where l.operacioPareId in (:ids) order by l.data, l.id")
-	List<ExpedientLog> findByOperacioPareIdIn(@Param("ids") java.util.Collection<Long> ids);
+	@Query("select l from AuditoriaAccio l where l.operacioPareId in (:ids) order by l.data, l.id")
+	List<AuditoriaAccio> findByOperacioPareIdIn(@Param("ids") java.util.Collection<Long> ids);
 
 	@Modifying
-	@Query("delete from ExpedientLog l where l.id in (:ids)")
+	@Query("delete from AuditoriaAccio l where l.id in (:ids)")
 	int deleteByIdIn(@Param("ids") java.util.Collection<Long> ids);
 
 	/**
@@ -130,7 +117,7 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 	 * amb {@code senseTipus}) anteriors a la data.
 	 */
 	@Modifying
-	@Query("update ExpedientLog l set l.resumCanvis = null where l.data < :data and l.resumCanvis is not null " +
+	@Query("update AuditoriaAccio l set l.resumCanvis = null where l.data < :data and l.resumCanvis is not null " +
 			"and ((:senseTipus = true and l.expedientTipusId is null) or l.expedientTipusId = :expedientTipusId)")
 	int degradar(
 			@Param("data") Date data,
@@ -139,7 +126,7 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 
 	/** Retenció final: esborra les files del tipus (o sense tipus) anteriors a la data. */
 	@Modifying
-	@Query("delete from ExpedientLog l where l.data < :data " +
+	@Query("delete from AuditoriaAccio l where l.data < :data " +
 			"and ((:senseTipus = true and l.expedientTipusId is null) or l.expedientTipusId = :expedientTipusId)")
 	int purgarFins(
 			@Param("data") Date data,
@@ -147,7 +134,7 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 			@Param("expedientTipusId") Long expedientTipusId);
 
 	/** Consulta transversal de l'auditoria (pantalla d'auditoria i API). */
-	@Query("from ExpedientLog l where " +
+	@Query("from AuditoriaAccio l where " +
 			"l.entornId = :entornId " +
 			"and (:totsTipus = true or l.expedientTipusId in (:tipusIds)) " +
 			"and (:usuari is null or lower(l.usuari) like lower(:usuari)) " +
@@ -158,15 +145,15 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 			"and (:nomesOperacions = false or l.operacioPareId is null) " +
 			"and (:dataInici is null or l.data >= :dataInici) " +
 			"and (:dataFi is null or l.data < :dataFi)")
-	Page<ExpedientLog> findPerFiltre(
+	Page<AuditoriaAccio> findPerFiltre(
 			@Param("entornId") Long entornId,
 			@Param("totsTipus") boolean totsTipus,
 			@Param("tipusIds") Collection<Long> tipusIds,
 			@Param("usuari") String usuari,
 			@Param("numero") String numero,
-			@Param("categoria") ExpedientLogCategoriaEnumDto categoria,
+			@Param("categoria") AuditoriaCategoriaEnumDto categoria,
 			@Param("origen") OrigenOperacioEnumDto origen,
-			@Param("resultat") ExpedientLog.ExpedientLogResultat resultat,
+			@Param("resultat") AuditoriaAccio.AuditoriaAccioResultat resultat,
 			@Param("nomesOperacions") boolean nomesOperacions,
 			@Param("dataInici") Date dataInici,
 			@Param("dataFi") Date dataFi,
@@ -177,33 +164,33 @@ public interface ExpedientLoggerRepository extends JpaRepository<ExpedientLog, L
 
 	/**
 	 * Files pendents de segellar, per ordre d'identificador. L'expressió ha de ser la de l'índex
-	 * HEL_EXPLOG_PENDENT_I, que només conté les files pendents (les segellades hi donen null i Oracle no les indexa).
+	 * HEL_AUDACC_PENDENT_I, que només conté les files pendents (les segellades hi donen null i Oracle no les indexa).
 	 */
-	@Query("select l.id from ExpedientLog l"
+	@Query("select l.id from AuditoriaAccio l"
 			+ " where (case when l.segellOrdre is null then l.id end) is not null"
 			+ " order by (case when l.segellOrdre is null then l.id end)")
 	List<Long> findPendentsSegellar(Pageable pageable);
 
-	/** Nombre de files pendents de segellar (amb l'índex HEL_EXPLOG_PENDENT_I, vegeu {@link #findPendentsSegellar}). */
-	@Query("select count(l) from ExpedientLog l where (case when l.segellOrdre is null then l.id end) is not null")
+	/** Nombre de files pendents de segellar (amb l'índex HEL_AUDACC_PENDENT_I, vegeu {@link #findPendentsSegellar}). */
+	@Query("select count(l) from AuditoriaAccio l where (case when l.segellOrdre is null then l.id end) is not null")
 	long countPendentsSegellar();
 
-	@Query("select count(l) from ExpedientLog l where l.cadena = :cadena and l.segellOrdre is null")
+	@Query("select count(l) from AuditoriaAccio l where l.cadena = :cadena and l.segellOrdre is null")
 	long countPendentsSegellarCadena(@Param("cadena") String cadena);
 
-	@Query("select l.segellOrdre from ExpedientLog l where l.id = :id")
+	@Query("select l.segellOrdre from AuditoriaAccio l where l.id = :id")
 	Long findSegellOrdre(@Param("id") Long id);
 
 	/** Files segellades d'una cadena, per ordre. */
-	@Query("from ExpedientLog l where l.cadena = :cadena and l.segellOrdre is not null order by l.segellOrdre")
-	List<ExpedientLog> findSegelladesPerCadena(@Param("cadena") String cadena);
+	@Query("from AuditoriaAccio l where l.cadena = :cadena and l.segellOrdre is not null order by l.segellOrdre")
+	List<AuditoriaAccio> findSegelladesPerCadena(@Param("cadena") String cadena);
 
 	/**
 	 * Segella una fila. Només toca les columnes del segell (i les desnormalitzades que encara siguin buides), i només
 	 * si la fila no està segellada.
 	 */
 	@Modifying
-	@Query("update ExpedientLog l set l.cadena = :cadena, l.segellOrdre = :ordre, l.segellPare = :pare, " +
+	@Query("update AuditoriaAccio l set l.cadena = :cadena, l.segellOrdre = :ordre, l.segellPare = :pare, " +
 			"l.segellAnterior = :anterior, l.segellHash = :hash, l.segellAlgorisme = :algorisme, l.resumHash = :resumHash, " +
 			"l.expedientNumero = :numero, l.expedientTipusId = :expedientTipusId, l.entornId = :entornId " +
 			"where l.id = :id and l.segellOrdre is null")

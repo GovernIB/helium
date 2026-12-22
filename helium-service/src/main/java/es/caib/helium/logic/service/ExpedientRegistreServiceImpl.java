@@ -51,7 +51,7 @@ import org.springframework.security.acls.model.Permission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
 import es.caib.helium.commons.dto.RegistreFiltreDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
@@ -65,10 +65,9 @@ import es.caib.helium.bpmn.engine.WToken;
 import es.caib.helium.logic.intf.service.ExpedientRegistreService;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.RetrocesOperacioRepository;
 import es.caib.helium.persistence.entity.RetrocesOperacio;
 import es.caib.helium.logic.retroces.RetrocesExecucioHelper;
@@ -76,7 +75,7 @@ import es.caib.helium.logic.retroces.RetrocesPurgaHelper;
 import es.caib.helium.logic.retroces.RetrocesHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.TascaHelper;
 import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
 import es.caib.helium.logic.security.ExtendedPermission;
@@ -99,7 +98,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	private AuditoriaConsultaHelper auditoriaConsultaHelper;
 
 	@Resource
-	private ExpedientLoggerRepository expedientLogRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 
 	@Resource
 	private ExpedientHelper expedientHelper;
@@ -110,7 +109,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	@Resource
 	private ConversioTipusHelper conversioTipusHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Autowired
 	private MesuresTemporalsHelper mesuresTemporalsHelper;
 	@Resource
@@ -140,7 +139,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	 */
 	@Override
 	@Transactional(readOnly = true)
-	public List<ExpedientLogDto> registreFindExpedientCanvisEstat(
+	public List<AuditoriaAccioDto> registreFindExpedientCanvisEstat(
 			Long expedientId,
 			boolean detall) throws NoTrobatException {
 
@@ -154,9 +153,9 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 							ExtendedPermission.ADMINISTRATION});
 			return operacions(expedient);
 		}
-		List<ExpedientLogDto> logs = new ArrayList<ExpedientLogDto>();
-		for (ExpedientLog log : expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedientId)) {
-			logs.add(conversioTipusHelper.convertir(log, ExpedientLogDto.class));
+		List<AuditoriaAccioDto> logs = new ArrayList<AuditoriaAccioDto>();
+		for (AuditoriaAccio log : auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(expedientId)) {
+			logs.add(conversioTipusHelper.convertir(log, AuditoriaAccioDto.class));
 		}
 		return logs;
 	}
@@ -169,7 +168,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	 */
 	@Override
 	@Transactional(readOnly = true)
-	public List<ExpedientLogDto> registreFindOperacions(
+	public List<AuditoriaAccioDto> registreFindOperacions(
 			Long expedientId,
 			RegistreFiltreDto filtre) throws NoTrobatException, PermisDenegatException {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
@@ -178,8 +177,8 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 						ExtendedPermission.LOG_READ,
 						ExtendedPermission.ADMINISTRATION});
 		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.REGISTRE, null, null);
-		List<ExpedientLogDto> resposta = new ArrayList<ExpedientLogDto>();
-		for (ExpedientLogDto dto : operacions(expedient)) {
+		List<AuditoriaAccioDto> resposta = new ArrayList<AuditoriaAccioDto>();
+		for (AuditoriaAccioDto dto : operacions(expedient)) {
 			if (compleixFiltre(dto, filtre)) {
 				resposta.add(dto);
 			}
@@ -191,19 +190,19 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	 * Operacions arrel de l'expedient (també les de l'auditoria arxivada), amb les accions incloses a {@code fills} i
 	 * l'estat de retrocés, de la més recent a la més antiga.
 	 */
-	private List<ExpedientLogDto> operacions(Expedient expedient) {
-		List<ExpedientLog> logs = new ArrayList<ExpedientLog>(auditoriaArxiuHelper.logsArxivats(expedient));
-		logs.addAll(expedientLogRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId()));
+	private List<AuditoriaAccioDto> operacions(Expedient expedient) {
+		List<AuditoriaAccio> logs = new ArrayList<AuditoriaAccio>(auditoriaArxiuHelper.accionsArxivades(expedient));
+		logs.addAll(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(expedient.getId()));
 		// L'arxivat per antiguitat deixa a la taula operacions anteriors a les arxivades: cal ordenar-les juntes
-		logs.sort(Comparator.comparing(ExpedientLog::getData, Comparator.nullsFirst(Comparator.naturalOrder()))
-				.thenComparing(ExpedientLog::getId, Comparator.nullsFirst(Comparator.naturalOrder())));
-		Map<Long, ExpedientLogDto> arrels = new LinkedHashMap<Long, ExpedientLogDto>();
-		List<ExpedientLog> fills = new ArrayList<ExpedientLog>();
+		logs.sort(Comparator.comparing(AuditoriaAccio::getData, Comparator.nullsFirst(Comparator.naturalOrder()))
+				.thenComparing(AuditoriaAccio::getId, Comparator.nullsFirst(Comparator.naturalOrder())));
+		Map<Long, AuditoriaAccioDto> arrels = new LinkedHashMap<Long, AuditoriaAccioDto>();
+		List<AuditoriaAccio> fills = new ArrayList<AuditoriaAccio>();
 		Set<Long> ids = new HashSet<Long>();
-		for (ExpedientLog log : logs) {
+		for (AuditoriaAccio log : logs) {
 			ids.add(log.getId());
 		}
-		for (ExpedientLog log : logs) {
+		for (AuditoriaAccio log : logs) {
 			if (log.getOperacioPareId() != null && ids.contains(log.getOperacioPareId())) {
 				fills.add(log);
 			} else {
@@ -213,19 +212,19 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		// Informació de retrocés (per blocs: Oracle limita els IN a 1000 elements)
 		List<Long> arrelIds = new ArrayList<Long>(arrels.keySet());
 		for (int i = 0; i < arrelIds.size(); i += 1000) {
-			for (RetrocesOperacio retroces : retrocesOperacioRepository.findByLogIdIn(
+			for (RetrocesOperacio retroces : retrocesOperacioRepository.findByAccioIdIn(
 					arrelIds.subList(i, Math.min(i + 1000, arrelIds.size())))) {
-				ExpedientLogDto dto = arrels.get(retroces.getLogId());
+				AuditoriaAccioDto dto = arrels.get(retroces.getAccioId());
 				dto.setRetrocesEstat(retroces.getEstat().name());
 				dto.setRetrocesTemporal(retroces.isTemporal());
 				dto.setRetrocesBloquejant(retroces.isBloquejant());
-				dto.setRetrocesLogId(retroces.getRetrocesLogId());
+				dto.setRetrocesAccioId(retroces.getRetrocesAccioId());
 			}
 		}
-		for (ExpedientLog fill : fills) {
+		for (AuditoriaAccio fill : fills) {
 			arrels.get(fill.getOperacioPareId()).getFills().add(RetrocesExecucioHelper.toDto(fill, null));
 		}
-		List<ExpedientLogDto> resposta = new ArrayList<ExpedientLogDto>(arrels.values());
+		List<AuditoriaAccioDto> resposta = new ArrayList<AuditoriaAccioDto>(arrels.values());
 		Collections.reverse(resposta);
 		return resposta;
 	}
@@ -237,13 +236,13 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	@Transactional(readOnly = true)
 	public RegistreCanvisDto registreDetallCanvis(
 			Long expedientId,
-			Long logId) throws NoTrobatException, PermisDenegatException {
+			Long accioId) throws NoTrobatException, PermisDenegatException {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
 				expedientId,
 				new Permission[] {
 						ExtendedPermission.LOG_READ,
 						ExtendedPermission.ADMINISTRATION});
-		return retrocesExecucioHelper.detallCanvis(expedient, logId);
+		return retrocesExecucioHelper.detallCanvis(expedient, accioId);
 	}
 
 	@Override
@@ -320,7 +319,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	@Transactional(readOnly = true)
 	public RetrocesPrevisualitzacioDto registrePrevisualitzarRetroces(
 			Long expedientId,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode) throws NoTrobatException, PermisDenegatException {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
 				expedientId,
@@ -330,7 +329,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 						ExtendedPermission.ADMINISTRATION});
 		return retrocesExecucioHelper.previsualitzar(
 				expedient,
-				logId,
+				accioId,
 				mode,
 				isAdministrador(expedient));
 	}
@@ -342,21 +341,21 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	@Transactional
 	public void registreRetrocedir(
 			Long expedientId,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode,
 			boolean forcar) throws NoTrobatException, PermisDenegatException {
-		registreRetrocedir(expedientId, logId, mode, forcar, null);
+		registreRetrocedir(expedientId, accioId, mode, forcar, null);
 	}
 
 	@Override
 	@Transactional
 	public void registreRetrocedir(
 			Long expedientId,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode,
 			boolean forcar,
 			java.util.Map<Long, String> versionsDocuments) throws NoTrobatException, PermisDenegatException {
-		logger.debug("Retrocedint l'expedient (expedientId=" + expedientId + ", logId=" + logId + ", mode=" + mode
+		logger.debug("Retrocedint l'expedient (expedientId=" + expedientId + ", accioId=" + accioId + ", mode=" + mode
 				+ ", forcar=" + forcar + ")");
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
 				expedientId,
@@ -368,7 +367,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		try {
 			retrocesExecucioHelper.executar(
 					expedient,
-					logId,
+					accioId,
 					mode,
 					forcar,
 					isAdministrador(expedient),
@@ -418,7 +417,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 				new Permission[] {ExtendedPermission.ADMINISTRATION});
 	}
 
-	private static boolean compleixFiltre(ExpedientLogDto dto, RegistreFiltreDto filtre) {
+	private static boolean compleixFiltre(AuditoriaAccioDto dto, RegistreFiltreDto filtre) {
 		if (filtre == null) {
 			return true;
 		}
@@ -428,7 +427,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		}
 		if (filtre.getCategoria() != null) {
 			boolean coincideix = filtre.getCategoria().name().equals(dto.getCategoria());
-			for (ExpedientLogDto fill : dto.getFills()) {
+			for (AuditoriaAccioDto fill : dto.getFills()) {
 				coincideix |= filtre.getCategoria().name().equals(fill.getCategoria());
 			}
 			if (!coincideix) {
@@ -480,13 +479,13 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	 * {@inheritDoc}
 	 */
 	@Override
-	public ExpedientLogDto registreFindLogById(
-			Long logId) throws NoTrobatException, PermisDenegatException {
+	public AuditoriaAccioDto registreFindAccioById(
+			Long accioId) throws NoTrobatException, PermisDenegatException {
 		logger.debug("Consultant log donat el seu id (" +
 				//"expedientId=" + expedientId + ", " +
-				"logId=" + logId + ")");
-		ExpedientLog log = expedientLogRepository.findById(logId)
-				.orElseThrow(() -> new NoTrobatException(ExpedientLog.class, logId));
+				"accioId=" + accioId + ")");
+		AuditoriaAccio log = auditoriaAccioRepository.findById(accioId)
+				.orElseThrow(() -> new NoTrobatException(AuditoriaAccio.class, accioId));
 		if (log.getExpedient() != null) {
 			expedientHelper.getExpedientComprovantPermisos(
 					log.getExpedient().getId(),
@@ -511,14 +510,14 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 	 */
 	@Override
 	@Transactional(readOnly = true)
-	public PaginaDto<ExpedientLogDto> auditoriaFind(
+	public PaginaDto<AuditoriaAccioDto> auditoriaFind(
 			Long entornId,
 			AuditoriaFiltreDto filtre,
 			PaginacioParamsDto paginacioParams) throws PermisDenegatException {
 		AmbitAuditoria ambit = ambitAuditoria(entornId, filtre);
 		Map<String, String> ordenacio = new HashMap<String, String>();
 		ordenacio.put("expedientTipusNom", "expedientTipusId");
-		Page<ExpedientLog> pagina = expedientLogRepository.findPerFiltre(
+		Page<AuditoriaAccio> pagina = auditoriaAccioRepository.findPerFiltre(
 				entornId,
 				ambit.totsTipus,
 				ambit.tipusIds,
@@ -527,7 +526,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 				filtre.getCategoria(),
 				filtre.getOrigen(),
 				filtre.getResultat() != null && !filtre.getResultat().isEmpty()
-						? ExpedientLog.ExpedientLogResultat.valueOf(filtre.getResultat())
+						? AuditoriaAccio.AuditoriaAccioResultat.valueOf(filtre.getResultat())
 						: null,
 				filtre.isNomesOperacions(),
 				filtre.getDataInici(),
@@ -540,7 +539,7 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 				(int) pagina.getTotalElements(),
 				paginacioParams.getPaginaTamany() > 0 ? paginacioParams : paginacioTota(pagina),
 				log -> {
-					ExpedientLogDto dto = RetrocesExecucioHelper.toDto(log, null);
+					AuditoriaAccioDto dto = RetrocesExecucioHelper.toDto(log, null);
 					dto.setExpedientId(log.getExpedient() != null ? log.getExpedient().getId() : null);
 					dto.setExpedientTipusNom(ambit.noms.get(log.getExpedientTipusId()));
 					dto.setExpedientPerEstats(ambit.perEstats.contains(log.getExpedientTipusId()));

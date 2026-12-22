@@ -16,7 +16,7 @@ import lombok.Setter;
 public class RegistreFiltreDto implements Serializable {
 
 	private String usuari;
-	private ExpedientLogCategoriaEnumDto categoria;
+	private AuditoriaCategoriaEnumDto categoria;
 	private OrigenOperacioEnumDto origen;
 	/** OK o ERROR. */
 	private String resultat;

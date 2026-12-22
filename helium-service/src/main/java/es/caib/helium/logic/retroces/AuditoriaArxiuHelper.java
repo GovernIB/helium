@@ -33,7 +33,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.persistence.entity.AuditoriaResum;
 import es.caib.helium.persistence.entity.AuditoriaBloc;
@@ -45,13 +45,13 @@ import es.caib.helium.persistence.fitxers.MagatzemFitxers;
 import es.caib.helium.persistence.fitxers.PaquetsRetroces;
 import es.caib.helium.persistence.repository.AuditoriaBlocRepository;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.repository.AuditoriaCadenaRepository;
 import es.caib.helium.persistence.repository.AuditoriaResumRepository;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
 import lombok.Getter;
@@ -66,7 +66,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>El document no és de l'expedient electrònic: és un {@link DocumentStore} sense enllaç a l'expedient (no surt a
  * la llista de documents, ni a l'índex ENI ni a les exportacions) i només es llegeix des de la pestanya Registre, de
- * manera transparent ({@link #logsArxivats}).</p>
+ * manera transparent ({@link #accionsArxivades}).</p>
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
@@ -89,7 +89,7 @@ public class AuditoriaArxiuHelper {
 	@Resource
 	private ExpedientTipusRepository expedientTipusRepository;
 	@Resource
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Resource
 	private AuditoriaResumRepository auditoriaResumRepository;
 	@Resource
@@ -164,7 +164,7 @@ public class AuditoriaArxiuHelper {
 			return arxivats;
 		}
 		Date data = menysDies(new Date(), dies);
-		List<Long> expedients = expedientLoggerRepository.findExpedientsObertsAmbAuditoriaArxivable(
+		List<Long> expedients = auditoriaAccioRepository.findExpedientsObertsAmbAuditoriaArxivable(
 				tipus.getId(),
 				data,
 				PageRequest.of(0, Math.max(1, config.getPurgaLot())));
@@ -187,7 +187,7 @@ public class AuditoriaArxiuHelper {
 	private int arxivarTipus(ExpedientTipus tipus, long limit) {
 		int arxivats = 0;
 		Date data = menysDies(new Date(), config.getAuditoriaArxivarDiesFinalitzat(tipus));
-		List<Long> expedients = expedientLoggerRepository.findExpedientsFinalitzatsAmbAuditoria(
+		List<Long> expedients = auditoriaAccioRepository.findExpedientsFinalitzatsAmbAuditoria(
 				tipus.getId(),
 				data,
 				PageRequest.of(0, Math.max(1, config.getPurgaLot())));
@@ -218,7 +218,7 @@ public class AuditoriaArxiuHelper {
 		if (expedient == null) {
 			return 0;
 		}
-		List<ExpedientLog> files = expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(expedientId);
+		List<AuditoriaAccio> files = auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(expedientId);
 		if (files.isEmpty()) {
 			return 0;
 		}
@@ -230,7 +230,7 @@ public class AuditoriaArxiuHelper {
 		desarBloc(expedient, files);
 		// La informació de retrocés que quedi referencia les files: ja no es pot retrocedir
 		retrocesPurgaHelper.purgarTot(expedientId);
-		expedientLoggerRepository.deleteByExpedientId(expedientId);
+		auditoriaAccioRepository.deleteByExpedientId(expedientId);
 		log.info("Auditoria de l'expedient {} arxivada ({} files)", expedientId, files.size());
 		return files.size();
 	}
@@ -246,29 +246,29 @@ public class AuditoriaArxiuHelper {
 		if (expedient == null || expedient.getDataFi() != null || auditoriaSegellHelper.tePendents(expedientId)) {
 			return 0;
 		}
-		List<ExpedientLog> arrels = expedientLoggerRepository.findOperacionsArxivables(expedientId, data);
+		List<AuditoriaAccio> arrels = auditoriaAccioRepository.findOperacionsArxivables(expedientId, data);
 		if (arrels.isEmpty()) {
 			return 0;
 		}
 		List<Long> arrelIds = new ArrayList<>();
-		for (ExpedientLog arrel : arrels) {
+		for (AuditoriaAccio arrel : arrels) {
 			arrelIds.add(arrel.getId());
 		}
-		List<ExpedientLog> fills = new ArrayList<>();
+		List<AuditoriaAccio> fills = new ArrayList<>();
 		for (int i = 0; i < arrelIds.size(); i += 1000) {
-			fills.addAll(expedientLoggerRepository.findByOperacioPareIdIn(arrelIds.subList(i, Math.min(i + 1000, arrelIds.size()))));
+			fills.addAll(auditoriaAccioRepository.findByOperacioPareIdIn(arrelIds.subList(i, Math.min(i + 1000, arrelIds.size()))));
 		}
-		List<ExpedientLog> files = new ArrayList<>(arrels);
+		List<AuditoriaAccio> files = new ArrayList<>(arrels);
 		files.addAll(fills);
 		desarBloc(expedient, files);
 		// Primer les accions incloses (referencien l'operació)
 		List<Long> fillIds = new ArrayList<>();
-		for (ExpedientLog fill : fills) {
+		for (AuditoriaAccio fill : fills) {
 			fillIds.add(fill.getId());
 		}
 		for (List<Long> ids : List.of(fillIds, arrelIds)) {
 			for (int i = 0; i < ids.size(); i += 1000) {
-				expedientLoggerRepository.deleteByIdIn(ids.subList(i, Math.min(i + 1000, ids.size())));
+				auditoriaAccioRepository.deleteByIdIn(ids.subList(i, Math.min(i + 1000, ids.size())));
 			}
 		}
 		log.info("Operacions antigues de l'expedient {} arxivades ({} files)", expedientId, files.size());
@@ -279,9 +279,9 @@ public class AuditoriaArxiuHelper {
 	 * Desa les files en un bloc nou: al segment del tipus (sistema de fitxers) o, sense sistema de fitxers, a la base
 	 * de dades. Actualitza els comptadors de l'expedient i l'índex resum.
 	 */
-	private void desarBloc(Expedient expedient, List<ExpedientLog> logs) {
+	private void desarBloc(Expedient expedient, List<AuditoriaAccio> logs) {
 		List<Fila> files = new ArrayList<>();
-		for (ExpedientLog log : logs) {
+		for (AuditoriaAccio log : logs) {
 			files.add(Fila.de(log));
 		}
 		files.sort(ORDRE);
@@ -524,8 +524,8 @@ public class AuditoriaArxiuHelper {
 	 *
 	 * @throws IllegalStateException si el document no existeix o el hash no coincideix.
 	 */
-	public List<ExpedientLog> logsArxivats(Expedient expedient) {
-		List<ExpedientLog> logs = new ArrayList<>();
+	public List<AuditoriaAccio> accionsArxivades(Expedient expedient) {
+		List<AuditoriaAccio> logs = new ArrayList<>();
 		for (Fila fila : llegirFiles(expedient)) {
 			logs.add(fila.aLog(expedient));
 		}
@@ -533,9 +533,9 @@ public class AuditoriaArxiuHelper {
 	}
 
 	/** Una fila d'auditoria arxivada de l'expedient, o null. */
-	public ExpedientLog logArxivat(Expedient expedient, Long logId) {
+	public AuditoriaAccio logArxivat(Expedient expedient, Long accioId) {
 		for (Fila fila : llegirFiles(expedient)) {
-			if (logId.equals(fila.getId())) {
+			if (accioId.equals(fila.getId())) {
 				return fila.aLog(expedient);
 			}
 		}
@@ -558,12 +558,12 @@ public class AuditoriaArxiuHelper {
 				if ((fila.getOperacioPareId() != null) != niades) {
 					continue;
 				}
-				ExpedientLog log = fila.aLog(expedient);
+				AuditoriaAccio log = fila.aLog(expedient);
 				log.setId(null);
 				if (fila.getOperacioPareId() != null) {
 					log.setOperacioPareId(idsNous.get(fila.getOperacioPareId()));
 				}
-				idsNous.put(fila.getId(), expedientLoggerRepository.save(log).getId());
+				idsNous.put(fila.getId(), auditoriaAccioRepository.save(log).getId());
 			}
 		}
 		Long documentId = expedient.getAuditoriaDocumentId();
@@ -590,7 +590,7 @@ public class AuditoriaArxiuHelper {
 		transaccioNova().executeWithoutResult(status -> {
 			Long tipusId = tipus != null ? tipus.getId() : null;
 			if (degradar > 0) {
-				int files = expedientLoggerRepository.degradar(menysAnys(degradar), tipusId == null, tipusId);
+				int files = auditoriaAccioRepository.degradar(menysAnys(degradar), tipusId == null, tipusId);
 				if (files > 0) {
 					log.info("Auditoria degradada: {} files (tipus {})", files, tipus != null ? tipus.getCodi() : "-");
 				}
@@ -599,7 +599,7 @@ public class AuditoriaArxiuHelper {
 				Date data = menysAnys(purgar);
 				// La verificació de la integritat ha d'acceptar que falten aquestes files
 				auditoriaCadenaRepository.marcarPurgat(data, tipusId == null, tipusId);
-				int files = expedientLoggerRepository.purgarFins(data, tipusId == null, tipusId);
+				int files = auditoriaAccioRepository.purgarFins(data, tipusId == null, tipusId);
 				if (tipusId != null) {
 					purgarBlocs(tipusId, AuditoriaBloc.OPERACIONS, data);
 					// Documents d'auditoria arxivada (format anterior als blocs) arxivats abans de la data
@@ -853,7 +853,6 @@ public class AuditoriaArxiuHelper {
 		private String usuari;
 		private String accioTipus;
 		private String accioParams;
-		private String estat;
 		private String targetId;
 		private String processInstanceId;
 		private String categoria;
@@ -876,14 +875,13 @@ public class AuditoriaArxiuHelper {
 		private String segellAlgorisme;
 		private String resumHash;
 
-		static Fila de(ExpedientLog log) {
+		static Fila de(AuditoriaAccio log) {
 			Fila fila = new Fila();
 			fila.id = log.getId();
 			fila.data = log.getData();
 			fila.usuari = log.getUsuari();
 			fila.accioTipus = log.getAccioTipus() != null ? log.getAccioTipus().name() : null;
 			fila.accioParams = log.getAccioParams();
-			fila.estat = log.getEstat() != null ? log.getEstat().name() : null;
 			fila.targetId = log.getTargetId();
 			fila.processInstanceId = log.getProcessInstanceId();
 			fila.categoria = log.getCategoria() != null ? log.getCategoria().name() : null;
@@ -907,22 +905,19 @@ public class AuditoriaArxiuHelper {
 			return fila;
 		}
 
-		ExpedientLog aLog(Expedient expedient) {
-			ExpedientLog log = new ExpedientLog(
+		AuditoriaAccio aLog(Expedient expedient) {
+			AuditoriaAccio log = new AuditoriaAccio(
 					expedient,
 					usuari,
 					targetId != null ? targetId : "-",
-					ExpedientLogAccioTipus.valueOf(accioTipus));
+					AuditoriaAccioTipus.valueOf(accioTipus));
 			log.setId(id);
 			log.setData(data);
 			log.setAccioParams(accioParams);
-			if (estat != null) {
-				log.setEstat(ExpedientLog.ExpedientLogEstat.valueOf(estat));
-			}
 			log.setProcessInstanceId(processInstanceId);
-			log.setCategoria(categoria != null ? ExpedientLogCategoriaEnumDto.valueOf(categoria) : null);
+			log.setCategoria(categoria != null ? AuditoriaCategoriaEnumDto.valueOf(categoria) : null);
 			log.setOrigen(origen != null ? OrigenOperacioEnumDto.valueOf(origen) : null);
-			log.setResultat(resultat != null ? ExpedientLog.ExpedientLogResultat.valueOf(resultat) : null);
+			log.setResultat(resultat != null ? AuditoriaAccio.AuditoriaAccioResultat.valueOf(resultat) : null);
 			log.setError(error);
 			log.setDescripcio(descripcio);
 			log.setResumCanvis(resumCanvis);

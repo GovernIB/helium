@@ -43,7 +43,7 @@
 									<br/><a href="consultes/${consulta.id}/detall"><span class="fa fa-search"></span> <spring:message code="expedient.registre.consultes.detall"/></a>
 								</c:if>
 							</td>
-							<td><c:if test="${not empty consulta.origen}"><spring:message code="expedient.log.origen.${consulta.origen}"/></c:if></td>
+							<td><c:if test="${not empty consulta.origen}"><spring:message code="auditoria.origen.${consulta.origen}"/></c:if></td>
 						</tr>
 					</c:forEach>
 				</tbody>

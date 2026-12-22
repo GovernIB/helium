@@ -74,7 +74,7 @@
 				<select id="registre-categoria" class="form-control registre-select" name="categoria" data-placeholder="<spring:message code='expedient.registre.filtre.categoria'/>">
 					<option value=""></option>
 					<c:forEach var="categoria" items="${categories}">
-						<option value="${categoria}"<c:if test="${filtre.categoria == categoria}"> selected</c:if>><spring:message code="expedient.log.categoria.${categoria}"/></option>
+						<option value="${categoria}"<c:if test="${filtre.categoria == categoria}"> selected</c:if>><spring:message code="auditoria.categoria.${categoria}"/></option>
 					</c:forEach>
 				</select>
 			</div>
@@ -85,7 +85,7 @@
 				<select id="registre-origen" class="form-control registre-select" name="origen" data-placeholder="<spring:message code='expedient.registre.filtre.origen'/>">
 					<option value=""></option>
 					<c:forEach var="origen" items="${origens}">
-						<option value="${origen}"<c:if test="${filtre.origen == origen}"> selected</c:if>><spring:message code="expedient.log.origen.${origen}"/></option>
+						<option value="${origen}"<c:if test="${filtre.origen == origen}"> selected</c:if>><spring:message code="auditoria.origen.${origen}"/></option>
 					</c:forEach>
 				</select>
 			</div>
@@ -95,8 +95,8 @@
 				<label class="sr-only" for="registre-resultat"><spring:message code="expedient.registre.filtre.resultat"/></label>
 				<select id="registre-resultat" class="form-control registre-select" name="resultat" data-placeholder="<spring:message code='expedient.registre.filtre.resultat'/>">
 					<option value=""></option>
-					<option value="OK"<c:if test="${filtre.resultat == 'OK'}"> selected</c:if>><spring:message code="expedient.log.resultat.OK"/></option>
-					<option value="ERROR"<c:if test="${filtre.resultat == 'ERROR'}"> selected</c:if>><spring:message code="expedient.log.resultat.ERROR"/></option>
+					<option value="OK"<c:if test="${filtre.resultat == 'OK'}"> selected</c:if>><spring:message code="auditoria.resultat.OK"/></option>
+					<option value="ERROR"<c:if test="${filtre.resultat == 'ERROR'}"> selected</c:if>><spring:message code="auditoria.resultat.ERROR"/></option>
 				</select>
 			</div>
 		</div>
@@ -164,7 +164,7 @@
 
 <c:choose>
 	<c:when test="${numOperacions == 0}">
-		<div class="well well-small"><spring:message code='expedient.log.expedient.cap' /></div>
+		<div class="well well-small"><spring:message code='auditoria.expedient.cap' /></div>
 	</c:when>
 	<c:otherwise>
 		<%-- Plafó gràfic de passes: només amb una sola taula (registre únic o expedient per estats) i no per usuaris --%>
@@ -194,7 +194,7 @@
 							<tr>
 								<th class="registre-ordre" onclick="registreOpcio('ordre', '${ordre == 'ASC' ? 'DESC' : 'ASC'}');" title="<spring:message code='expedient.registre.ordre.${ordre}'/>"><spring:message code="expedient.document.data"/>&nbsp;<span class="fa fa-sort-amount-${ordre == 'ASC' ? 'asc' : 'desc'}"></span></th>
 								<th><spring:message code="expedient.registre.usuari"/></th>
-								<th><spring:message code="expedient.log.accio"/></th>
+								<th><spring:message code="auditoria.accio"/></th>
 								<th><spring:message code="expedient.registre.categoria"/></th>
 								<th><spring:message code="expedient.registre.origen"/></th>
 								<th><spring:message code="expedient.registre.canvis"/></th>
@@ -230,8 +230,8 @@
 											</td>
 											<td>
 												<c:choose>
-													<c:when test="${tasca.perUsuari || tasca.perEstat}"><c:forEach var="categoria" items="${tasca.categories}" varStatus="st"><spring:message code="expedient.log.categoria.${categoria.key}"/>&nbsp;(${categoria.value})<c:if test="${!st.last}"><br/></c:if></c:forEach></c:when>
-													<c:otherwise><spring:message code="expedient.log.categoria.TRAMITACIO"/></c:otherwise>
+													<c:when test="${tasca.perUsuari || tasca.perEstat}"><c:forEach var="categoria" items="${tasca.categories}" varStatus="st"><spring:message code="auditoria.categoria.${categoria.key}"/>&nbsp;(${categoria.value})<c:if test="${!st.last}"><br/></c:if></c:forEach></c:when>
+													<c:otherwise><spring:message code="auditoria.categoria.TRAMITACIO"/></c:otherwise>
 												</c:choose>
 											</td>
 											<td></td>

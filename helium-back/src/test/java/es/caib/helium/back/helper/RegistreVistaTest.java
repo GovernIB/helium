@@ -12,7 +12,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 
 /**
  * Vista per estats de la pestanya Registre ({@link RegistreVista#perEstats}): estades de l'expedient en cada estat,
@@ -23,16 +23,16 @@ public class RegistreVistaTest {
 	@Test
 	void unaFilaPerEstadaAmbLesOperacionsFetesMentreHiEra() {
 		// De la més antiga a la més recent
-		ExpedientLogDto modificarAbans = log(1, "PROCES_VARIABLE_MODIFICAR", null, null);
-		ExpedientLogDto iniciar = log(2, "EXPEDIENT_INICIAR", null, null);
+		AuditoriaAccioDto modificarAbans = log(1, "PROCES_VARIABLE_MODIFICAR", null, null);
+		AuditoriaAccioDto iniciar = log(2, "EXPEDIENT_INICIAR", null, null);
 		iniciar.getFills().add(log(3, "EXPEDIENT_ESTAT_CANVIAR", "Inici", null));
-		ExpedientLogDto modificar = log(4, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
-		ExpedientLogDto revisio = log(5, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", "Expedient: estat, estatsPrevis");
-		ExpedientLogDto fallit = log(6, "EXPEDIENT_ESTAT_CANVIAR", "Tancat", null);
+		AuditoriaAccioDto modificar = log(4, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
+		AuditoriaAccioDto revisio = log(5, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", "Expedient: estat, estatsPrevis");
+		AuditoriaAccioDto fallit = log(6, "EXPEDIENT_ESTAT_CANVIAR", "Tancat", null);
 		fallit.setResultat("ERROR");
-		ExpedientLogDto desfer = log(7, "EXPEDIENT_RETROCEDIR", "5", "Expedient: estat, estatsPrevis");
-		ExpedientLogDto refer = log(8, "EXPEDIENT_REFER", "7", "Expedient: estat, estatsPrevis");
-		ExpedientLogDto desferDades = log(9, "EXPEDIENT_RETROCEDIR", "4", "Dades: a");
+		AuditoriaAccioDto desfer = log(7, "EXPEDIENT_RETROCEDIR", "5", "Expedient: estat, estatsPrevis");
+		AuditoriaAccioDto refer = log(8, "EXPEDIENT_REFER", "7", "Expedient: estat, estatsPrevis");
+		AuditoriaAccioDto desferDades = log(9, "EXPEDIENT_RETROCEDIR", "4", "Dades: a");
 
 		List<RegistreVista.Fila> files = RegistreVista.perEstats(
 				mesRecentPrimer(modificarAbans, iniciar, modificar, revisio, fallit, desfer, refer, desferDades));
@@ -58,12 +58,12 @@ public class RegistreVistaTest {
 
 	@Test
 	void lesPassesDeLesEstadesPortenLObertura() {
-		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, "Expedient: estat");
+		AuditoriaAccioDto iniciar = log(1, "EXPEDIENT_INICIAR", null, "Expedient: estat");
 		iniciar.getFills().add(log(2, "EXPEDIENT_ESTAT_CANVIAR", "Inici", null));
-		ExpedientLogDto revisio = log(3, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", "Expedient: estat");
+		AuditoriaAccioDto revisio = log(3, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", "Expedient: estat");
 		revisio.setRetrocesEstat("RETROCEDIT");
-		ExpedientLogDto modificar = log(4, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
-		ExpedientLogDto desfer = log(5, "EXPEDIENT_RETROCEDIR", "3", "Expedient: estat");
+		AuditoriaAccioDto modificar = log(4, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
+		AuditoriaAccioDto desfer = log(5, "EXPEDIENT_RETROCEDIR", "3", "Expedient: estat");
 
 		List<RegistreVista.Fila> files = RegistreVista.perEstats(mesRecentPrimer(iniciar, revisio, modificar, desfer));
 
@@ -83,11 +83,11 @@ public class RegistreVistaTest {
 
 	@Test
 	void lesPassesDeLaVistaDetalladaSegonsLOperacio() {
-		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, null);
+		AuditoriaAccioDto iniciar = log(1, "EXPEDIENT_INICIAR", null, null);
 		iniciar.getFills().add(log(2, "EXPEDIENT_ESTAT_CANVIAR", "Inici", null));
-		ExpedientLogDto completar = log(3, "TASCA_COMPLETAR", null, null);
+		AuditoriaAccioDto completar = log(3, "TASCA_COMPLETAR", null, null);
 		completar.setDescripcio("Revisar");
-		ExpedientLogDto fallit = log(4, "EXPEDIENT_ESTAT_CANVIAR", "Tancat", null);
+		AuditoriaAccioDto fallit = log(4, "EXPEDIENT_ESTAT_CANVIAR", "Tancat", null);
 		fallit.setResultat("ERROR");
 
 		List<RegistreVista.Grup> grups = RegistreVista.agrupar(
@@ -109,10 +109,10 @@ public class RegistreVistaTest {
 
 	@Test
 	void lOrdreAscendentGiraLesFilesILesOperacionsDeCadaFila() {
-		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, null);
+		AuditoriaAccioDto iniciar = log(1, "EXPEDIENT_INICIAR", null, null);
 		iniciar.getFills().add(log(2, "EXPEDIENT_ESTAT_CANVIAR", "Inici", null));
-		ExpedientLogDto modificar = log(3, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
-		ExpedientLogDto revisio = log(4, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", null);
+		AuditoriaAccioDto modificar = log(3, "PROCES_VARIABLE_MODIFICAR", null, "Dades: a");
+		AuditoriaAccioDto revisio = log(4, "EXPEDIENT_ESTAT_CANVIAR", "Revisió", null);
 
 		List<RegistreVista.Fila> files = RegistreVista.ordenarFiles(
 				RegistreVista.perEstats(mesRecentPrimer(iniciar, modificar, revisio)),
@@ -128,13 +128,13 @@ public class RegistreVistaTest {
 
 	@Test
 	void laTascaInicialCompletadaEnIniciarEsMostraComATasca() {
-		ExpedientLogDto iniciar = log(1, "EXPEDIENT_INICIAR", null, "Dades: a");
-		ExpedientLogDto completarInicial = log(2, "TASCA_COMPLETAR", null, null);
+		AuditoriaAccioDto iniciar = log(1, "EXPEDIENT_INICIAR", null, "Dades: a");
+		AuditoriaAccioDto completarInicial = log(2, "TASCA_COMPLETAR", null, null);
 		completarInicial.setTargetTasca(true);
 		completarInicial.setTargetId("t1");
 		completarInicial.setDescripcio("Sol·licitud");
 		iniciar.getFills().add(completarInicial);
-		ExpedientLogDto modificar = log(3, "PROCES_VARIABLE_MODIFICAR", null, "Dades: b");
+		AuditoriaAccioDto modificar = log(3, "PROCES_VARIABLE_MODIFICAR", null, "Dades: b");
 
 		assertEquals("Sol·licitud", iniciar.getTascaInicial());
 		assertNull(modificar.getTascaInicial());
@@ -163,7 +163,7 @@ public class RegistreVistaTest {
 
 	@Test
 	void senseOperacionsNoHiHaFiles() {
-		assertTrue(RegistreVista.perEstats(Collections.<ExpedientLogDto>emptyList()).isEmpty());
+		assertTrue(RegistreVista.perEstats(Collections.<AuditoriaAccioDto>emptyList()).isEmpty());
 	}
 
 	private static List<String> noms(List<RegistreVista.Fila> files) {
@@ -175,14 +175,14 @@ public class RegistreVistaTest {
 		return noms;
 	}
 
-	private static List<ExpedientLogDto> mesRecentPrimer(ExpedientLogDto... logs) {
-		List<ExpedientLogDto> llista = new ArrayList<ExpedientLogDto>(List.of(logs));
+	private static List<AuditoriaAccioDto> mesRecentPrimer(AuditoriaAccioDto... logs) {
+		List<AuditoriaAccioDto> llista = new ArrayList<AuditoriaAccioDto>(List.of(logs));
 		Collections.reverse(llista);
 		return llista;
 	}
 
-	private static ExpedientLogDto log(long id, String accioTipus, String accioParams, String resumCanvis) {
-		ExpedientLogDto log = new ExpedientLogDto();
+	private static AuditoriaAccioDto log(long id, String accioTipus, String accioParams, String resumCanvis) {
+		AuditoriaAccioDto log = new AuditoriaAccioDto();
 		log.setId(id);
 		log.setData(new Date(id * 1000L));
 		log.setUsuari("usuari1");

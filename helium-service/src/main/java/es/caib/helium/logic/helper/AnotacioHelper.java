@@ -47,9 +47,8 @@ import es.caib.helium.persistence.entity.AnotacioAnnex;
 import es.caib.helium.persistence.entity.AnotacioInteressat;
 import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.Interessat;
 import es.caib.helium.persistence.entity.MapeigSistra;
@@ -101,7 +100,7 @@ public class AnotacioHelper {
 	@Resource
 	private PluginHelper pluginHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	private AlertaHelper alertaHelper;
 	@Resource
@@ -290,12 +289,11 @@ public class AnotacioHelper {
 		}
 
 		// Afegeix el log a l'expedient
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.ANOTACIO_RELACIONAR,
+				AuditoriaAccioTipus.ANOTACIO_RELACIONAR,
 				anotacio.getIdentificador()
 				);
-		expedientLog.setEstat(ExpedientLogEstat.IGNORAR);
 
 		return conversioTipusHelper.convertir(
 				anotacio,
@@ -730,10 +728,10 @@ public class AnotacioHelper {
 				"varCodi=" + varCodi + ", " +
 				"varValor=" + varValor + ")");
 		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(processInstanceId);
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
-				ExpedientLogAccioTipus.PROCES_VARIABLE_CREAR,
+				AuditoriaAccioTipus.PROCES_VARIABLE_CREAR,
 				varCodi);
 		expedientDadaHelper.setDada(expedient, processInstanceId, null, varCodi, varValor);
 	}
@@ -747,10 +745,10 @@ public class AnotacioHelper {
 				"varValor=" + varValor + ")");
 		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(processInstanceId);
 		expedientDadaHelper.deleteDada(expedient, processInstanceId, null, varCodi);
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
-				ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR,
+				AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR,
 				varCodi);
 		expedientDadaHelper.setDada(expedient, processInstanceId, null, varCodi, varValor);
 	}

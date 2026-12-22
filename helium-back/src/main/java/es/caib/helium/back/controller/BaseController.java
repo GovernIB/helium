@@ -255,16 +255,16 @@ public class BaseController implements MessageSourceAware {
 
 	/**
 	 * Nom de l'acció d'una fila d'auditoria. En els expedients per estats, si n'hi ha, el text sense procés ni tasca
-	 * ({@code expedient.log.accio.estats.<tipus>}, com el tag {@code hel:accioLog}).
+	 * ({@code auditoria.accio.estats.<tipus>}, com el tag {@code hel:accioAuditoria}).
 	 */
-	protected String textAccioLog(HttpServletRequest request, String accioTipus, boolean perEstats) {
+	protected String textAccioAuditoria(HttpServletRequest request, String accioTipus, boolean perEstats) {
 		if (perEstats) {
-			String text = getMessage(request, "expedient.log.accio.estats." + accioTipus);
+			String text = getMessage(request, "auditoria.accio.estats." + accioTipus);
 			if (!text.startsWith("???")) {
 				return text;
 			}
 		}
-		return getMessage(request, "expedient.log.accio." + accioTipus);
+		return getMessage(request, "auditoria.accio." + accioTipus);
 	}
 
 	protected String redirectByModal(HttpServletRequest request, String url){

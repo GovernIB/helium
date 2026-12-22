@@ -3,7 +3,7 @@
  */
 package es.caib.helium.logic.service;
 
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -39,7 +39,7 @@ import es.caib.helium.logic.security.ExtendedPermission;
 @Service
 public class ExpedientTokenServiceImpl implements ExpedientTokenService {
 	@javax.annotation.Resource
-	private es.caib.helium.logic.helper.ExpedientLoggerHelper expedientLoggerHelper;
+	private es.caib.helium.logic.helper.AuditoriaAccioHelper auditoriaAccioHelper;
 
 
 	@Resource
@@ -196,10 +196,10 @@ public class ExpedientTokenServiceImpl implements ExpedientTokenService {
 				throw new NoTrobatException(WToken.class, tokenId);
 
 			String nodeNameVell = token.getNodeName();
-			expedientLoggerHelper.afegirLogExpedientPerProces(
+			auditoriaAccioHelper.registrarAccioProces(
 					expedient.getId(),
 					token.getProcessInstanceId(),
-					ExpedientLogAccioTipus.EXPEDIENT_TOKEN_REDIRIGIR,
+					AuditoriaAccioTipus.EXPEDIENT_TOKEN_REDIRIGIR,
 					nodeNameVell + " → " + nodeName);
 			workflowEngineApi.tokenRedirect(tokenId, nodeName, cancelTasks, true, false);
 

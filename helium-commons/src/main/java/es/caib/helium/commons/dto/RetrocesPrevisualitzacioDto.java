@@ -17,12 +17,12 @@ import lombok.Setter;
 public class RetrocesPrevisualitzacioDto {
 
 	private Long expedientId;
-	private Long logId;
+	private Long accioId;
 	/** Tornar el flux a una tasca (modal Flux): la tasca tramitada de destí; el formulari s'envia per tasca. */
 	private String taskId;
 	private RetrocesModeEnumDto mode;
 	/** Operacions que es desfaran (la triada i, en mode temporal, les posteriors). */
-	private List<ExpedientLogDto> operacions = new ArrayList<>();
+	private List<AuditoriaAccioDto> operacions = new ArrayList<>();
 	private List<RetrocesCanviDto> canvis = new ArrayList<>();
 	/** Documents dels quals l'usuari tria la versió (per defecte, la del punt de destí). */
 	private List<RetrocesDocumentDto> documents = new ArrayList<>();

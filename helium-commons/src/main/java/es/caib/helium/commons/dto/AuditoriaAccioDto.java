@@ -15,14 +15,13 @@ import es.caib.helium.commons.utils.ResumCanvis;
  * 
  * @author Limit Tecnologies <limit@limit.es>
  */
-public class ExpedientLogDto {
+public class AuditoriaAccioDto {
 
 	private Long id;
 	private Date data;
 	private String usuari;
 	private String accioTipus;
 	private String accioParams;
-	private String estat;
 	private String targetId;
 	private String tokenName;
 	
@@ -49,7 +48,7 @@ public class ExpedientLogDto {
 	private String accioText;
 	private String processInstanceId;
 	/** Operacions niades (p. ex. una acció executada dins una tasca). */
-	private List<ExpedientLogDto> fills = new ArrayList<ExpedientLogDto>();
+	private List<AuditoriaAccioDto> fills = new ArrayList<AuditoriaAccioDto>();
 
 	// Retrocés
 	/** Estat de la informació de retrocés (DISPONIBLE, RETROCEDIT, REFET, PARCIAL) o null si no en té. */
@@ -59,7 +58,7 @@ public class ExpedientLogDto {
 	/** Té efectes que no es poden desfer. */
 	private boolean retrocesBloquejant;
 	/** Operació de retrocés que l'ha desfet (si està retrocedida). */
-	private Long retrocesLogId;
+	private Long retrocesAccioId;
 
 
 
@@ -100,12 +99,6 @@ public class ExpedientLogDto {
 				this.accioParams = accioParams;
 			}
 		}
-	}
-	public String getEstat() {
-		return estat;
-	}
-	public void setEstat(String estat) {
-		this.estat = estat;
 	}
 	public String getTargetId() {
 		return targetId;
@@ -159,8 +152,8 @@ public class ExpedientLogDto {
 	public void setExpedientNumero(String expedientNumero) { this.expedientNumero = expedientNumero; }
 	public String getProcessInstanceId() { return processInstanceId; }
 	public void setProcessInstanceId(String processInstanceId) { this.processInstanceId = processInstanceId; }
-	public List<ExpedientLogDto> getFills() { return fills; }
-	public void setFills(List<ExpedientLogDto> fills) { this.fills = fills; }
+	public List<AuditoriaAccioDto> getFills() { return fills; }
+	public void setFills(List<AuditoriaAccioDto> fills) { this.fills = fills; }
 	public String getRetrocesEstat() { return retrocesEstat; }
 	public void setRetrocesEstat(String retrocesEstat) { this.retrocesEstat = retrocesEstat; }
 	public boolean isRetrocesTemporal() { return retrocesTemporal; }
@@ -175,7 +168,7 @@ public class ExpedientLogDto {
 		if (!"EXPEDIENT_INICIAR".equals(accioTipus)) {
 			return null;
 		}
-		for (ExpedientLogDto fill : fills) {
+		for (AuditoriaAccioDto fill : fills) {
 			if ("TASCA_COMPLETAR".equals(fill.getAccioTipus())) {
 				return fill.getDescripcio() != null ? fill.getDescripcio() : fill.getTargetId();
 			}
@@ -183,8 +176,8 @@ public class ExpedientLogDto {
 		return null;
 	}
 
-	public Long getRetrocesLogId() { return retrocesLogId; }
-	public void setRetrocesLogId(Long retrocesLogId) { this.retrocesLogId = retrocesLogId; }
+	public Long getRetrocesAccioId() { return retrocesAccioId; }
+	public void setRetrocesAccioId(Long retrocesAccioId) { this.retrocesAccioId = retrocesAccioId; }
 	public boolean isResultatError() { return "ERROR".equals(resultat); }
 	public Long getExpedientId() { return expedientId; }
 	public void setExpedientId(Long expedientId) { this.expedientId = expedientId; }

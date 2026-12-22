@@ -64,7 +64,7 @@ import es.caib.helium.logic.helper.DefinicioProcesHelper;
 import es.caib.helium.logic.helper.DominiHelper;
 import es.caib.helium.logic.helper.EntornHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.ExpedientTipusHelper;
 import es.caib.helium.logic.helper.ExpedientTipusRecursHelper;
 import es.caib.helium.logic.helper.HerenciaHelper;
@@ -123,7 +123,7 @@ public class DissenyServiceImpl implements DissenyService {
 	@Resource
 	private MessageHelper messageHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	private TerminiIniciatRepository terminiIniciatRepository;
 	@Resource

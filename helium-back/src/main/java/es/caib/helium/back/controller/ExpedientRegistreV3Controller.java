@@ -17,8 +17,8 @@ import javax.servlet.http.HttpServletResponse;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 import es.caib.helium.commons.dto.RegistreFiltreDto;
@@ -69,7 +69,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			HttpServletRequest request,
 			@PathVariable Long expedientId,
 			@RequestParam(value = "usuari", required = false) String usuari,
-			@RequestParam(value = "categoria", required = false) ExpedientLogCategoriaEnumDto categoria,
+			@RequestParam(value = "categoria", required = false) AuditoriaCategoriaEnumDto categoria,
 			@RequestParam(value = "origen", required = false) OrigenOperacioEnumDto origen,
 			@RequestParam(value = "resultat", required = false) String resultat,
 			@RequestParam(value = "dataInici", required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") Date dataInici,
@@ -80,7 +80,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			Model model) {
 		ExpedientDto expedient = expedientService.findAmbIdAmbPermis(expedientId);
 		RegistreFiltreDto filtre = filtre(usuari, categoria, origen, resultat, dataInici, dataFi);
-		List<ExpedientLogDto> operacions = expedientRegistreService.registreFindOperacions(expedientId, filtre);
+		List<AuditoriaAccioDto> operacions = expedientRegistreService.registreFindOperacions(expedientId, filtre);
 		// Els expedients per estats no tenen procés al motor (el processInstanceId no és de cap instància)
 		boolean perEstats = ExpedientTipusTipusEnumDto.ESTAT.equals(expedient.getTipus().getTipus());
 		List<InstanciaProcesDto> arbre = expedient.getProcessInstanceId() != null && !perEstats
@@ -98,7 +98,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		model.addAttribute("vista", vista);
 		model.addAttribute("agrupacio", agrupacio);
 		model.addAttribute("ordre", ordre);
-		model.addAttribute("categories", ExpedientLogCategoriaEnumDto.values());
+		model.addAttribute("categories", AuditoriaCategoriaEnumDto.values());
 		model.addAttribute("origens", OrigenOperacioEnumDto.values());
 		model.addAttribute("numOperacions", operacions.size());
 		// A la vista única, les operacions dels subprocessos indiquen de quin procés són
@@ -114,7 +114,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 				RegistreVista.ordenar(
 						RegistreVista.agrupar(operacions, arbre, expedient.getProcessInstanceId(), vista, agrupacio),
 						ordre));
-		return "expedientLog";
+		return "expedientRegistre";
 	}
 
 	/** Exporta a CSV les operacions del registre de l'expedient (amb el mateix filtre que la pestanya). */
@@ -124,22 +124,22 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			HttpServletResponse response,
 			@PathVariable Long expedientId,
 			@RequestParam(value = "usuari", required = false) String usuari,
-			@RequestParam(value = "categoria", required = false) ExpedientLogCategoriaEnumDto categoria,
+			@RequestParam(value = "categoria", required = false) AuditoriaCategoriaEnumDto categoria,
 			@RequestParam(value = "origen", required = false) OrigenOperacioEnumDto origen,
 			@RequestParam(value = "resultat", required = false) String resultat,
 			@RequestParam(value = "dataInici", required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") Date dataInici,
 			@RequestParam(value = "dataFi", required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") Date dataFi) throws IOException {
 		ExpedientDto expedient = expedientService.findAmbIdAmbPermis(expedientId);
-		List<ExpedientLogDto> operacions = expedientRegistreService.registreFindOperacions(
+		List<AuditoriaAccioDto> operacions = expedientRegistreService.registreFindOperacions(
 				expedientId,
 				filtre(usuari, categoria, origen, resultat, dataInici, dataFi));
 		SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 		StringBuilder csv = new StringBuilder();
 		csv.append("id;operacio;data;usuari;accio;categoria;origen;resultat;descripcio;parametres;canvis;error;retroces\n");
 		boolean perEstats = ExpedientTipusTipusEnumDto.ESTAT.equals(expedient.getTipus().getTipus());
-		for (ExpedientLogDto operacio : operacions) {
+		for (AuditoriaAccioDto operacio : operacions) {
 			afegirFilaCsv(request, csv, operacio, null, sdf, perEstats);
-			for (ExpedientLogDto fill : operacio.getFills()) {
+			for (AuditoriaAccioDto fill : operacio.getFills()) {
 				afegirFilaCsv(request, csv, fill, operacio.getId(), sdf, perEstats);
 			}
 		}
@@ -216,29 +216,29 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 	}
 
 	/** Detall dels canvis d'una operació (modal). */
-	@RequestMapping(value = "/{expedientId}/registre/{logId}/canvis", method = RequestMethod.GET)
+	@RequestMapping(value = "/{expedientId}/registre/{accioId}/canvis", method = RequestMethod.GET)
 	public String canvis(
 			HttpServletRequest request,
 			@PathVariable Long expedientId,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			Model model) {
 		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
-		model.addAttribute("detall", expedientRegistreService.registreDetallCanvis(expedientId, logId));
+		model.addAttribute("detall", expedientRegistreService.registreDetallCanvis(expedientId, accioId));
 		return "expedient/registreCanvis";
 	}
 
 		/** Previsualització d'un retrocés (modal). */
-	@RequestMapping(value = "/{expedientId}/registre/{logId}/retroces", method = RequestMethod.GET)
+	@RequestMapping(value = "/{expedientId}/registre/{accioId}/retroces", method = RequestMethod.GET)
 	public String retrocesPrevisualitzar(
 			HttpServletRequest request,
 			@PathVariable Long expedientId,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			@RequestParam(value = "mode", required = true) RetrocesModeEnumDto mode,
 			Model model) {
 		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
 		model.addAttribute(
 				"previsualitzacio",
-				expedientRegistreService.registrePrevisualitzarRetroces(expedientId, logId, mode));
+				expedientRegistreService.registrePrevisualitzarRetroces(expedientId, accioId, mode));
 		return "expedient/registreRetroces";
 	}
 
@@ -324,14 +324,14 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 			@PathVariable Long expedientId,
 			@PathVariable Long puntId,
 			Model model) {
-		Long logId;
+		Long accioId;
 		try {
-			logId = expedientRegistreService.registrePuntOperacioRetroces(expedientId, puntId);
+			accioId = expedientRegistreService.registrePuntOperacioRetroces(expedientId, puntId);
 		} catch (Exception ex) {
 			MissatgesHelper.error(request, missatge(ex));
 			return punts(request, expedientId, model);
 		}
-		return retrocesPrevisualitzar(request, expedientId, logId, RetrocesModeEnumDto.PUNT, model);
+		return retrocesPrevisualitzar(request, expedientId, accioId, RetrocesModeEnumDto.PUNT, model);
 	}
 
 	/** Comparador de l'estat de l'expedient entre dos moments (modal). */
@@ -354,24 +354,24 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 	}
 
 	/** Executa un retrocés (selectiu o temporal) o refà un retrocés. */
-	@RequestMapping(value = "/{expedientId}/registre/{logId}/retroces", method = RequestMethod.POST)
+	@RequestMapping(value = "/{expedientId}/registre/{accioId}/retroces", method = RequestMethod.POST)
 	public String retrocesExecutar(
 			HttpServletRequest request,
 			@PathVariable Long expedientId,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			@RequestParam(value = "mode", required = true) RetrocesModeEnumDto mode,
 			@RequestParam(value = "forcar", required = false, defaultValue = "false") boolean forcar,
 			Model model) {
 		try {
-			expedientRegistreService.registreRetrocedir(expedientId, logId, mode, forcar, versionsDocuments(request));
+			expedientRegistreService.registreRetrocedir(expedientId, accioId, mode, forcar, versionsDocuments(request));
 			MissatgesHelper.success(
 					request,
 					getMessage(request, mode == RetrocesModeEnumDto.REFER ? "expedient.registre.refer.correcte" : "expedient.registre.correcte"));
 			return modalUrlTancar();
 		} catch (Exception ex) {
-			logger.error("No s'ha pogut executar el retrocés (expedientId=" + expedientId + ", logId=" + logId + ", mode=" + mode + ")", ex);
+			logger.error("No s'ha pogut executar el retrocés (expedientId=" + expedientId + ", accioId=" + accioId + ", mode=" + mode + ")", ex);
 			MissatgesHelper.error(request, getMessage(request, "error.executar.retroces") + ": " + missatge(ex));
-			return retrocesPrevisualitzar(request, expedientId, logId, mode, model);
+			return retrocesPrevisualitzar(request, expedientId, accioId, mode, model);
 		}
 	}
 
@@ -392,7 +392,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 
 	private static RegistreFiltreDto filtre(
 			String usuari,
-			ExpedientLogCategoriaEnumDto categoria,
+			AuditoriaCategoriaEnumDto categoria,
 			OrigenOperacioEnumDto origen,
 			String resultat,
 			Date dataInici,
@@ -410,11 +410,11 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 	private void afegirFilaCsv(
 			HttpServletRequest request,
 			StringBuilder csv,
-			ExpedientLogDto log,
+			AuditoriaAccioDto log,
 			Long operacioId,
 			SimpleDateFormat sdf,
 			boolean perEstats) {
-		String accio = textAccioLog(request, log.getAccioTipus(), perEstats);
+		String accio = textAccioAuditoria(request, log.getAccioTipus(), perEstats);
 		csv.append(log.getId()).append(';')
 			.append(operacioId != null ? operacioId : "").append(';')
 			.append(log.getData() != null ? sdf.format(log.getData()) : "").append(';')
@@ -470,7 +470,7 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		model.addAttribute(
 				"detall",
 				detall);
-		List<ExpedientLogDto> logs = expedientRegistreService.registreFindExpedientCanvisEstat(expedient.getId(), detall);
+		List<AuditoriaAccioDto> logs = expedientRegistreService.registreFindExpedientCanvisEstat(expedient.getId(), detall);
 		model.addAttribute("ordre", ordre);
 		if (detall) {
 			// Totes les files, de la més antiga a la més recent
@@ -487,15 +487,15 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 
 
 
-	@RequestMapping(value = "scriptForm/{logId}")
+	@RequestMapping(value = "scriptForm/{accioId}")
 	public String logScript(
 			HttpServletRequest request,
-			@PathVariable Long logId,
+			@PathVariable Long accioId,
 			ModelMap model) {
 		model.addAttribute(
 				"log",
-				expedientRegistreService.registreFindLogById(
-						logId));
+				expedientRegistreService.registreFindAccioById(
+						accioId));
 		return "expedient/logScript";
 	}
 

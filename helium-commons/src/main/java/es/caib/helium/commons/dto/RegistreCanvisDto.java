@@ -17,7 +17,7 @@ import lombok.Setter;
 public class RegistreCanvisDto {
 
 	/** Operació (amb les accions incloses a {@code fills}). */
-	private ExpedientLogDto operacio;
+	private AuditoriaAccioDto operacio;
 	private List<Canvi> canvis = new ArrayList<>();
 	/** Efectes externs (handlers i scripts) de l'operació i què se'n fa en retrocedir. */
 	private List<String> efectesExterns = new ArrayList<>();

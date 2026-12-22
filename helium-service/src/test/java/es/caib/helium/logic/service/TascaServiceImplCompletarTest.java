@@ -32,14 +32,14 @@ import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
 import es.caib.helium.logic.helper.TascaHelper;
 import es.caib.helium.logic.helper.VariableHelper;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.Entorn;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
 import es.caib.helium.persistence.entity.ExpedientTasca;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.repository.ExpedientTascaRepository;
@@ -67,7 +67,7 @@ public class TascaServiceImplCompletarTest {
 	@Spy
 	private MetricRegistry metricRegistry = new MetricRegistry();
 	@Mock
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Mock
 	private WorkflowEngineApi workflowEngineApi;
 	@Mock
@@ -109,9 +109,9 @@ public class TascaServiceImplCompletarTest {
 		when(tascaHelper.isSignaturesComplet(task)).thenReturn(true);
 		when(workflowEngineApi.getTaskById(TASCA_ID)).thenReturn(task);
 		when(expedientHelper.findExpedientByProcessInstanceId(PROCES_ID)).thenReturn(expedient);
-		ExpedientLog log = mock(ExpedientLog.class);
+		AuditoriaAccio log = mock(AuditoriaAccio.class);
 		when(log.getExpedient()).thenReturn(expedient);
-		when(expedientLoggerHelper.afegirLogExpedientPerTasca(eq(TASCA_ID), any(), any(), any(), any())).thenReturn(log);
+		when(auditoriaAccioHelper.registrarAccioTasca(eq(TASCA_ID), any(), any(), any(), any())).thenReturn(log);
 
 		ExpedientTasca expedientTasca = mock(ExpedientTasca.class);
 		when(expedientTasca.getExpedient()).thenReturn(expedient);

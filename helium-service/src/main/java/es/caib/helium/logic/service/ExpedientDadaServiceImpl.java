@@ -38,7 +38,7 @@ import es.caib.helium.persistence.entity.CampRegistre;
 import es.caib.helium.persistence.entity.DefinicioProces;
 import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.repository.CampAgrupacioRepository;
 import es.caib.helium.persistence.repository.CampRepository;
@@ -48,7 +48,7 @@ import es.caib.helium.persistence.repository.TascaRepository;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.HerenciaHelper;
 import es.caib.helium.logic.helper.VariableHelper;
 import es.caib.helium.logic.regles.ReglaHelper;
@@ -82,7 +82,7 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 	@Resource
 	private ConversioTipusHelper conversioTipusHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	private ExpedientDadaHelper expedientDadaHelper;
 	@Resource
@@ -117,10 +117,10 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 				new Permission[] {
 						ExtendedPermission.DATA_MANAGE,
 						ExtendedPermission.ADMINISTRATION});
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId(),
-				ExpedientLogAccioTipus.PROCES_VARIABLE_CREAR,
+				AuditoriaAccioTipus.PROCES_VARIABLE_CREAR,
 				varCodi);
 		expedientDadaHelper.setDada(expedient, processInstanceId, null, varCodi, varValor);
 	}
@@ -146,10 +146,10 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 						ExtendedPermission.DATA_MANAGE,
 						ExtendedPermission.ADMINISTRATION});
 		Object valorVell = expedientDadaHelper.getDada(expedient, processInstanceId, null, varCodi);
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 			    expedientId,
 				processInstanceId,
-				ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR,
+				AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR,
 				varCodi);
 		expedientDadaHelper.setDada(
 				expedient,
@@ -179,10 +179,10 @@ public class ExpedientDadaServiceImpl implements ExpedientDadaService {
 				new Permission[] {
 						ExtendedPermission.DATA_MANAGE,
 						ExtendedPermission.ADMINISTRATION});
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
-				ExpedientLogAccioTipus.PROCES_VARIABLE_ESBORRAR,
+				AuditoriaAccioTipus.PROCES_VARIABLE_ESBORRAR,
 				varCodi);
 		expedientDadaHelper.deleteDada(e, processInstanceId, null, varCodi);
 

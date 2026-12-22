@@ -29,7 +29,7 @@ import lombok.Setter;
 
 /**
  * Informació per retrocedir una operació d'un expedient: una sola fila per operació, amb els valors anteriors
- * (deltes) i la foto del motor comprimits en un BLOB. Està separada de l'auditoria (hel_expedient_log): la purga
+ * (deltes) i la foto del motor comprimits en un BLOB. Està separada de l'auditoria (hel_auditoria_accio): la purga
  * l'esborra i el llistat del registre no la llegeix.
  *
  * @author Limit Tecnologies <limit@limit.es>
@@ -63,9 +63,9 @@ public class RetrocesOperacio implements Serializable, GenericEntity<Long> {
 	@Column(name = "expedient_tipus_id", nullable = false)
 	private Long expedientTipusId;
 
-	/** Operació (fila arrel de hel_expedient_log). */
-	@Column(name = "log_id", nullable = false)
-	private Long logId;
+	/** Operació (fila arrel de hel_auditoria_accio). */
+	@Column(name = "accio_id", nullable = false)
+	private Long accioId;
 
 	@Column(name = "data", nullable = false)
 	@Temporal(TemporalType.TIMESTAMP)
@@ -88,8 +88,8 @@ public class RetrocesOperacio implements Serializable, GenericEntity<Long> {
 	private boolean teDocuments;
 
 	/** Operació de retrocés que l'ha desfet (log), si està retrocedida. */
-	@Column(name = "retroces_log_id")
-	private Long retrocesLogId;
+	@Column(name = "retroces_accio_id")
+	private Long retrocesAccioId;
 
 	/** Mida en bytes del BLOB comprimit. */
 	@Column(name = "mida", nullable = false)
@@ -157,12 +157,12 @@ public class RetrocesOperacio implements Serializable, GenericEntity<Long> {
 	/**
 	 * Desa les dades: amb el mode sistema de fitxers actiu ({@link MagatzemFitxers#isActiuRetroces()}), com una entrada
 	 * nova al {@code .pack} del mes de l'expedient (l'anterior queda com a espai mort); si no, a la base de dades. Cal
-	 * haver fixat abans {@code expedientId} i {@code logId}. Un fitxer antic sencer s'esborra en confirmar.
+	 * haver fixat abans {@code expedientId} i {@code accioId}. Un fitxer antic sencer s'esborra en confirmar.
 	 */
 	public void setDades(byte[] dades) {
 		String anteriorSencer = fitxer != null && posicio == null ? fitxer : null;
 		if (dades != null && MagatzemFitxers.isActiuRetroces()) {
-			sincronitzar(MagatzemFitxers.desarRetroces(expedientId, logId, dades), dades);
+			sincronitzar(MagatzemFitxers.desarRetroces(expedientId, accioId, dades), dades);
 		} else {
 			sincronitzar(null, dades);
 		}

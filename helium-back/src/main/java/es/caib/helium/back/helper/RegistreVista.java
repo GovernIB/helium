@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 import es.caib.helium.commons.dto.InstanciaProcesDto;
 import es.caib.helium.commons.utils.ResumCanvis;
 
@@ -69,7 +69,7 @@ public class RegistreVista {
 	 * @param processInstancePrincipalId instància de procés principal de l'expedient.
 	 */
 	public static List<Grup> agrupar(
-			List<ExpedientLogDto> operacions,
+			List<AuditoriaAccioDto> operacions,
 			List<InstanciaProcesDto> arbre,
 			String processInstancePrincipalId,
 			Vista vista,
@@ -90,7 +90,7 @@ public class RegistreVista {
 			}
 		}
 		Map<String, Tasca> tasques = new LinkedHashMap<String, Tasca>();
-		for (ExpedientLogDto operacio : operacions) {
+		for (AuditoriaAccioDto operacio : operacions) {
 			Grup grup = vista == Vista.PROCESSOS && !grups.isEmpty()
 					? grupPer(grups, operacio.getProcessInstanceId(), processInstancePrincipalId)
 					: unic;
@@ -137,18 +137,18 @@ public class RegistreVista {
 	 * L'operació que canvia d'estat va a l'estada nova. Les operacions anteriors al primer canvi d'estat queden en
 	 * una estada sense estat. Amb un filtre actiu, les estades es calculen amb les operacions filtrades.
 	 */
-	public static List<Fila> perEstats(List<ExpedientLogDto> operacions) {
+	public static List<Fila> perEstats(List<AuditoriaAccioDto> operacions) {
 		List<Tasca> estades = new ArrayList<Tasca>();
 		Map<Long, String> estatAbans = new java.util.HashMap<Long, String>();
 		String estatActual = null;
 		Tasca estada = null;
 		for (int i = operacions.size() - 1; i >= 0; i--) {
-			ExpedientLogDto operacio = operacions.get(i);
+			AuditoriaAccioDto operacio = operacions.get(i);
 			estatAbans.put(operacio.getId(), estatActual);
 			boolean canvia = false;
 			String estatNou = null;
 			if (!operacio.isResultatError()) {
-				ExpedientLogDto canvi = canviEstat(operacio);
+				AuditoriaAccioDto canvi = canviEstat(operacio);
 				if (canvi != null) {
 					canvia = true;
 					estatNou = canvi.getAccioParams();
@@ -181,12 +181,12 @@ public class RegistreVista {
 	}
 
 	/** Canvi d'estat correcte d'una operació: ella mateixa o la darrera acció inclosa que en sigui un. */
-	private static ExpedientLogDto canviEstat(ExpedientLogDto operacio) {
+	private static AuditoriaAccioDto canviEstat(AuditoriaAccioDto operacio) {
 		if (ESTAT_CANVIAR.equals(operacio.getAccioTipus())) {
 			return operacio;
 		}
-		ExpedientLogDto canvi = null;
-		for (ExpedientLogDto fill : operacio.getFills()) {
+		AuditoriaAccioDto canvi = null;
+		for (AuditoriaAccioDto fill : operacio.getFills()) {
 			if (ESTAT_CANVIAR.equals(fill.getAccioTipus()) && !fill.isResultatError()) {
 				canvi = fill;
 			}
@@ -194,7 +194,7 @@ public class RegistreVista {
 		return canvi;
 	}
 
-	private static boolean restauraEstat(ExpedientLogDto operacio) {
+	private static boolean restauraEstat(AuditoriaAccioDto operacio) {
 		for (ResumCanvis.Element element : ResumCanvis.llegir(operacio.getResumCanvis())) {
 			if (element.getSeccio() == ResumCanvis.Seccio.EXPEDIENT && CAMP_ESTAT.equals(element.getCodi())) {
 				return true;
@@ -227,11 +227,11 @@ public class RegistreVista {
 	}
 
 	/** Tasca d'una operació: la de l'operació mateixa o, si no, la primera acció niada que en tingui. */
-	static String tascaId(ExpedientLogDto operacio) {
+	static String tascaId(AuditoriaAccioDto operacio) {
 		if (operacio.isTargetTasca() && operacio.getTargetId() != null) {
 			return operacio.getTargetId();
 		}
-		for (ExpedientLogDto fill : operacio.getFills()) {
+		for (AuditoriaAccioDto fill : operacio.getFills()) {
 			if (fill.isTargetTasca() && fill.getTargetId() != null) {
 				return fill.getTargetId();
 			}
@@ -239,11 +239,11 @@ public class RegistreVista {
 		return null;
 	}
 
-	private static boolean esCompletar(ExpedientLogDto log) {
+	private static boolean esCompletar(AuditoriaAccioDto log) {
 		if ("TASCA_COMPLETAR".equals(log.getAccioTipus())) {
 			return true;
 		}
-		for (ExpedientLogDto fill : log.getFills()) {
+		for (AuditoriaAccioDto fill : log.getFills()) {
 			if ("TASCA_COMPLETAR".equals(fill.getAccioTipus())) {
 				return true;
 			}
@@ -274,15 +274,15 @@ public class RegistreVista {
 
 	/** Fila de primer nivell: una operació o una tasca (vista per tasques). */
 	public static class Fila {
-		private final ExpedientLogDto operacio;
+		private final AuditoriaAccioDto operacio;
 		private final Tasca tasca;
 		private Passa passa;
 
-		Fila(ExpedientLogDto operacio, Tasca tasca) {
+		Fila(AuditoriaAccioDto operacio, Tasca tasca) {
 			this.operacio = operacio;
 			this.tasca = tasca;
 		}
-		public ExpedientLogDto getOperacio() { return operacio; }
+		public AuditoriaAccioDto getOperacio() { return operacio; }
 		public Tasca getTasca() { return tasca; }
 		public boolean isEsTasca() { return tasca != null; }
 		/** Passa del plafó gràfic d'aquesta fila (null a la vista per usuaris). */
@@ -326,7 +326,7 @@ public class RegistreVista {
 				return null;
 			}
 			StringBuilder ops = new StringBuilder();
-			for (ExpedientLogDto operacio : tasca.operacions) {
+			for (AuditoriaAccioDto operacio : tasca.operacions) {
 				if (ops.length() > 0) {
 					ops.append(',');
 				}
@@ -357,11 +357,11 @@ public class RegistreVista {
 					false);
 		}
 
-		static Passa de(ExpedientLogDto operacio) {
+		static Passa de(AuditoriaAccioDto operacio) {
 			Tipus tipus;
 			String etiqueta = null;
 			String accio = operacio.getAccioTipus();
-			ExpedientLogDto canvi = canviEstat(operacio);
+			AuditoriaAccioDto canvi = canviEstat(operacio);
 			if ("EXPEDIENT_INICIAR".equals(accio)) {
 				// L'estat inicial (expedients per estats) o la tasca inicial que s'ha completat en iniciar
 				tipus = Tipus.INICI;
@@ -390,11 +390,11 @@ public class RegistreVista {
 					operacio.isResultatError());
 		}
 
-		private static String nomTascaCompletada(ExpedientLogDto operacio) {
+		private static String nomTascaCompletada(AuditoriaAccioDto operacio) {
 			if ("TASCA_COMPLETAR".equals(operacio.getAccioTipus()) && operacio.getDescripcio() != null) {
 				return operacio.getDescripcio();
 			}
-			for (ExpedientLogDto fill : operacio.getFills()) {
+			for (AuditoriaAccioDto fill : operacio.getFills()) {
 				if ("TASCA_COMPLETAR".equals(fill.getAccioTipus()) && fill.getDescripcio() != null) {
 					return fill.getDescripcio();
 				}
@@ -426,14 +426,14 @@ public class RegistreVista {
 		/** Estada en l'estat actual (la darrera). */
 		private boolean actual;
 		/** Operació que obre l'estada (el canvi d'estat o el desfer/refer que hi torna); null abans del primer. */
-		private ExpedientLogDto obertura;
+		private AuditoriaAccioDto obertura;
 		private final Map<String, Integer> categories = new java.util.TreeMap<String, Integer>();
 		private String nom;
 		private Date dataInici;
 		private Date dataFi;
 		private final Set<String> usuaris = new LinkedHashSet<String>();
-		private final List<ExpedientLogDto> operacions = new ArrayList<ExpedientLogDto>();
-		private ExpedientLogDto operacioCompletar;
+		private final List<AuditoriaAccioDto> operacions = new ArrayList<AuditoriaAccioDto>();
+		private AuditoriaAccioDto operacioCompletar;
 		private boolean error;
 		private boolean retrocedida = true;
 
@@ -441,7 +441,7 @@ public class RegistreVista {
 			this.id = id;
 		}
 
-		void afegir(ExpedientLogDto operacio) {
+		void afegir(AuditoriaAccioDto operacio) {
 			operacions.add(operacio);
 			if (nom == null) {
 				nom = nomTasca(operacio);
@@ -450,7 +450,7 @@ public class RegistreVista {
 		}
 
 		/** Dates, usuaris, errors, categories i estat de retrocés del grup amb una operació més. */
-		void acumular(ExpedientLogDto operacio) {
+		void acumular(AuditoriaAccioDto operacio) {
 			if (dataFi == null || (operacio.getData() != null && operacio.getData().after(dataFi))) {
 				dataFi = operacio.getData();
 			}
@@ -470,14 +470,14 @@ public class RegistreVista {
 			retrocedida &= "RETROCEDIT".equals(operacio.getRetrocesEstat());
 		}
 
-		private String nomTasca(ExpedientLogDto operacio) {
+		private String nomTasca(AuditoriaAccioDto operacio) {
 			if (perUsuari) {
 				return id;
 			}
 			if (operacio.isTargetTasca() && operacio.getDescripcio() != null) {
 				return operacio.getDescripcio();
 			}
-			for (ExpedientLogDto fill : operacio.getFills()) {
+			for (AuditoriaAccioDto fill : operacio.getFills()) {
 				if (id.equals(fill.getTargetId()) && fill.getDescripcio() != null) {
 					return fill.getDescripcio();
 				}
@@ -492,16 +492,16 @@ public class RegistreVista {
 		/** Nom de l'estat de l'estada (null si les operacions són d'abans del primer canvi d'estat). */
 		public String getNomEstat() { return nom; }
 		/** Operació que obre l'estada (vista per estats). */
-		public ExpedientLogDto getObertura() { return obertura; }
+		public AuditoriaAccioDto getObertura() { return obertura; }
 		/** Operacions per categoria (vistes per usuaris i per estats). */
 		public Map<String, Integer> getCategories() { return categories; }
 		public String getNom() { return nom != null ? nom : id; }
 		public Date getDataInici() { return dataInici; }
 		public Date getDataFi() { return dataFi; }
 		public String getUsuaris() { return String.join(", ", usuaris); }
-		public List<ExpedientLogDto> getOperacions() { return operacions; }
+		public List<AuditoriaAccioDto> getOperacions() { return operacions; }
 		/** Operació (no retrocedida) més recent que completa la tasca: és des d'on es pot retrocedir fins aquí. */
-		public ExpedientLogDto getOperacioCompletar() { return operacioCompletar; }
+		public AuditoriaAccioDto getOperacioCompletar() { return operacioCompletar; }
 		public boolean isCompletada() { return operacioCompletar != null; }
 		public boolean isError() { return error; }
 		/** Totes les operacions de la tasca s'han retrocedit. */

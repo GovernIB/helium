@@ -30,19 +30,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 import es.caib.helium.commons.dto.AuditoriaVerificacioDto;
 import es.caib.helium.persistence.entity.AuditoriaCadena;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
 import es.caib.helium.persistence.entity.RetrocesPurga;
 import es.caib.helium.persistence.repository.AuditoriaCadenaRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.RetrocesPurgaRepository;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Integritat de l'auditoria: segellat encadenat de {@code hel_expedient_log} i verificació.
+ * Integritat de l'auditoria: segellat encadenat de {@code hel_auditoria_accio} i verificació.
  *
  * <p>Cada fila pertany a una <em>cadena</em> (la de l'expedient, la del tipus d'expedient per a les accions
- * d'administració, la de l'entorn o la global; vegeu {@link ExpedientLog#cadenaPer}). Una tasca programada segella les
+ * d'administració, la de l'entorn o la global; vegeu {@link AuditoriaAccio#cadenaPer}). Una tasca programada segella les
  * files noves cada minut, per ordre d'identificador: cada fila rep el seu ordre dins la cadena, el segell de l'anterior
  * i el seu segell, un HMAC-SHA256 (amb la clau de la propietat {@value #PROPIETAT_CLAU}, que no és a la base de dades)
  * o, sense clau, un SHA-256, del segell anterior i del contingut de la fila. {@code hel_auditoria_cadena} guarda el
@@ -80,7 +80,7 @@ public class AuditoriaSegellHelper {
 	private static final int MAX_ERRORS = 20;
 
 	@Resource
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Resource
 	private AuditoriaCadenaRepository auditoriaCadenaRepository;
 	@Resource
@@ -145,20 +145,20 @@ public class AuditoriaSegellHelper {
 
 	/** Segella un lot de files pendents (dins una transacció). */
 	int segellarLot() {
-		List<Long> ids = expedientLoggerRepository.findPendentsSegellar(PageRequest.of(0, LOT));
+		List<Long> ids = auditoriaAccioRepository.findPendentsSegellar(PageRequest.of(0, LOT));
 		if (ids.isEmpty()) {
 			return 0;
 		}
-		List<ExpedientLog> files = new ArrayList<>(expedientLoggerRepository.findAllById(ids));
-		files.sort(Comparator.comparing(ExpedientLog::getId));
-		Map<String, List<ExpedientLog>> perCadena = new LinkedHashMap<>();
-		for (ExpedientLog fila : files) {
+		List<AuditoriaAccio> files = new ArrayList<>(auditoriaAccioRepository.findAllById(ids));
+		files.sort(Comparator.comparing(AuditoriaAccio::getId));
+		Map<String, List<AuditoriaAccio>> perCadena = new LinkedHashMap<>();
+		for (AuditoriaAccio fila : files) {
 			perCadena.computeIfAbsent(cadena(fila), c -> new ArrayList<>()).add(fila);
 		}
 		String clau = clau();
 		String algorisme = clau != null ? ALGORISME_HMAC : ALGORISME_SHA;
 		int segellades = 0;
-		for (Map.Entry<String, List<ExpedientLog>> entrada : perCadena.entrySet()) {
+		for (Map.Entry<String, List<AuditoriaAccio>> entrada : perCadena.entrySet()) {
 			String cadena = entrada.getKey();
 			AuditoriaCadena estat = auditoriaCadenaRepository.findById(cadena).orElseGet(() -> {
 				AuditoriaCadena nova = new AuditoriaCadena();
@@ -166,14 +166,14 @@ public class AuditoriaSegellHelper {
 				return nova;
 			});
 			Map<Long, Long> ordres = new HashMap<>();
-			for (ExpedientLog fila : entrada.getValue()) {
+			for (AuditoriaAccio fila : entrada.getValue()) {
 				Long pare = null;
 				if (fila.getOperacioPareId() != null) {
 					pare = ordres.get(fila.getOperacioPareId());
 					if (pare == null) {
-						pare = expedientLoggerRepository.findSegellOrdre(fila.getOperacioPareId());
+						pare = auditoriaAccioRepository.findSegellOrdre(fila.getOperacioPareId());
 					}
-					if (pare == null && expedientLoggerRepository.existsById(fila.getOperacioPareId())) {
+					if (pare == null && auditoriaAccioRepository.existsById(fila.getOperacioPareId())) {
 						// El pare encara no està segellat: la resta de la cadena, a la propera execució
 						break;
 					}
@@ -184,7 +184,7 @@ public class AuditoriaSegellHelper {
 				// Sense modificar l'entitat carregada: es desaria sencera en confirmar i trepitjaria el segell
 				Desnormalitzat expedient = Desnormalitzat.de(fila);
 				String hash = segell(algorisme, clau, anterior, contingut(fila, cadena, ordre, pare, resumHash, expedient));
-				int actualitzades = expedientLoggerRepository.segellar(
+				int actualitzades = auditoriaAccioRepository.segellar(
 						fila.getId(),
 						cadena,
 						ordre,
@@ -269,7 +269,7 @@ public class AuditoriaSegellHelper {
 
 	/** Verifica la cadena d'un expedient i en desa el resultat. */
 	public AuditoriaVerificacioDto verificarExpedient(Expedient expedient) {
-		return verificarIDesar(ExpedientLog.cadenaPer(expedient.getId(), null, null));
+		return verificarIDesar(AuditoriaAccio.cadenaPer(expedient.getId(), null, null));
 	}
 
 	/** Verifica una cadena i en desa el resultat (en una transacció nova). */
@@ -292,14 +292,14 @@ public class AuditoriaSegellHelper {
 		resultat.setCadena(cadena);
 		resultat.setData(new Date());
 		List<String> errors = new ArrayList<>();
-		List<ExpedientLog> files = new ArrayList<>(expedientLoggerRepository.findSegelladesPerCadena(cadena));
+		List<AuditoriaAccio> files = new ArrayList<>(auditoriaAccioRepository.findSegelladesPerCadena(cadena));
 		Expedient expedient = expedientDeLaCadena(cadena);
 		if (expedient != null) {
 			resultat.setExpedientId(expedient.getId());
 			resultat.setExpedientNumero(RetrocesHelper.numeroExpedient(expedient));
 			if (auditoriaArxiuHelper.teArxivada(expedient)) {
 				try {
-					for (ExpedientLog arxivada : auditoriaArxiuHelper.logsArxivats(expedient)) {
+					for (AuditoriaAccio arxivada : auditoriaArxiuHelper.accionsArxivades(expedient)) {
 						if (arxivada.getSegellOrdre() != null) {
 							files.add(arxivada);
 						}
@@ -311,16 +311,16 @@ public class AuditoriaSegellHelper {
 		} else if (!files.isEmpty()) {
 			resultat.setExpedientNumero(files.get(0).getExpedientNumero());
 		}
-		files.sort(Comparator.comparing(ExpedientLog::getSegellOrdre));
+		files.sort(Comparator.comparing(AuditoriaAccio::getSegellOrdre));
 		AuditoriaCadena estat = auditoriaCadenaRepository.findById(cadena).orElse(null);
 		long purgat = estat != null ? estat.getOrdrePurgat() : 0;
 		Map<Long, Long> ordrePerId = new HashMap<>();
-		for (ExpedientLog fila : files) {
+		for (AuditoriaAccio fila : files) {
 			ordrePerId.put(fila.getId(), fila.getSegellOrdre());
 		}
 		String clau = clau();
-		ExpedientLog anterior = null;
-		for (ExpedientLog fila : files) {
+		AuditoriaAccio anterior = null;
+		for (AuditoriaAccio fila : files) {
 			long ordre = fila.getSegellOrdre();
 			String descripcio = descripcio(fila);
 			if (fila.getSegellAlgorisme() != null) {
@@ -391,7 +391,7 @@ public class AuditoriaSegellHelper {
 			errors.add("La darrera fila no coincideix amb el darrer segell de la cadena");
 		}
 		resultat.setFilesVerificades(files.size());
-		resultat.setFilesPendents(expedientLoggerRepository.countPendentsSegellarCadena(cadena));
+		resultat.setFilesPendents(auditoriaAccioRepository.countPendentsSegellarCadena(cadena));
 		if (errors.size() > MAX_ERRORS) {
 			int mes = errors.size() - MAX_ERRORS;
 			errors = new ArrayList<>(errors.subList(0, MAX_ERRORS));
@@ -407,7 +407,7 @@ public class AuditoriaSegellHelper {
 	 * s'han esborrat legítimament.
 	 */
 	public void marcarCadenaPurgada(Long expedientId, long finsOrdre) {
-		auditoriaCadenaRepository.findById(ExpedientLog.cadenaPer(expedientId, null, null)).ifPresent(estat -> {
+		auditoriaCadenaRepository.findById(AuditoriaAccio.cadenaPer(expedientId, null, null)).ifPresent(estat -> {
 			if (finsOrdre > estat.getOrdrePurgat()) {
 				estat.setOrdrePurgat(finsOrdre);
 			}
@@ -416,14 +416,14 @@ public class AuditoriaSegellHelper {
 
 	/** Si l'expedient té files d'auditoria sense segellar (no es pot arxivar fins que no estiguin segellades). */
 	public boolean tePendents(Long expedientId) {
-		return expedientLoggerRepository.countPendentsSegellarCadena(ExpedientLog.cadenaPer(expedientId, null, null)) > 0;
+		return auditoriaAccioRepository.countPendentsSegellarCadena(AuditoriaAccio.cadenaPer(expedientId, null, null)) > 0;
 	}
 
 	/** Estat del segellat i de la integritat (pantalla d'administració del retrocés i l'auditoria). */
 	public void omplirEstat(es.caib.helium.commons.dto.RetrocesEstatDto estat) {
 		estat.setSegellClau(isClauConfigurada());
 		estat.setReverificarDies(config.getAuditoriaReverificarDies());
-		estat.setSegellFilesPendents(expedientLoggerRepository.countPendentsSegellar());
+		estat.setSegellFilesPendents(auditoriaAccioRepository.countPendentsSegellar());
 		estat.setSegellCadenes(auditoriaCadenaRepository.countCadenes());
 		estat.setSegellCadenesPendentsVerificar(auditoriaCadenaRepository.countPendentsVerificar());
 		estat.setSegellCadenesAmbErrors(auditoriaCadenaRepository.countAmbErrors());
@@ -478,7 +478,7 @@ public class AuditoriaSegellHelper {
 	 * en desarxivar), ni l'expedient (es desvincula en esborrar-lo), ni el resum de canvis (la degradació l'esborra: hi
 	 * va el seu hash).
 	 */
-	static String contingut(ExpedientLog fila, String cadena, long ordre, Long pare, String resumHash, Desnormalitzat expedient) {
+	static String contingut(AuditoriaAccio fila, String cadena, long ordre, Long pare, String resumHash, Desnormalitzat expedient) {
 		return String.join(SEPARADOR,
 				VERSIO,
 				cadena,
@@ -490,7 +490,6 @@ public class AuditoriaSegellHelper {
 				text(fila.getTargetId()),
 				text(fila.getProcessInstanceId()),
 				text(fila.getAccioParams()),
-				fila.getEstat() != null ? fila.getEstat().name() : "",
 				fila.getCategoria() != null ? fila.getCategoria().name() : "",
 				fila.getOrigen() != null ? fila.getOrigen().name() : "",
 				fila.getResultat() != null ? fila.getResultat().name() : "",
@@ -544,12 +543,12 @@ public class AuditoriaSegellHelper {
 		}
 
 		/** Els valors de la fila. */
-		static Desnormalitzat tal(ExpedientLog fila) {
+		static Desnormalitzat tal(AuditoriaAccio fila) {
 			return new Desnormalitzat(fila.getExpedientNumero(), fila.getExpedientTipusId(), fila.getEntornId());
 		}
 
 		/** Els valors de la fila, completats amb els de l'expedient si encara no els té. */
-		static Desnormalitzat de(ExpedientLog fila) {
+		static Desnormalitzat de(AuditoriaAccio fila) {
 			Expedient expedient = fila.getExpedient();
 			if (expedient == null) {
 				return tal(fila);
@@ -561,11 +560,11 @@ public class AuditoriaSegellHelper {
 		}
 	}
 
-	private static String cadena(ExpedientLog fila) {
+	private static String cadena(AuditoriaAccio fila) {
 		if (fila.getCadena() != null) {
 			return fila.getCadena();
 		}
-		return ExpedientLog.cadenaPer(
+		return AuditoriaAccio.cadenaPer(
 				fila.getExpedient() != null ? fila.getExpedient().getId() : null,
 				fila.getExpedientTipusId(),
 				fila.getEntornId());
@@ -582,7 +581,7 @@ public class AuditoriaSegellHelper {
 		}
 	}
 
-	private static String descripcio(ExpedientLog fila) {
+	private static String descripcio(AuditoriaAccio fila) {
 		StringBuilder text = new StringBuilder("(");
 		if (fila.getData() != null) {
 			text.append(new SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(fila.getData())).append(", ");

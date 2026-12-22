@@ -3,7 +3,7 @@
  */
 package es.caib.helium.logic.helper;
 
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -38,7 +38,7 @@ import es.caib.helium.persistence.repository.TerminiRepository;
 public class TerminiHelper {
 	@javax.annotation.Resource
 	@org.springframework.context.annotation.Lazy
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 
 
 	@Resource
@@ -175,7 +175,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_INICIAR, terminiIniciat);
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), AuditoriaAccioTipus.TERMINI_INICIAR, terminiIniciat);
 		}
 
 		TerminiIniciat terminiObj = terminiIniciatRepository.save(terminiIniciat);
@@ -196,7 +196,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_PAUSAR, terminiIniciat);
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), AuditoriaAccioTipus.TERMINI_PAUSAR, terminiIniciat);
 		}
 	}
 
@@ -217,7 +217,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_CONTINUAR, terminiIniciat);
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), AuditoriaAccioTipus.TERMINI_CONTINUAR, terminiIniciat);
 		}
 	}
 
@@ -236,7 +236,7 @@ public class TerminiHelper {
 			if (expedient == null)
 				throw new NoTrobatException(Expedient.class);
 
-			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), ExpedientLogAccioTipus.TERMINI_CANCELAR, terminiIniciat);
+			registrarTermini(expedient.getId(), expedient.getProcessInstanceId(), AuditoriaAccioTipus.TERMINI_CANCELAR, terminiIniciat);
 		}
 	}
 
@@ -467,9 +467,9 @@ public class TerminiHelper {
 	private void registrarTermini(
 			Long expedientId,
 			String processInstanceId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			TerminiIniciat terminiIniciat) {
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
 				tipus,

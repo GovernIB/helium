@@ -6,5 +6,5 @@ package es.caib.helium.disseny.handler;
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
-public interface ExpedientBuidaLogHandler {
+public interface ExpedientEliminarRetrocesHandler {
 }

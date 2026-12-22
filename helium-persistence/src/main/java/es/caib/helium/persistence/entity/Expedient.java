@@ -102,7 +102,7 @@ public class Expedient implements Serializable, GenericEntity<Long> {
 	private Set<Expedient> relacionsOrigen = new HashSet<Expedient>();
 	private Set<Expedient> relacionsDesti = new HashSet<Expedient>();
 	private Set<Alerta> alertes = new HashSet<Alerta>();
-	private List<ExpedientLog> logs = new ArrayList<ExpedientLog>();
+	private List<AuditoriaAccio> logs = new ArrayList<AuditoriaAccio>();
 	private List<Portasignatures> portasignatures = new ArrayList<Portasignatures>();
 
 	private boolean ambRetroaccio;
@@ -555,17 +555,17 @@ public class Expedient implements Serializable, GenericEntity<Long> {
 	/** Sense cascada: l'auditoria es conserva quan s'esborra l'expedient (veure ExpedientServiceImpl.delete). */
 	@OneToMany(mappedBy="expedient")
 	@OrderBy("data asc, id asc")
-	public List<ExpedientLog> getLogs() {
+	public List<AuditoriaAccio> getAccions() {
 		return logs;
 	}
-	public void setLogs(List<ExpedientLog> logs) {
+	public void setAccions(List<AuditoriaAccio> logs) {
 		this.logs = logs;
 	}
-	public void addLogs(ExpedientLog logs) {
-		getLogs().add(logs);
+	public void addAccio(AuditoriaAccio logs) {
+		getAccions().add(logs);
 	}
-	public void removeLogs(ExpedientLog logs) {
-		getLogs().remove(logs);
+	public void removeAccio(AuditoriaAccio logs) {
+		getAccions().remove(logs);
 	}
 
 	@OneToMany(mappedBy="expedient", cascade={CascadeType.ALL})

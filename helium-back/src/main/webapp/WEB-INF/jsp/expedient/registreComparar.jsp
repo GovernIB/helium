@@ -33,7 +33,7 @@
 							<c:when test="${m.tipus == 'INICI'}"><spring:message code="expedient.registre.comparar.moment.inici"/></c:when>
 							<c:when test="${m.tipus == 'ARA'}"><spring:message code="expedient.registre.comparar.moment.ara"/></c:when>
 							<c:when test="${m.tipus == 'PUNT'}">&#9873; ${fn:escapeXml(m.nom)} (<spring:message code="expedient.registre.punts.${m.abans ? 'abans' : 'despres'}"/> <fmt:formatDate value="${m.data}" pattern="dd/MM/yyyy HH:mm:ss"/>)</c:when>
-							<c:otherwise><fmt:formatDate value="${m.data}" pattern="dd/MM/yyyy HH:mm:ss"/> · <hel:accioLog tipus="${m.accioTipus}" perEstats="${perEstats}"/> · ${fn:escapeXml(m.usuari)}</c:otherwise>
+							<c:otherwise><fmt:formatDate value="${m.data}" pattern="dd/MM/yyyy HH:mm:ss"/> · <hel:accioAuditoria tipus="${m.accioTipus}" perEstats="${perEstats}"/> · ${fn:escapeXml(m.usuari)}</c:otherwise>
 						</c:choose>
 					</option>
 				</c:forEach>

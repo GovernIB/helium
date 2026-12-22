@@ -81,11 +81,11 @@ public final class PaquetsRetroces {
 	}
 
 	/** Afegeix una entrada al fitxer {@code ruta} i en retorna la referència. */
-	static Referencia afegir(Path arrel, String ruta, long logId, long expedientId, byte[] contingut) {
+	static Referencia afegir(Path arrel, String ruta, long accioId, long expedientId, byte[] contingut) {
 		Path fitxer = MagatzemFitxers.resoldre(arrel, ruta);
 		byte[] hash = sha256(contingut);
 		ByteBuffer capcalera = ByteBuffer.allocate(CAPCALERA);
-		capcalera.put(MAGIC).putLong(logId).putLong(expedientId).putInt(contingut.length).put(hash).flip();
+		capcalera.put(MAGIC).putLong(accioId).putLong(expedientId).putInt(contingut.length).put(hash).flip();
 		synchronized (BLOQUEJOS.computeIfAbsent(fitxer.toString(), k -> new Object())) {
 			try {
 				Files.createDirectories(fitxer.getParent());

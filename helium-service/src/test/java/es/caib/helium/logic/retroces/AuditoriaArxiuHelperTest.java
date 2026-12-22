@@ -29,7 +29,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import es.caib.helium.commons.dto.AuditoriaConsultaElementEnumDto;
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
 import es.caib.helium.persistence.entity.AuditoriaBloc;
 import es.caib.helium.persistence.entity.AuditoriaConsulta;
 import es.caib.helium.persistence.fitxers.MagatzemFitxers;
@@ -39,12 +39,12 @@ import es.caib.helium.persistence.entity.AuditoriaResum;
 import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Entorn;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.repository.AuditoriaResumRepository;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
-import es.caib.helium.persistence.repository.ExpedientLoggerRepository;
+import es.caib.helium.persistence.repository.AuditoriaAccioRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
 
@@ -64,7 +64,7 @@ public class AuditoriaArxiuHelperTest {
 	@Mock
 	private ExpedientTipusRepository expedientTipusRepository;
 	@Mock
-	private ExpedientLoggerRepository expedientLoggerRepository;
+	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Mock
 	private AuditoriaResumRepository auditoriaResumRepository;
 	@Mock
@@ -117,8 +117,8 @@ public class AuditoriaArxiuHelperTest {
 			return document;
 		});
 		when(documentStoreRepository.findById(any())).thenAnswer(inv -> Optional.ofNullable(documents.get((Long) inv.getArgument(0))));
-		when(expedientLoggerRepository.save(any())).thenAnswer(inv -> {
-			ExpedientLog log = inv.getArgument(0);
+		when(auditoriaAccioRepository.save(any())).thenAnswer(inv -> {
+			AuditoriaAccio log = inv.getArgument(0);
 			log.setId(ids.incrementAndGet());
 			return log;
 		});
@@ -147,8 +147,8 @@ public class AuditoriaArxiuHelperTest {
 
 	@Test
 	void arxivaLesFilesEnUnBlocAmbHashIEsPodenTornarALlegir() {
-		List<ExpedientLog> files = files();
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files);
+		List<AuditoriaAccio> files = files();
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files);
 
 		assertEquals(3, helper.arxivar(1L));
 
@@ -162,32 +162,32 @@ public class AuditoriaArxiuHelperTest {
 		assertNotNull(expedient.getAuditoriaDataArxivat());
 		assertNull(expedient.getAuditoriaDocumentId());
 		assertEquals(Integer.valueOf(2), expedient.getAuditoriaOperacions());
-		verify(expedientLoggerRepository).deleteByExpedientId(1L);
+		verify(auditoriaAccioRepository).deleteByExpedientId(1L);
 		verify(retrocesPurgaHelper).purgarTot(1L);
 
-		List<ExpedientLog> llegits = helper.logsArxivats(expedient);
+		List<AuditoriaAccio> llegits = helper.accionsArxivades(expedient);
 		assertEquals(3, llegits.size());
-		ExpedientLog niada = llegits.stream().filter(l -> l.getOperacioPareId() != null).findFirst().orElseThrow();
+		AuditoriaAccio niada = llegits.stream().filter(l -> l.getOperacioPareId() != null).findFirst().orElseThrow();
 		assertEquals(Long.valueOf(1L), niada.getOperacioPareId());
 		assertEquals("valor (a → b)", llegits.get(0).getResumCanvis());
-		assertEquals(ExpedientLogCategoriaEnumDto.DADES, llegits.get(0).getCategoria());
+		assertEquals(AuditoriaCategoriaEnumDto.DADES, llegits.get(0).getCategoria());
 	}
 
 	@Test
 	void unSegonArxivatAfegeixUnBlocSenseReescriureElPrimerINLlegeixTotsDos() {
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
 		helper.arxivar(1L);
 		byte[] primer = blocs.get(0).getContingut().clone();
 		// Desfinalitzat i tornat a finalitzar: noves files a la taula
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(
-				List.of(log(9L, "joan", ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, 5000)));
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(
+				List.of(log(9L, "joan", AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, 5000)));
 
 		helper.arxivar(1L);
 
 		assertEquals(2, blocs.size());
 		org.junit.jupiter.api.Assertions.assertArrayEquals(primer, blocs.get(0).getContingut());
 		assertEquals(Integer.valueOf(3), expedient.getAuditoriaOperacions());
-		List<ExpedientLog> llegits = helper.logsArxivats(expedient);
+		List<AuditoriaAccio> llegits = helper.accionsArxivades(expedient);
 		assertEquals(4, llegits.size());
 		assertEquals(Long.valueOf(9L), llegits.get(3).getId());
 	}
@@ -195,10 +195,10 @@ public class AuditoriaArxiuHelperTest {
 	@Test
 	void ambSistemaDeFitxersElsBlocsVanAlSegmentDelTipusIElSegmentEsUnGzipValid() throws Exception {
 		MagatzemFitxers.configurar(arrel);
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
 		helper.arxivar(1L);
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(
-				List.of(log(9L, "joan", ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, 5000)));
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(
+				List.of(log(9L, "joan", AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, 5000)));
 		helper.arxivar(1L);
 
 		AuditoriaBloc primer = blocs.get(0);
@@ -211,7 +211,7 @@ public class AuditoriaArxiuHelperTest {
 				String.format("auditoria/TIP/%04d/%02d-", avui.getYear(), avui.getMonthValue())), primer.getFitxer());
 		assertEquals(Long.valueOf(0L), primer.getPosicio());
 		assertEquals(Long.valueOf(primer.getLongitud()), segon.getPosicio());
-		assertEquals(4, helper.logsArxivats(expedient).size());
+		assertEquals(4, helper.accionsArxivades(expedient).size());
 		// El segment sencer (dos membres gzip) es llegeix com un sol .jsonl.gz
 		List<String> linies = new ArrayList<>();
 		try (java.io.BufferedReader lector = new java.io.BufferedReader(new java.io.InputStreamReader(
@@ -226,25 +226,25 @@ public class AuditoriaArxiuHelperTest {
 		byte[] bytes = java.nio.file.Files.readAllBytes(segment);
 		bytes[20] ^= 0x01;
 		java.nio.file.Files.write(segment, bytes);
-		assertThrows(IllegalStateException.class, () -> helper.logsArxivats(expedient));
+		assertThrows(IllegalStateException.class, () -> helper.accionsArxivades(expedient));
 	}
 
 	@Test
 	void lesOperacionsAntiguesDUnExpedientObertEsArxivenAmbLesSevesAccions() {
-		ExpedientLog arrel1 = log(1L, "pere", ExpedientLogAccioTipus.TASCA_COMPLETAR, 2000);
-		ExpedientLog fill = log(2L, "pere", ExpedientLogAccioTipus.PROCES_SCRIPT_EXECUTAR, 2001);
+		AuditoriaAccio arrel1 = log(1L, "pere", AuditoriaAccioTipus.TASCA_COMPLETAR, 2000);
+		AuditoriaAccio fill = log(2L, "pere", AuditoriaAccioTipus.PROCES_SCRIPT_EXECUTAR, 2001);
 		fill.setOperacioPareId(1L);
 		Date data = new Date(10_000);
-		when(expedientLoggerRepository.findOperacionsArxivables(1L, data)).thenReturn(List.of(arrel1));
-		when(expedientLoggerRepository.findByOperacioPareIdIn(any())).thenReturn(List.of(fill));
+		when(auditoriaAccioRepository.findOperacionsArxivables(1L, data)).thenReturn(List.of(arrel1));
+		when(auditoriaAccioRepository.findByOperacioPareIdIn(any())).thenReturn(List.of(fill));
 
 		assertEquals(2, helper.arxivarAntigues(1L, data));
 
 		assertEquals(1, blocs.size());
 		assertEquals(1, blocs.get(0).getOperacions());
-		org.mockito.InOrder ordre = org.mockito.Mockito.inOrder(expedientLoggerRepository);
-		ordre.verify(expedientLoggerRepository).deleteByIdIn(List.of(2L));
-		ordre.verify(expedientLoggerRepository).deleteByIdIn(List.of(1L));
+		org.mockito.InOrder ordre = org.mockito.Mockito.inOrder(auditoriaAccioRepository);
+		ordre.verify(auditoriaAccioRepository).deleteByIdIn(List.of(2L));
+		ordre.verify(auditoriaAccioRepository).deleteByIdIn(List.of(1L));
 		org.mockito.Mockito.verify(retrocesPurgaHelper, org.mockito.Mockito.never()).purgarTot(any());
 
 		// Un expedient finalitzat no s'arxiva per antiguitat (ho fa l'arxivat en finalitzar)
@@ -277,7 +277,7 @@ public class AuditoriaArxiuHelperTest {
 				anna.getDescripcio());
 		verify(auditoriaConsultaRepository).deleteAll(detall);
 		// Els blocs de consultes no surten amb les operacions
-		assertEquals(0, helper.logsArxivats(expedient).size());
+		assertEquals(0, helper.accionsArxivades(expedient).size());
 
 		// El detall arxivat d'una fila resum: les consultes del mateix usuari i dia
 		when(auditoriaBlocRepository.findById(blocs.get(0).getId())).thenReturn(Optional.of(blocs.get(0)));
@@ -304,7 +304,7 @@ public class AuditoriaArxiuHelperTest {
 
 	@Test
 	void lIndexResumTeUnaFilaPerUsuari() {
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
 
 		helper.arxivar(1L);
 
@@ -319,29 +319,29 @@ public class AuditoriaArxiuHelperTest {
 
 	@Test
 	void siElBlocEsModificaNoEsLlegeix() {
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
 		helper.arxivar(1L);
 
 		blocs.get(0).getContingut()[10] ^= 0x01;
 
-		assertThrows(IllegalStateException.class, () -> helper.logsArxivats(expedient));
+		assertThrows(IllegalStateException.class, () -> helper.accionsArxivades(expedient));
 	}
 
 	@Test
 	void elDocumentDelFormatAnteriorEsContinuaLlegintAmbElsBlocs() {
 		// Document arxivat amb el format anterior (un document intern per expedient)
 		byte[] contingut = AuditoriaArxiuHelper.escriure(List.of(AuditoriaArxiuHelper.Fila.de(
-				log(7L, "anna", ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, 500))));
+				log(7L, "anna", AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, 500))));
 		DocumentStore document = new DocumentStore();
 		document.setArxiuContingut(contingut);
 		documentStoreRepository.save(document);
 		expedient.setAuditoriaDocumentId(document.getId());
 		expedient.setAuditoriaHash(AuditoriaArxiuHelper.hash(contingut));
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
 
 		helper.arxivar(1L);
 
-		List<ExpedientLog> llegits = helper.logsArxivats(expedient);
+		List<AuditoriaAccio> llegits = helper.accionsArxivades(expedient);
 		assertEquals(4, llegits.size());
 		assertEquals(Long.valueOf(7L), llegits.get(0).getId());
 		org.junit.jupiter.api.Assertions.assertTrue(helper.teArxivada(expedient));
@@ -349,42 +349,42 @@ public class AuditoriaArxiuHelperTest {
 
 	@Test
 	void desarxivarTornaLesFilesALaTaulaAmbLesAccionsEnllacadesALesOperacionsNoves() {
-		when(expedientLoggerRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
+		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
 		helper.arxivar(1L);
-		List<ExpedientLog> desades = new ArrayList<>();
+		List<AuditoriaAccio> desades = new ArrayList<>();
 		org.mockito.Mockito.doAnswer(inv -> {
-			ExpedientLog log = inv.getArgument(0);
+			AuditoriaAccio log = inv.getArgument(0);
 			log.setId(ids.incrementAndGet());
 			desades.add(log);
 			return log;
-		}).when(expedientLoggerRepository).save(any());
+		}).when(auditoriaAccioRepository).save(any());
 
 		helper.desarxivar(expedient);
 
 		assertEquals(3, desades.size());
-		ExpedientLog operacio = desades.stream().filter(l -> l.getAccioTipus() == ExpedientLogAccioTipus.TASCA_COMPLETAR).findFirst().orElseThrow();
-		ExpedientLog niada = desades.stream().filter(l -> l.getOperacioPareId() != null).findFirst().orElseThrow();
+		AuditoriaAccio operacio = desades.stream().filter(l -> l.getAccioTipus() == AuditoriaAccioTipus.TASCA_COMPLETAR).findFirst().orElseThrow();
+		AuditoriaAccio niada = desades.stream().filter(l -> l.getOperacioPareId() != null).findFirst().orElseThrow();
 		assertEquals(operacio.getId(), niada.getOperacioPareId());
 		assertNull(expedient.getAuditoriaDataArxivat());
 		verify(auditoriaBlocRepository).deleteOperacionsByExpedientId(1L);
 	}
 
 	/** Dues operacions (de dos usuaris) i una acció niada dins la segona. */
-	private List<ExpedientLog> files() {
-		List<ExpedientLog> files = new ArrayList<>();
-		ExpedientLog dades = log(5L, "anna", ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR, 1000);
+	private List<AuditoriaAccio> files() {
+		List<AuditoriaAccio> files = new ArrayList<>();
+		AuditoriaAccio dades = log(5L, "anna", AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR, 1000);
 		dades.setResumCanvis("valor (a → b)");
 		files.add(dades);
-		ExpedientLog completar = log(1L, "pere", ExpedientLogAccioTipus.TASCA_COMPLETAR, 2000);
+		AuditoriaAccio completar = log(1L, "pere", AuditoriaAccioTipus.TASCA_COMPLETAR, 2000);
 		files.add(completar);
-		ExpedientLog niada = log(2L, "pere", ExpedientLogAccioTipus.PROCES_SCRIPT_EXECUTAR, 2001);
+		AuditoriaAccio niada = log(2L, "pere", AuditoriaAccioTipus.PROCES_SCRIPT_EXECUTAR, 2001);
 		niada.setOperacioPareId(1L);
 		files.add(niada);
 		return files;
 	}
 
-	private ExpedientLog log(Long id, String usuari, ExpedientLogAccioTipus tipus, long data) {
-		ExpedientLog log = new ExpedientLog(expedient, usuari, "t" + id, tipus);
+	private AuditoriaAccio log(Long id, String usuari, AuditoriaAccioTipus tipus, long data) {
+		AuditoriaAccio log = new AuditoriaAccio(expedient, usuari, "t" + id, tipus);
 		log.setId(id);
 		log.setData(new Date(data));
 		log.setProcessInstanceId("p1");

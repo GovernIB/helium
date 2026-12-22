@@ -643,14 +643,11 @@ CREATE TABLE HEL_EXEC_MASSIVA (
 );
 
 
-CREATE TABLE HEL_EXPEDIENT_LOG(
+CREATE TABLE HEL_AUDITORIA_ACCIO(
   ID                   NUMBER(19)               NOT NULL,
   ACCIO_TIPUS          NUMBER(10)               NOT NULL,
   ACCIO_PARAMS         VARCHAR2(2048 CHAR),
   DATA                 TIMESTAMP(6)             NOT NULL,
-  ESTAT                NUMBER(10)               NOT NULL,
-  INI_RETROCES         NUMBER(19),
-  BPM_LOGID           NUMBER(19),
   PROCESS_INSTANCE_ID  VARCHAR2(64 CHAR),
   TARGET_ID            VARCHAR2(255 CHAR)       NOT NULL,
   USUARI               VARCHAR2(255 CHAR)       NOT NULL,
@@ -681,13 +678,13 @@ CREATE TABLE HEL_RETROCES_OPERACIO(
   ID                   NUMBER(19)               NOT NULL,
   EXPEDIENT_ID         NUMBER(19)               NOT NULL,
   EXPEDIENT_TIPUS_ID   NUMBER(19)               NOT NULL,
-  LOG_ID               NUMBER(19)               NOT NULL,
+  ACCIO_ID               NUMBER(19)               NOT NULL,
   DATA                 TIMESTAMP(6)             NOT NULL,
   ESTAT                VARCHAR2(16 CHAR)        NOT NULL,
   BLOQUEJANT           NUMBER(1)                DEFAULT 0 NOT NULL,
   TEMPORAL             NUMBER(1)                DEFAULT 0 NOT NULL,
   TE_DOCUMENTS         NUMBER(1)                DEFAULT 0 NOT NULL,
-  RETROCES_LOG_ID      NUMBER(19),
+  RETROCES_ACCIO_ID      NUMBER(19),
   MIDA                 NUMBER(10)               NOT NULL,
   DADES                BLOB,
   FITXER               VARCHAR2(512 CHAR),
@@ -723,7 +720,7 @@ CREATE TABLE HEL_AUDITORIA_CADENA(
 CREATE TABLE HEL_RETROCES_PUNT(
   ID                   NUMBER(19)               NOT NULL,
   EXPEDIENT_ID         NUMBER(19)               NOT NULL,
-  LOG_ID               NUMBER(19)               NOT NULL,
+  ACCIO_ID               NUMBER(19)               NOT NULL,
   ABANS                NUMBER(1)                NOT NULL,
   NOM                  VARCHAR2(255 CHAR)       NOT NULL,
   USUARI               VARCHAR2(255 CHAR),
@@ -735,7 +732,7 @@ CREATE TABLE HEL_RETROCES_DOCUMENT(
   ID                   NUMBER(19)               NOT NULL,
   EXPEDIENT_ID         NUMBER(19)               NOT NULL,
   DOCUMENT_STORE_ID    NUMBER(19)               NOT NULL,
-  LOG_ID               NUMBER(19)               NOT NULL,
+  ACCIO_ID               NUMBER(19)               NOT NULL,
   DATA                 TIMESTAMP(6)             NOT NULL,
   ORIGEN               VARCHAR2(16 CHAR)        NOT NULL,
   ARXIU_VERSIO         VARCHAR2(64 CHAR),

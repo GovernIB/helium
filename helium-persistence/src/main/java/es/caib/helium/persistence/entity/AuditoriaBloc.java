@@ -20,7 +20,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Un bloc d'auditoria arxivada: les files d'auditoria d'un expedient passades fora de {@code HEL_EXPEDIENT_LOG} en un
+ * Un bloc d'auditoria arxivada: les files d'auditoria d'un expedient passades fora de {@code HEL_AUDITORIA_ACCIO} en un
  * arxivat (JSON per línia, gzip). Un expedient en pot tenir diversos (arxivat per antiguitat mentre és obert, en
  * finalitzar...), que no es reescriuen mai. El contingut és en un segment del sistema de fitxers
  * ({@code fitxer}/{@code posicio}/{@code longitud}, vegeu {@code SegmentsAuditoria}) o, sense sistema de fitxers, a
@@ -42,7 +42,7 @@ public class AuditoriaBloc implements Serializable {
 	public static final String OPERACIONS = "OPERACIONS";
 	public static final String CONSULTES = "CONSULTES";
 
-	/** {@link #OPERACIONS} (files de {@code HEL_EXPEDIENT_LOG}) o {@link #CONSULTES} (de {@code HEL_AUDITORIA_CONSULTA}). */
+	/** {@link #OPERACIONS} (files de {@code HEL_AUDITORIA_ACCIO}) o {@link #CONSULTES} (de {@code HEL_AUDITORIA_CONSULTA}). */
 	@Column(name = "contingut_tipus", length = 16, nullable = false)
 	private String contingutTipus = OPERACIONS;
 

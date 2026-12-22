@@ -45,7 +45,7 @@
 							<td>
 								<spring:message code="expedient.registre.punts.${punt.abans ? 'abans' : 'despres'}"/>
 								<c:if test="${not empty punt.operacioDescripcio}">
-									<hel:accioLog tipus="${punt.operacioDescripcio}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
+									<hel:accioAuditoria tipus="${punt.operacioDescripcio}" perEstats="${expedient.tipus.tipus == 'ESTAT'}"/>
 									(<fmt:formatDate value="${punt.operacioData}" pattern="dd/MM/yyyy HH:mm:ss"/>)
 								</c:if>
 							</td>
@@ -53,7 +53,7 @@
 								<a class="btn btn-default btn-sm" href="<c:url value="/modal/expedient/${expedient.id}/registre/comparar?des=punt:${punt.id}&fins=ara"/>" title="<spring:message code='expedient.registre.punts.comparar.info'/>"><span class="fa fa-columns"></span>&nbsp;<spring:message code="expedient.registre.punts.comparar"/></a>
 								<c:if test="${expedient.permisLogManage}">
 									<c:choose>
-										<c:when test="${not empty punt.retrocesLogId}">
+										<c:when test="${not empty punt.retrocesAccioId}">
 											<a class="btn btn-primary btn-sm" href="<c:url value="/modal/expedient/${expedient.id}/registre/punts/${punt.id}/retroces"/>" title="<spring:message code='expedient.registre.punts.tornar.info'/>"><span class="fa fa-undo"></span>&nbsp;<spring:message code="expedient.registre.punts.tornar"/></a>
 										</c:when>
 										<c:otherwise>

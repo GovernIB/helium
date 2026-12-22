@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.SortedSet;
 
-import es.caib.helium.commons.dto.ExpedientLogDto;
+import es.caib.helium.commons.dto.AuditoriaAccioDto;
 import es.caib.helium.commons.dto.ExpedientTascaDto;
 import es.caib.helium.commons.dto.InstanciaProcesDto;
 import es.caib.helium.commons.exception.NoTrobatException;
@@ -48,7 +48,7 @@ public interface ExpedientRegistreService {
 	 * @throws NoTrobatException
 	 *             Si no s'ha trobat cap expedient amb l'id especificat.
 	 */
-	public List<ExpedientLogDto> registreFindExpedientCanvisEstat(
+	public List<AuditoriaAccioDto> registreFindExpedientCanvisEstat(
 			Long expedientId,
 			boolean detall) throws NoTrobatException;
 
@@ -71,7 +71,7 @@ public interface ExpedientRegistreService {
 	/**
 	 * Retorna la informació d'un registre de log de l'expedient.
 	 *
-	 * @param logId
+	 * @param accioId
 	 *            Atribut id del log d'expedient.
 	 * @return la informació del log.
 	 * @throws NoTrobatException
@@ -79,8 +79,8 @@ public interface ExpedientRegistreService {
 	 * @throws PermisDenegatException
 	 *             Si no es tenen els permisos adequats.
 	 */
-	public ExpedientLogDto registreFindLogById(
-			Long logId) throws NoTrobatException, PermisDenegatException;
+	public AuditoriaAccioDto registreFindAccioById(
+			Long accioId) throws NoTrobatException, PermisDenegatException;
 
 	/**
 	 * Operacions del registre (auditoria) de l'expedient, de la més recent a la més antiga. Cada operació porta les
@@ -89,7 +89,7 @@ public interface ExpedientRegistreService {
 	 * @param filtre
 	 *            Filtre per usuari, categoria, origen, resultat i dates (pot ser null).
 	 */
-	public List<ExpedientLogDto> registreFindOperacions(
+	public List<AuditoriaAccioDto> registreFindOperacions(
 			Long expedientId,
 			RegistreFiltreDto filtre) throws NoTrobatException, PermisDenegatException;
 
@@ -99,7 +99,7 @@ public interface ExpedientRegistreService {
 	 */
 	public RegistreCanvisDto registreDetallCanvis(
 			Long expedientId,
-			Long logId) throws NoTrobatException, PermisDenegatException;
+			Long accioId) throws NoTrobatException, PermisDenegatException;
 
 	/** Punts de retrocés amb nom de l'expedient, del més antic al més recent. */
 	public List<es.caib.helium.commons.dto.RetrocesPuntDto> registrePuntsFind(
@@ -123,7 +123,7 @@ public interface ExpedientRegistreService {
 			Long puntId) throws NoTrobatException, PermisDenegatException;
 
 	/**
-	 * Compara l'estat de l'expedient entre dos moments ({@code inici}, {@code op:<logId>}, {@code punt:<id>},
+	 * Compara l'estat de l'expedient entre dos moments ({@code inici}, {@code op:<accioId>}, {@code punt:<id>},
 	 * {@code ara}) a partir dels deltes de les operacions que hi ha entremig.
 	 */
 	public es.caib.helium.commons.dto.RegistreComparacioDto registreComparar(
@@ -151,7 +151,7 @@ public interface ExpedientRegistreService {
 	 */
 	public RetrocesPrevisualitzacioDto registrePrevisualitzarRetroces(
 			Long expedientId,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode) throws NoTrobatException, PermisDenegatException;
 
 	/**
@@ -163,7 +163,7 @@ public interface ExpedientRegistreService {
 	 */
 	public void registreRetrocedir(
 			Long expedientId,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode,
 			boolean forcar) throws NoTrobatException, PermisDenegatException;
 
@@ -174,7 +174,7 @@ public interface ExpedientRegistreService {
 	 */
 	public void registreRetrocedir(
 			Long expedientId,
-			Long logId,
+			Long accioId,
 			RetrocesModeEnumDto mode,
 			boolean forcar,
 			java.util.Map<Long, String> versionsDocuments) throws NoTrobatException, PermisDenegatException;
@@ -190,7 +190,7 @@ public interface ExpedientRegistreService {
 	 *
 	 * @throws PermisDenegatException si l'usuari no administra l'entorn ni cap tipus d'expedient.
 	 */
-	public PaginaDto<ExpedientLogDto> auditoriaFind(
+	public PaginaDto<AuditoriaAccioDto> auditoriaFind(
 			Long entornId,
 			AuditoriaFiltreDto filtre,
 			PaginacioParamsDto paginacioParams) throws PermisDenegatException;

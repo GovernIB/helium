@@ -96,7 +96,7 @@ import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.MonitorIntegracioHelper;
 import es.caib.helium.logic.helper.NotificacioHelper;
 import es.caib.helium.logic.helper.PaginacioHelper;
@@ -115,9 +115,8 @@ import es.caib.helium.persistence.entity.DocumentNotificacio;
 import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Estat;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogEstat;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.Interessat;
 import es.caib.helium.persistence.entity.PeticioPinbal;
@@ -188,7 +187,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	@Resource
 	private ConversioTipusHelper conversioTipusHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	private DocumentHelperV3 documentHelperV3;
 	@Resource
@@ -251,15 +250,15 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				expedient,
 				processInstanceId);
 		boolean isAdjunt = documentCodi == null;
-		ExpedientLog logCrear = expedientLoggerHelper.afegirLogExpedientPerProces(
+		AuditoriaAccio accioCrear = auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
 				isAdjunt ?
-						ExpedientLogAccioTipus.PROCES_DOCUMENT_ADJUNTAR
-						: ExpedientLogAccioTipus.PROCES_DOCUMENT_AFEGIR,
+						AuditoriaAccioTipus.PROCES_DOCUMENT_ADJUNTAR
+						: AuditoriaAccioTipus.PROCES_DOCUMENT_AFEGIR,
 				documentCodi);
 		// Auditoria: un adjunt no té codi, s'identifica pel títol
-		logCrear.setDescripcio(isAdjunt ? adjuntTitol : documentCodi);
+		accioCrear.setDescripcio(isAdjunt ? adjuntTitol : documentCodi);
 
 
 		boolean isValid = true;
@@ -363,10 +362,10 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		}
 		String documentCodi = documentStore.getCodiDocument();
 		String arxiuNomAntic = documentStore.getArxiuNom();
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
-				ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR,
+				AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR,
 				documentCodi);
 
 		DocumentStore documentStoreModificat = documentHelper.actualitzarDocument(
@@ -597,12 +596,12 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		DocumentStore documentStore = documentStoreRepository.getReferenceById(documentStoreId);
 		String procesId = processInstanceId != null ? processInstanceId : expedient.getProcessInstanceId();
 		// L'operació (abans d'esborrar, perquè el canvi hi pengi i no quedi com a execució automàtica)
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerProces(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioProces(
 				expedient.getId(),
 				procesId,
-				ExpedientLogAccioTipus.PROCES_DOCUMENT_ESBORRAR,
+				AuditoriaAccioTipus.PROCES_DOCUMENT_ESBORRAR,
 				documentStore.getCodi());
-		expedientLog.setDescripcio(documentStore.isAdjunt() && documentStore.getAdjuntTitol() != null
+		accioAuditoria.setDescripcio(documentStore.isAdjunt() && documentStore.getAdjuntTitol() != null
 				? documentStore.getAdjuntTitol()
 				: documentStore.getCodi());
 		documentHelperV3.esborrarDocument(
@@ -628,12 +627,12 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			Long expedientId,
 			String processInstanceId,
 			Long documentStoreId,
-			Long logId) {
+			Long accioId) {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, true, false, false, false);
 		DocumentStore documentStore = documentDeLExpedient(expedient, documentStoreId);
 		auditoriaConsultaHelper.registrar(expedient, AuditoriaConsultaElementEnumDto.DOCUMENT, documentStoreId.toString(),
 				documentStore.getCodi() + " (versió anterior)");
-		return retrocesExecucioHelper.contingutVersio(expedient, documentStore, logId);
+		return retrocesExecucioHelper.contingutVersio(expedient, documentStore, accioId);
 	}
 
 	@Override
@@ -642,16 +641,16 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			Long expedientId,
 			String processInstanceId,
 			Long documentStoreId,
-			Long logId) {
+			Long accioId) {
 		logger.debug("Restaura una versió anterior del document (expedientId=" + expedientId
-				+ ", documentStoreId=" + documentStoreId + ", logId=" + logId + ")");
+				+ ", documentStoreId=" + documentStoreId + ", accioId=" + accioId + ")");
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(
 				expedientId,
 				new Permission[] {
 						ExtendedPermission.DOC_MANAGE,
 						ExtendedPermission.ADMINISTRATION});
 		DocumentStore documentStore = documentDeLExpedient(expedient, documentStoreId);
-		retrocesExecucioHelper.restaurarVersio(expedient, documentStore, logId);
+		retrocesExecucioHelper.restaurarVersio(expedient, documentStore, accioId);
 	}
 
 	/** Document d'alguna instància de procés de l'expedient. */
@@ -2464,13 +2463,12 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		// Enregistra la firma del document als logs
 
 		// Afegeix el log a l'expedient
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerExpedient(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioExpedient(
 				expedient.getId(),
-				ExpedientLogAccioTipus.PROCES_DOCUMENT_FIRMAR,
+				AuditoriaAccioTipus.PROCES_DOCUMENT_FIRMAR,
 				documentStore.isAdjunt() ?
 						documentStore.getAdjuntTitol()
 						:documentStore.getCodiDocument());
-		expedientLog.setEstat(ExpedientLogEstat.IGNORAR);
 
 	}
 

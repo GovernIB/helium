@@ -12,19 +12,19 @@ import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.logic.retroces.RetrocesHelper;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 
 /**
- * Escriu les files d'auditoria dels expedients ({@code hel_expedient_log}). Totes passen per
- * {@link RetrocesHelper#desarLog}, que les enllaça a l'operació en curs i hi afegeix categoria, origen i dades
+ * Escriu les files d'auditoria dels expedients ({@code hel_auditoria_accio}). Totes passen per
+ * {@link RetrocesHelper#desarAccio}, que les enllaça a l'operació en curs i hi afegeix categoria, origen i dades
  * desnormalitzades (vegeu {@code logic.retroces}).
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Component
-public class ExpedientLoggerHelper {
+public class AuditoriaAccioHelper {
 
 	@Resource
 	private ExpedientRepository expedientRepository;
@@ -35,9 +35,9 @@ public class ExpedientLoggerHelper {
 	@Resource
 	private RetrocesHelper retrocesHelper;
 
-	public ExpedientLog afegirLogExpedientPerExpedient(
+	public AuditoriaAccio registrarAccioExpedient(
 			Long expedientId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams) {
 		Expedient expedient = expedientRepository.getReferenceById(expedientId);
 		return desar(expedient, expedient.getProcessInstanceId(), expedient.getProcessInstanceId(), tipus, accioParams, null);
@@ -62,25 +62,25 @@ public class ExpedientLoggerHelper {
 		return actors;
 	}
 
-	public ExpedientLog afegirLogExpedientPerTasca(
+	public AuditoriaAccio registrarAccioTasca(
 			WTaskInstance task,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams,
 			String user) {
-		return afegirLogExpedientPerTasca(task.getId(), null, tipus, accioParams, user);
+		return registrarAccioTasca(task.getId(), null, tipus, accioParams, user);
 	}
 
-	public ExpedientLog afegirLogExpedientPerTasca(
+	public AuditoriaAccio registrarAccioTasca(
 			String taskInstanceId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams) {
-		return afegirLogExpedientPerTasca(taskInstanceId, null, tipus, accioParams, null);
+		return registrarAccioTasca(taskInstanceId, null, tipus, accioParams, null);
 	}
 
-	public ExpedientLog afegirLogExpedientPerTasca(
+	public AuditoriaAccio registrarAccioTasca(
 			String taskInstanceId,
 			Long expedientId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams,
 			String user) {
 		WTaskInstance task = workflowEngineApi.getTaskById(taskInstanceId);
@@ -90,52 +90,52 @@ public class ExpedientLoggerHelper {
 		} else {
 			expedient = expedientRepository.getReferenceById(expedientId);
 		}
-		ExpedientLog expedientLog = nouLog(expedient, taskInstanceId, task.getProcessInstanceId(), tipus, accioParams, user);
+		AuditoriaAccio accioAuditoria = novaAccio(expedient, taskInstanceId, task.getProcessInstanceId(), tipus, accioParams, user);
 		// La descripció d'una acció sobre una tasca és el nom de la tasca
-		expedientLog.setDescripcio(task.getTaskName() != null ? task.getTaskName() : task.getName());
-		return retrocesHelper.desarLog(expedientLog);
+		accioAuditoria.setDescripcio(task.getTaskName() != null ? task.getTaskName() : task.getName());
+		return retrocesHelper.desarAccio(accioAuditoria);
 	}
 
-	public ExpedientLog afegirLogExpedientPerProces(
+	public AuditoriaAccio registrarAccioProces(
 			Long expedientId,
 			String processInstanceId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams) {
 		Expedient expedient = expedientHelper.findById(expedientId);
 		return desar(expedient, processInstanceId, processInstanceId, tipus, accioParams, null);
 	}
 
-	public ExpedientLog afegirLogExpedient(
+	public AuditoriaAccio registrarAccio(
 			Long expedientId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams) {
 		Expedient expedient = expedientHelper.findById(expedientId);
 		return desar(expedient, expedient.getProcessInstanceId(), expedient.getProcessInstanceId(), tipus, accioParams, null);
 	}
 
-	private ExpedientLog desar(
+	private AuditoriaAccio desar(
 			Expedient expedient,
 			String targetId,
 			String processInstanceId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams,
 			String user) {
-		return retrocesHelper.desarLog(nouLog(expedient, targetId, processInstanceId, tipus, accioParams, user));
+		return retrocesHelper.desarAccio(novaAccio(expedient, targetId, processInstanceId, tipus, accioParams, user));
 	}
 
-	private static ExpedientLog nouLog(
+	private static AuditoriaAccio novaAccio(
 			Expedient expedient,
 			String targetId,
 			String processInstanceId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			String accioParams,
 			String user) {
-		ExpedientLog expedientLog = new ExpedientLog(expedient, user != null ? user : usuariActual(), targetId, tipus);
-		expedientLog.setProcessInstanceId(processInstanceId);
+		AuditoriaAccio accioAuditoria = new AuditoriaAccio(expedient, user != null ? user : usuariActual(), targetId, tipus);
+		accioAuditoria.setProcessInstanceId(processInstanceId);
 		if (accioParams != null) {
-			expedientLog.setAccioParams(accioParams);
+			accioAuditoria.setAccioParams(accioParams);
 		}
-		return expedientLog;
+		return accioAuditoria;
 	}
 
 	private static String usuariActual() {

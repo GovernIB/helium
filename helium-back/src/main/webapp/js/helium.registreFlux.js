@@ -157,12 +157,12 @@ function registreFlux(opcions) {
 	 * del retrocés dins la mateixa modal.
 	 */
 	function afegirAccionsRetroces($li, pas) {
-		if (!opcions.retrocesUrl || (!pas.retrocesLogId && !pas.tornarFlux)) {
+		if (!opcions.retrocesUrl || (!pas.retrocesAccioId && !pas.tornarFlux)) {
 			return;
 		}
 		var $accions = $('<div class="flux-pas-accions"/>').appendTo($li);
-		if (pas.retrocesLogId) {
-			$accions.append(enllac(opcions.retrocesUrl + pas.retrocesLogId + '/retroces?mode=TEMPORAL',
+		if (pas.retrocesAccioId) {
+			$accions.append(enllac(opcions.retrocesUrl + pas.retrocesAccioId + '/retroces?mode=TEMPORAL',
 				'fa-reply-all', textos.retrocedir));
 		}
 		$accions.append(enllac(opcions.retrocesUrl + 'flux/tasca/' + encodeURIComponent(pas.taskId) + '/retroces',

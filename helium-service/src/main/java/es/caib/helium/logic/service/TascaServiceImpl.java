@@ -72,7 +72,7 @@ import es.caib.helium.logic.helper.EntornHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.ExpedientTipusHelper;
 import es.caib.helium.logic.helper.FormulariExternHelper;
 import es.caib.helium.logic.helper.HerenciaHelper;
@@ -100,8 +100,8 @@ import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Entorn;
 import es.caib.helium.persistence.entity.EnumeracioValors;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTasca;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.Tasca;
@@ -184,7 +184,7 @@ public class TascaServiceImpl implements TascaService {
 	@Resource
 	private FormulariExternHelper formulariExternHelper;
 	@Resource
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Resource
 	private HerenciaHelper herenciaHelper;
 	@Resource
@@ -937,14 +937,14 @@ public class TascaServiceImpl implements TascaService {
 			throw new NoTrobatException(WTaskInstance.class,taskInstanceid);
 		}
 
-		String previousActors = expedientLoggerHelper.getActorsPerReassignacioTasca(taskInstanceid);
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerTasca(
+		String previousActors = auditoriaAccioHelper.getActorsPerReassignacioTasca(taskInstanceid);
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioTasca(
 				taskInstanceid,
-				ExpedientLogAccioTipus.TASCA_REASSIGNAR,
+				AuditoriaAccioTipus.TASCA_REASSIGNAR,
 				previousActors);
 		task = workflowEngineApi.takeTaskInstance(taskInstanceid, auth.getName());
-		String currentActors = expedientLoggerHelper.getActorsPerReassignacioTasca(taskInstanceid);
-		expedientLog.setAccioParams(previousActors + "::" + currentActors);
+		String currentActors = auditoriaAccioHelper.getActorsPerReassignacioTasca(taskInstanceid);
+		accioAuditoria.setAccioParams(previousActors + "::" + currentActors);
 		ExpedientTascaDto tasca = tascaHelper.toExpedientTascaDto(
 				task,
 				null,
@@ -961,15 +961,15 @@ public class TascaServiceImpl implements TascaService {
 		logger.debug("Alliberant tasca (id=" + taskInstanceId + ")");
 		// TODO contemplar el cas que no faci falta que l'usuari
 		// de la tasca sigui l'usuari actual
-		String previousActors = expedientLoggerHelper.getActorsPerReassignacioTasca(
+		String previousActors = auditoriaAccioHelper.getActorsPerReassignacioTasca(
 				taskInstanceId);
-		ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerTasca(
+		AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioTasca(
 				taskInstanceId,
-				ExpedientLogAccioTipus.TASCA_REASSIGNAR,
+				AuditoriaAccioTipus.TASCA_REASSIGNAR,
 				previousActors);
 		WTaskInstance task = workflowEngineApi.releaseTaskInstance(taskInstanceId);
-		String currentActors = expedientLoggerHelper.getActorsPerReassignacioTasca(taskInstanceId);
-		expedientLog.setAccioParams(previousActors + "::" + currentActors);
+		String currentActors = auditoriaAccioHelper.getActorsPerReassignacioTasca(taskInstanceId);
+		accioAuditoria.setAccioParams(previousActors + "::" + currentActors);
 		ExpedientTascaDto tasca = tascaHelper.toExpedientTascaDto(
 				task,
 				null,
@@ -992,15 +992,15 @@ public class TascaServiceImpl implements TascaService {
 		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(task.getProcessInstanceId());
 
 		if (taskInstanceId != null) {
-			expedientLoggerHelper.afegirLogExpedientPerTasca(
+			auditoriaAccioHelper.registrarAccioTasca(
 					taskInstanceId,
-					ExpedientLogAccioTipus.TASCA_DOCUMENT_ESBORRAR,
+					AuditoriaAccioTipus.TASCA_DOCUMENT_ESBORRAR,
 					documentCodi);
 		} else {
-			expedientLoggerHelper.afegirLogExpedientPerProces(
+			auditoriaAccioHelper.registrarAccioProces(
 					expedient.getId(),
 					task.getProcessInstanceId(),
-					ExpedientLogAccioTipus.PROCES_DOCUMENT_ESBORRAR,
+					AuditoriaAccioTipus.PROCES_DOCUMENT_ESBORRAR,
 					documentCodi);
 		}
 		
@@ -1063,14 +1063,14 @@ public class TascaServiceImpl implements TascaService {
 			documentCodi);
 		boolean creat = (documentStore == null);
 		if (creat) {
-			expedientLoggerHelper.afegirLogExpedientPerTasca(
+			auditoriaAccioHelper.registrarAccioTasca(
 					taskInstanceId,
-					ExpedientLogAccioTipus.TASCA_DOCUMENT_AFEGIR,
+					AuditoriaAccioTipus.TASCA_DOCUMENT_AFEGIR,
 					documentCodi);
 		} else {
-			expedientLoggerHelper.afegirLogExpedientPerTasca(
+			auditoriaAccioHelper.registrarAccioTasca(
 					taskInstanceId,
-					ExpedientLogAccioTipus.TASCA_DOCUMENT_MODIFICAR,
+					AuditoriaAccioTipus.TASCA_DOCUMENT_MODIFICAR,
 					documentCodi);
 		}
 		String arxiuNomAntic = (documentStore != null) ? documentStore.getArxiuNom() : null;
@@ -1114,10 +1114,10 @@ public class TascaServiceImpl implements TascaService {
 				true,
 				true);
 		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(task.getProcessInstanceId());
-		expedientLoggerHelper.afegirLogExpedientPerTasca(
+		auditoriaAccioHelper.registrarAccioTasca(
 				taskInstanceId,
 				expedient.getId(),
-				ExpedientLogAccioTipus.TASCA_FORM_GUARDAR,
+				AuditoriaAccioTipus.TASCA_FORM_GUARDAR,
 				null,
 				usuari);
 		Tasca tasca = tascaRepository.findByBpmNameAndDefinicioProcesBpmId(
@@ -1152,10 +1152,10 @@ public class TascaServiceImpl implements TascaService {
 				true,
 				true);
 		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(task.getProcessInstanceId());
-		expedientLoggerHelper.afegirLogExpedientPerTasca(
+		auditoriaAccioHelper.registrarAccioTasca(
 				taskInstanceId,
 				expedient.getId(),
-				ExpedientLogAccioTipus.TASCA_FORM_VALIDAR,
+				AuditoriaAccioTipus.TASCA_FORM_VALIDAR,
 				null,
 				usuari);
 		Tasca tasca = tascaRepository.findByBpmNameAndDefinicioProcesBpmId(
@@ -1181,10 +1181,10 @@ public class TascaServiceImpl implements TascaService {
 				true,
 				true);
 		Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(task.getProcessInstanceId());
-		expedientLoggerHelper.afegirLogExpedientPerTasca(
+		auditoriaAccioHelper.registrarAccioTasca(
 				tascaId,
 				expedient.getId(),
-				ExpedientLogAccioTipus.TASCA_FORM_RESTAURAR,
+				AuditoriaAccioTipus.TASCA_FORM_RESTAURAR,
 				null,
 				usuari);
 		tascaHelper.restaurarTasca(tascaId);
@@ -1260,10 +1260,10 @@ public class TascaServiceImpl implements TascaService {
 			tascaHelper.refreshExpedientTasca(taskInstanceId);
 			tascaHelper.marcarFinalitzarSegonPla(taskInstanceId, marcadaFinalitzar, outcome, rols);
 			checkFinalitzarSegonPla(taskInstanceId, marcadaFinalitzar);
-			expedientLoggerHelper.afegirLogExpedientPerTasca(
+			auditoriaAccioHelper.registrarAccioTasca(
 					taskInstanceId,
 					expedient.getId(),
-					ExpedientLogAccioTipus.TASCA_MARCAR_FINALITZAR,
+					AuditoriaAccioTipus.TASCA_MARCAR_FINALITZAR,
 					outcome,
 					usuari);
 		} else {
@@ -1413,10 +1413,10 @@ public class TascaServiceImpl implements TascaService {
 		countTipexp.inc();
 		ThreadLocalInfo.clearProcessInstanceFinalitzatIds();
 		try {
-			ExpedientLog expedientLog = expedientLoggerHelper.afegirLogExpedientPerTasca(
+			AuditoriaAccio accioAuditoria = auditoriaAccioHelper.registrarAccioTasca(
 					tascaId,
 					expedient.getId(),
-					ExpedientLogAccioTipus.TASCA_COMPLETAR,
+					AuditoriaAccioTipus.TASCA_COMPLETAR,
 					outcome,
 					usuari);
 
@@ -1444,9 +1444,9 @@ public class TascaServiceImpl implements TascaService {
 				}
 				tascaHelper.deleteDelegationInfo(taskOriginal);
 			}
-			actualitzarTerminisIAlertes(tascaId, expedientLog.getExpedient());
+			actualitzarTerminisIAlertes(tascaId, accioAuditoria.getExpedient());
 			expedientHelper.verificarFinalitzacioExpedient(
-					expedientLog.getExpedient());
+					accioAuditoria.getExpedient());
 			Tasca tasca = tascaRepository.findByBpmNameAndDefinicioProcesBpmId(
 					task.getTaskName(),
 					task.getProcessDefinitionId());
@@ -1488,9 +1488,9 @@ public class TascaServiceImpl implements TascaService {
 				true);
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 		String usuari = auth.getName();
-		expedientLoggerHelper.afegirLogExpedientPerTasca(
+		auditoriaAccioHelper.registrarAccioTasca(
 				task,
-				ExpedientLogAccioTipus.TASCA_ACCIO_EXECUTAR,
+				AuditoriaAccioTipus.TASCA_ACCIO_EXECUTAR,
 				accio,
 				usuari);
 		// Executa l'acció de la instància de la tasca

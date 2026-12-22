@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 import es.caib.helium.commons.dto.PermisDto;
 import es.caib.helium.commons.utils.EntornActual;
 import es.caib.helium.persistence.entity.DefinicioProces;
-import es.caib.helium.persistence.entity.ExpedientLog;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  * als permisos i a la configuració de l'entorn i de l'aplicació. Les crida {@link AuditoriaAspecte} després de
  * cada mètode d'escriptura dels serveis de disseny i administració.
  *
- * <p>Cada acció és una fila de {@code hel_expedient_log} sense expedient, amb el tipus d'expedient i l'entorn
+ * <p>Cada acció és una fila de {@code hel_auditoria_accio} sense expedient, amb el tipus d'expedient i l'entorn
  * afectats (es veu a la pantalla d'auditoria transversal) i la cadena de segells del tipus o de l'entorn. La descripció
  * és el servei i el mètode, amb el codi de l'element si se'n pot obtenir, i els paràmetres en resum (identificadors,
  * codis, noms i, per als permisos, a qui s'atorguen i quins). No s'hi desen continguts (fitxers, scripts...).</p>
@@ -93,20 +93,20 @@ public class AuditoriaAdminHelper {
 				}
 			}
 			ambit.completar(expedientTipusRepository, definicioProcesRepository);
-			ExpedientLogAccioTipus tipus = metode.toLowerCase().contains("permis")
-					? ExpedientLogAccioTipus.ADMIN_PERMIS
+			AuditoriaAccioTipus tipus = metode.toLowerCase().contains("permis")
+					? AuditoriaAccioTipus.ADMIN_PERMIS
 					: CONFIGURACIO.matcher(servei).matches()
-							? ExpedientLogAccioTipus.ADMIN_CONFIGURACIO
-							: ExpedientLogAccioTipus.ADMIN_DISSENY;
+							? AuditoriaAccioTipus.ADMIN_CONFIGURACIO
+							: AuditoriaAccioTipus.ADMIN_DISSENY;
 			String objectiu = servei.replace("ServiceImpl", "") + "." + metode;
-			ExpedientLog fila = new ExpedientLog(null, RetrocesHelper.usuariActual(), objectiu, tipus);
+			AuditoriaAccio fila = new AuditoriaAccio(null, RetrocesHelper.usuariActual(), objectiu, tipus);
 			fila.setExpedientTipusId(ambit.tipusId);
 			fila.setEntornId(ambit.entornId);
 			fila.setDescripcio(codi != null ? objectiu + " (" + codi + ")" : objectiu);
 			fila.setAccioParams(parametres.length() > 0
 					? parametres.length() > MAX_PARAMETRES ? parametres.substring(0, MAX_PARAMETRES) + "…" : parametres.toString()
 					: null);
-			retrocesHelper.desarLog(fila);
+			retrocesHelper.desarAccio(fila);
 		} catch (Exception ex) {
 			log.warn("No s'ha pogut auditar l'acció d'administració {}: {}", punt.getSignature().toShortString(), ex.getMessage());
 		}

@@ -5,7 +5,7 @@ package es.caib.helium.commons.dto;
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
-public enum ExpedientLogCategoriaEnumDto {
+public enum AuditoriaCategoriaEnumDto {
 	TRAMITACIO,
 	DADES,
 	DOCUMENTS,

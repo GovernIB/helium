@@ -25,7 +25,7 @@ import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExceptionHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.PaginacioHelper;
 import es.caib.helium.logic.helper.PluginHelper;
 import es.caib.helium.logic.helper.UsuariActualHelper;
@@ -36,7 +36,7 @@ import es.caib.helium.persistence.common.ThreadLocalInfo;
 import es.caib.helium.persistence.entity.Alerta;
 import es.caib.helium.persistence.entity.DocumentStore;
 import es.caib.helium.persistence.entity.Expedient;
-import es.caib.helium.persistence.entity.ExpedientLog;
+import es.caib.helium.persistence.entity.AuditoriaAccio;
 import es.caib.helium.persistence.entity.Portasignatures;
 import es.caib.helium.persistence.repository.AlertaRepository;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
@@ -59,7 +59,7 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 	@Autowired private ExceptionHelper exceptionHelper;
 	@Autowired private ExpedientTipusService expedientTipusService;
 	@Autowired private WorkflowEngineApi workflowEngineApi;
-	@Autowired private ExpedientLoggerHelper expedientLogHelper;
+	@Autowired private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Autowired private ExpedientHelper expedientHelper;
 	@Autowired private AlertaRepository alertaRepository;
 
@@ -298,10 +298,10 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 					// Processa els documents signats
 					try {
 						ThreadLocalInfo.clearProcessInstanceFinalitzatIds();
-						expedientLogHelper.afegirLogExpedientPerProces(
+						auditoriaAccioHelper.registrarAccioProces(
 							expedient.getId(),
 							processInstanceId,
-							ExpedientLog.ExpedientLogAccioTipus.PROCES_DOCUMENT_PORTAFIRMES,
+							AuditoriaAccio.AuditoriaAccioTipus.PROCES_DOCUMENT_PORTAFIRMES,
 							Boolean.toString(true));
 						if (portasignatures.getDataSignalIntent() == null)
 							portasignatures.setDataSignalIntent(new Date());
@@ -339,10 +339,10 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 					(PortafirmesEstatEnum.ERROR.equals(portasignatures.getEstat()) && Portasignatures.Transicio.REBUTJAT.equals(portasignatures.getTransition()))) {
 					// Processa els documents rebutjats
 					try {
-						expedientLogHelper.afegirLogExpedientPerProces(
+						auditoriaAccioHelper.registrarAccioProces(
 							portasignatures.getExpedient().getId(),
 							processInstanceId,
-							ExpedientLog.ExpedientLogAccioTipus.PROCES_DOCUMENT_PORTAFIRMES,
+							AuditoriaAccio.AuditoriaAccioTipus.PROCES_DOCUMENT_PORTAFIRMES,
 							Boolean.toString(false));
 						Expedient expedientKo = portasignatures.getExpedient();
 						boolean senyal = expedientKo != null

@@ -28,7 +28,7 @@
 		<input type="hidden" name="id" value="${param.id}"/>
 		
 		<div class="form-group">
-		    <label for="scriptProcessId"><spring:message code="expedient.log.objecte.PROCES"/></label>
+		    <label for="scriptProcessId"><spring:message code="auditoria.objecte.PROCES"/></label>
 			<select id="scriptProcessId" name="scriptProcessId">
 				<c:forEach var="proces" items="${processos}">
 					<option value="${proces.id}" <c:if test="${proces.instanciaProcesPareId == null}"> selected</c:if>>

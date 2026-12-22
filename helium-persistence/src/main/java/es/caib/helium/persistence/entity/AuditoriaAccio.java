@@ -25,7 +25,7 @@ import javax.persistence.Transient;
 
 import org.hibernate.annotations.ForeignKey;
 
-import es.caib.helium.commons.dto.ExpedientLogCategoriaEnumDto;
+import es.caib.helium.commons.dto.AuditoriaCategoriaEnumDto;
 import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
 
 /**
@@ -34,14 +34,14 @@ import es.caib.helium.commons.dto.OrigenOperacioEnumDto;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Entity
-@Table(name="hel_expedient_log")
-public class ExpedientLog implements Serializable, GenericEntity<Long> {
+@Table(name="hel_auditoria_accio")
+public class AuditoriaAccio implements Serializable, GenericEntity<Long> {
 
 	private static int MAX_PARAMETERS_LENGTH = 2048;
 	private static final int MAX_ERROR_LENGTH = 1024;
 	private static final int MAX_DESCRIPCIO_LENGTH = 1024;
 
-	public enum ExpedientLogAccioTipus {
+	public enum AuditoriaAccioTipus {
 		PROCES_VARIABLE_CREAR,			// 0
 		PROCES_VARIABLE_MODIFICAR,
 		PROCES_VARIABLE_ESBORRAR,
@@ -115,33 +115,23 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		}
 
 	/** Resultat d'una operació. */
-	public enum ExpedientLogResultat {
+	public enum AuditoriaAccioResultat {
 		OK,
 		ERROR}
-
-	public enum ExpedientLogEstat {
-		NORMAL,
-		RETROCEDIT,
-		IGNORAR,
-		BLOCAR,
-		RETROCEDIT_TASQUES}
 
 	private Long id;
 	private String usuari;
 	private String accioParams;
 	private Date data = new Date();
 	private String targetId;
-	private Long bpmLogId;
 	private String processInstanceId;
-	private ExpedientLogEstat estat = ExpedientLogEstat.NORMAL;
-	private ExpedientLogAccioTipus accioTipus;
+	private AuditoriaAccioTipus accioTipus;
 	private Expedient expedient;
-	private Long iniciadorRetroces;
 
 	// Auditoria
-	private ExpedientLogCategoriaEnumDto categoria;
+	private AuditoriaCategoriaEnumDto categoria;
 	private OrigenOperacioEnumDto origen;
-	private ExpedientLogResultat resultat = ExpedientLogResultat.OK;
+	private AuditoriaAccioResultat resultat = AuditoriaAccioResultat.OK;
 	private String error;
 	private String descripcio;
 	private String resumCanvis;
@@ -169,12 +159,12 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	/** SHA-256 del resum de canvis en segellar: la degradació l'esborra però el segell continua verificable. */
 	private String resumHash;
 
-	public ExpedientLog() {}
-	public ExpedientLog(
+	public AuditoriaAccio() {}
+	public AuditoriaAccio(
 			Expedient expedient,
 			String usuari,
 			String targetId,
-			ExpedientLogAccioTipus accioTipus) {
+			AuditoriaAccioTipus accioTipus) {
 		this.expedient = expedient;
 		this.usuari = usuari;
 		this.targetId = targetId;
@@ -183,8 +173,8 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	}
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.TABLE, generator="gen_expedient_log")
-	@TableGenerator(name="gen_expedient_log", table="hel_idgen", pkColumnName="taula", valueColumnName="valor")
+	@GeneratedValue(strategy = GenerationType.TABLE, generator="gen_auditoria_accio")
+	@TableGenerator(name="gen_auditoria_accio", table="hel_idgen", pkColumnName="taula", valueColumnName="valor")
 	@Column(name="id")
 	public Long getId() {
 		return id;
@@ -233,14 +223,6 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		this.targetId = targetId;
 	}
 
-	@Column(name="bpm_logid")
-	public Long getBpmLogId() {
-		return bpmLogId;
-	}
-	public void setBpmLogId(Long bpmLogId) {
-		this.bpmLogId = bpmLogId;
-	}
-
 	@Column(name="process_instance_id")
 	public String getProcessInstanceId() {
 		return processInstanceId;
@@ -249,19 +231,11 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		this.processInstanceId = processInstanceId;
 	}
 
-	@Column(name="estat", nullable=false)
-	public ExpedientLogEstat getEstat() {
-		return estat;
-	}
-	public void setEstat(ExpedientLogEstat estat) {
-		this.estat = estat;
-	}
-
 	@Column(name="accio_tipus", nullable=false)
-	public ExpedientLogAccioTipus getAccioTipus() {
+	public AuditoriaAccioTipus getAccioTipus() {
 		return accioTipus;
 	}
-	public void setAccioTipus(ExpedientLogAccioTipus accioTipus) {
+	public void setAccioTipus(AuditoriaAccioTipus accioTipus) {
 		this.accioTipus = accioTipus;
 		this.categoria = categoriaPer(accioTipus);
 	}
@@ -269,7 +243,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	/** Null si l'expedient s'ha esborrat (la traça es conserva amb el número desnormalitzat). */
 	@ManyToOne(optional=true)
 	@JoinColumn(name="expedient_id")
-	@ForeignKey(name="hel_expedient_logs_fk")
+	@ForeignKey(name="hel_auditoria_accio_exp_fk")
 	public Expedient getExpedient() {
 		return expedient;
 	}
@@ -277,20 +251,12 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		this.expedient = expedient;
 	}
 
-	@Column(name="ini_retroces", nullable=true)
-	public Long getIniciadorRetroces() {
-		return iniciadorRetroces;
-	}
-	public void setIniciadorRetroces(Long iniciadorRetroces) {
-		this.iniciadorRetroces = iniciadorRetroces;
-	}
-
 	@Column(name="categoria", length=32)
 	@Enumerated(EnumType.STRING)
-	public ExpedientLogCategoriaEnumDto getCategoria() {
+	public AuditoriaCategoriaEnumDto getCategoria() {
 		return categoria;
 	}
-	public void setCategoria(ExpedientLogCategoriaEnumDto categoria) {
+	public void setCategoria(AuditoriaCategoriaEnumDto categoria) {
 		this.categoria = categoria;
 	}
 
@@ -305,10 +271,10 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 
 	@Column(name="resultat", length=16)
 	@Enumerated(EnumType.STRING)
-	public ExpedientLogResultat getResultat() {
+	public AuditoriaAccioResultat getResultat() {
 		return resultat;
 	}
-	public void setResultat(ExpedientLogResultat resultat) {
+	public void setResultat(AuditoriaAccioResultat resultat) {
 		this.resultat = resultat;
 	}
 
@@ -467,7 +433,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 	}
 
 	/** Tipologia agrupada de cada tipus d'acció. */
-	public static ExpedientLogCategoriaEnumDto categoriaPer(ExpedientLogAccioTipus tipus) {
+	public static AuditoriaCategoriaEnumDto categoriaPer(AuditoriaAccioTipus tipus) {
 		if (tipus == null) {
 			return null;
 		}
@@ -478,7 +444,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 			case TASCA_FORM_GUARDAR:
 			case TASCA_FORM_VALIDAR:
 			case TASCA_FORM_RESTAURAR:
-				return ExpedientLogCategoriaEnumDto.DADES;
+				return AuditoriaCategoriaEnumDto.DADES;
 			case PROCES_DOCUMENT_AFEGIR:
 			case PROCES_DOCUMENT_MODIFICAR:
 			case PROCES_DOCUMENT_ESBORRAR:
@@ -489,14 +455,14 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 			case TASCA_DOCUMENT_MODIFICAR:
 			case TASCA_DOCUMENT_ESBORRAR:
 			case TASCA_DOCUMENT_SIGNAR:
-				return ExpedientLogCategoriaEnumDto.DOCUMENTS;
+				return AuditoriaCategoriaEnumDto.DOCUMENTS;
 			case PROCES_DOCUMENT_PORTAFIRMES:
-				return ExpedientLogCategoriaEnumDto.INTEGRACIO;
+				return AuditoriaCategoriaEnumDto.INTEGRACIO;
 			case PROCES_SCRIPT_EXECUTAR:
 			case TASCA_ACCIO_EXECUTAR:
 			case EXPEDIENT_ACCIO:
 			case PROCES_EXECUCIO_AUTOMATICA:
-				return ExpedientLogCategoriaEnumDto.EXECUCIO;
+				return AuditoriaCategoriaEnumDto.EXECUCIO;
 			case TASCA_REASSIGNAR:
 			case TASCA_COMPLETAR:
 			case TASCA_SUSPENDRE:
@@ -505,86 +471,86 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 			case TASCA_MARCAR_FINALITZAR:
 			case PROCES_LLAMAR_SUBPROCES:
 			case EXPEDIENT_TOKEN_REDIRIGIR:
-				return ExpedientLogCategoriaEnumDto.TRAMITACIO;
+				return AuditoriaCategoriaEnumDto.TRAMITACIO;
 			case TERMINI_INICIAR:
 			case TERMINI_PAUSAR:
 			case TERMINI_CONTINUAR:
 			case TERMINI_CANCELAR:
 			case TERMINI_MODIFICAR:
-				return ExpedientLogCategoriaEnumDto.TERMINIS;
+				return AuditoriaCategoriaEnumDto.TERMINIS;
 			case EXPEDIENT_RETROCEDIR:
 			case EXPEDIENT_RETROCEDIR_TASQUES:
 			case EXPEDIENT_RETROCEDIR_FLUX:
 			case EXPEDIENT_REFER:
 			case RETROCES_PURGAR:
-				return ExpedientLogCategoriaEnumDto.RETROCES;
+				return AuditoriaCategoriaEnumDto.RETROCES;
 			case PROCES_ACTUALITZAR:
 			case EXPEDIENT_MIGRAR_ARXIU:
 			case ANOTACIO_RELACIONAR:
 			case ADMIN_CONFIGURACIO:
-				return ExpedientLogCategoriaEnumDto.ADMINISTRACIO;
+				return AuditoriaCategoriaEnumDto.ADMINISTRACIO;
 			case INTERESSAT_CREAR:
 			case INTERESSAT_MODIFICAR:
 			case INTERESSAT_ESBORRAR:
-				return ExpedientLogCategoriaEnumDto.INTERESSATS;
+				return AuditoriaCategoriaEnumDto.INTERESSATS;
 			case ADMIN_DISSENY:
-				return ExpedientLogCategoriaEnumDto.DISSENY;
+				return AuditoriaCategoriaEnumDto.DISSENY;
 			case ADMIN_PERMIS:
-				return ExpedientLogCategoriaEnumDto.PERMISOS;
+				return AuditoriaCategoriaEnumDto.PERMISOS;
 			default:
-				return ExpedientLogCategoriaEnumDto.EXPEDIENT;
+				return AuditoriaCategoriaEnumDto.EXPEDIENT;
 		}
 	}
 
 	@Transient
 	public boolean isTargetTasca() {
-		return	accioTipus.equals(ExpedientLogAccioTipus.TASCA_REASSIGNAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_FORM_GUARDAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_FORM_VALIDAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_FORM_RESTAURAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_DOCUMENT_AFEGIR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_DOCUMENT_MODIFICAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_DOCUMENT_ESBORRAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_DOCUMENT_SIGNAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_COMPLETAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_SUSPENDRE) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_CONTINUAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_CANCELAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_ACCIO_EXECUTAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.TASCA_MARCAR_FINALITZAR);
+		return	accioTipus.equals(AuditoriaAccioTipus.TASCA_REASSIGNAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_FORM_GUARDAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_FORM_VALIDAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_FORM_RESTAURAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_DOCUMENT_AFEGIR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_DOCUMENT_MODIFICAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_DOCUMENT_ESBORRAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_DOCUMENT_SIGNAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_COMPLETAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_SUSPENDRE) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_CONTINUAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_CANCELAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_ACCIO_EXECUTAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.TASCA_MARCAR_FINALITZAR);
 	}
 	@Transient
 	public boolean isTargetProces() {
-		return	accioTipus.equals(ExpedientLogAccioTipus.PROCES_VARIABLE_CREAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_VARIABLE_MODIFICAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_VARIABLE_ESBORRAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_DOCUMENT_AFEGIR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_DOCUMENT_MODIFICAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_DOCUMENT_ESBORRAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_DOCUMENT_ADJUNTAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_DOCUMENT_PORTAFIRMES) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_SCRIPT_EXECUTAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_ACTUALITZAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.PROCES_DOCUMENT_FIRMAR);
+		return	accioTipus.equals(AuditoriaAccioTipus.PROCES_VARIABLE_CREAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_VARIABLE_MODIFICAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_VARIABLE_ESBORRAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_DOCUMENT_AFEGIR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_DOCUMENT_MODIFICAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_DOCUMENT_ESBORRAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_DOCUMENT_ADJUNTAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_DOCUMENT_PORTAFIRMES) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_SCRIPT_EXECUTAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_ACTUALITZAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.PROCES_DOCUMENT_FIRMAR);
 	}
 	@Transient
 	public boolean isTargetExpedient() {
-		return	accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_INICIAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_ATURAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_ANULAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_REPRENDRE) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RELACIO_AFEGIR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RELACIO_ESBORRAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_ACCIO) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_FINALITZAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_DESFINALITZAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_MIGRAR_ARXIU) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX) ||
-				accioTipus.equals(ExpedientLogAccioTipus.ANOTACIO_RELACIONAR) ||
-				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR);
+		return	accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_INICIAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_MODIFICAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_ATURAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_ANULAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_REPRENDRE) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_RELACIO_AFEGIR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_RELACIO_ESBORRAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_ACCIO) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_FINALITZAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_DESFINALITZAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_MIGRAR_ARXIU) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX) ||
+				accioTipus.equals(AuditoriaAccioTipus.ANOTACIO_RELACIONAR) ||
+				accioTipus.equals(AuditoriaAccioTipus.EXPEDIENT_ESTAT_CANVIAR);
 	}
 
 	@Override
@@ -609,7 +575,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 			return false;
 		if (getClass() != obj.getClass())
 			return false;
-		ExpedientLog other = (ExpedientLog) obj;
+		AuditoriaAccio other = (AuditoriaAccio) obj;
 		if (accioParams == null) {
 			if (other.accioParams != null)
 				return false;

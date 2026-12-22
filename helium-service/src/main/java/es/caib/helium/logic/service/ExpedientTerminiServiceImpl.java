@@ -1,7 +1,7 @@
 package es.caib.helium.logic.service;
 
-import es.caib.helium.logic.helper.ExpedientLoggerHelper;
-import es.caib.helium.persistence.entity.ExpedientLog.ExpedientLogAccioTipus;
+import es.caib.helium.logic.helper.AuditoriaAccioHelper;
+import es.caib.helium.persistence.entity.AuditoriaAccio.AuditoriaAccioTipus;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -56,7 +56,7 @@ import es.caib.helium.logic.security.ExtendedPermission;
 public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 	@javax.annotation.Resource
 	@org.springframework.context.annotation.Lazy
-	private ExpedientLoggerHelper expedientLoggerHelper;
+	private AuditoriaAccioHelper auditoriaAccioHelper;
 
 
 	@Resource
@@ -194,7 +194,7 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 				false);
 		terminiIniciat.setDataAturada(data);
 		suspendTimers(terminiIniciat);
-		registrarTermini(expedient.getId(), processInstanceId, ExpedientLogAccioTipus.TERMINI_PAUSAR, terminiIniciat);
+		registrarTermini(expedient.getId(), processInstanceId, AuditoriaAccioTipus.TERMINI_PAUSAR, terminiIniciat);
 	}
 
 	/**
@@ -229,7 +229,7 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 		terminiIniciat.setDiesAturat(terminiIniciat.getDiesAturat() + diesAturat);
 		terminiIniciat.setDataAturada(null);
 		resumeTimers(terminiIniciat);
-		registrarTermini(expedient.getId(), processInstanceId, ExpedientLogAccioTipus.TERMINI_CONTINUAR, terminiIniciat);
+		registrarTermini(expedient.getId(), processInstanceId, AuditoriaAccioTipus.TERMINI_CONTINUAR, terminiIniciat);
 	}
 
 	/**
@@ -262,7 +262,7 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 				false);
 		terminiIniciat.setDataCancelacio(data);
 		suspendTimers(terminiIniciat);
-		registrarTermini(expedient.getId(), processInstanceId, ExpedientLogAccioTipus.TERMINI_CANCELAR, terminiIniciat);
+		registrarTermini(expedient.getId(), processInstanceId, AuditoriaAccioTipus.TERMINI_CANCELAR, terminiIniciat);
 	}
 
 	/**
@@ -553,9 +553,9 @@ public class ExpedientTerminiServiceImpl implements ExpedientTerminiService {
 	private void registrarTermini(
 			Long expedientId,
 			String processInstanceId,
-			ExpedientLogAccioTipus tipus,
+			AuditoriaAccioTipus tipus,
 			TerminiIniciat terminiIniciat) {
-		expedientLoggerHelper.afegirLogExpedientPerProces(
+		auditoriaAccioHelper.registrarAccioProces(
 				expedientId,
 				processInstanceId,
 				tipus,

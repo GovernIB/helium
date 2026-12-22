@@ -89,12 +89,12 @@
                             <td><c:if test="${not empty versio.arxiuVersio}"><spring:message code="expedient.document.versions.retroces.arxiu" arguments="${versio.arxiuVersio}"/></c:if></td>
                             <td style="white-space: nowrap;">
                                 <a class="btn btn-default btn-sm" title="<spring:message code='comu.boto.descarregar'/>"
-                                   href="<c:url value='/expedient/${expedientId}/proces/${processInstanceId}/document/${documentStoreId}/versionsRetroces/${versio.logId}/descarregar'/>">
+                                   href="<c:url value='/expedient/${expedientId}/proces/${processInstanceId}/document/${documentStoreId}/versionsRetroces/${versio.accioId}/descarregar'/>">
                                     <span class="fa fa-download"></span>
                                 </a>
                                 <c:if test="${empty versionsRetroces.motiu}">
                                     <form method="post" style="display: inline;"
-                                          action="<c:url value='/modal/expedient/${expedientId}/proces/${processInstanceId}/document/${documentStoreId}/versionsRetroces/${versio.logId}/restaurar'/>">
+                                          action="<c:url value='/modal/expedient/${expedientId}/proces/${processInstanceId}/document/${documentStoreId}/versionsRetroces/${versio.accioId}/restaurar'/>">
                                         <button type="submit" class="btn btn-primary btn-sm"
                                                 onclick="return webutilConfirmarClic(this, '<spring:message code="expedient.document.versions.retroces.confirmar" javaScriptEscape="true"/>');">
                                             <span class="fa fa-undo"></span>&nbsp;<spring:message code="expedient.document.versions.retroces.restaurar"/>
