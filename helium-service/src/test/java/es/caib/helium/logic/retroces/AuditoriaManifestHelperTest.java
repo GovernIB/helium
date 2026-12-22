@@ -59,7 +59,7 @@ public class AuditoriaManifestHelperTest {
 
 	@BeforeEach
 	void setUp() {
-		MagatzemFitxers.configurar(null);
+		MagatzemFitxers.setPlugin(null);
 		when(config.isManifestSignar()).thenReturn(false);
 		when(auditoriaManifestRepository.save(any())).thenAnswer(inv -> {
 			AuditoriaManifest manifest = inv.getArgument(0);
@@ -81,7 +81,7 @@ public class AuditoriaManifestHelperTest {
 
 	@AfterEach
 	void tearDown() {
-		MagatzemFitxers.configurar(null);
+		MagatzemFitxers.setPlugin(null);
 	}
 
 	@Test
@@ -126,7 +126,7 @@ public class AuditoriaManifestHelperTest {
 
 	@Test
 	void ambSignaturaEsSignaIEsDesaAlSistemaDeFitxers(@org.junit.jupiter.api.io.TempDir java.nio.file.Path arrel) {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		when(config.isManifestSignar()).thenReturn(true);
 		FirmaResposta resposta = new FirmaResposta();
 		resposta.setContingut(new byte[] {1, 2, 3});

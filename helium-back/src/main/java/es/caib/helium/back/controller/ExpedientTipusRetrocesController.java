@@ -37,12 +37,10 @@ public class ExpedientTipusRetrocesController extends BaseExpedientTipusControll
 
 	@Autowired
 	private ParametreService parametreService;
-	@Autowired
-	private org.springframework.core.env.Environment environment;
 
 	/** Si la informació de retrocés va al sistema de fitxers (llavors no es mostren els llindars de captura). */
 	private boolean retrocesFitxers() {
-		return retrocesFitxers(environment, parametreService.retrocesParametresFind(), parametreService.retrocesParametresDefecte());
+		return retrocesFitxers(parametreService.isEmmagatzematgeExtern(), parametreService.retrocesParametresFind(), parametreService.retrocesParametresDefecte());
 	}
 
 	@RequestMapping(value = "/{expedientTipusId}/retroces")

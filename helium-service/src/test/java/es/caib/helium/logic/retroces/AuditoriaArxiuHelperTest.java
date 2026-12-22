@@ -137,12 +137,12 @@ public class AuditoriaArxiuHelperTest {
 			}
 			return resultat;
 		});
-		MagatzemFitxers.configurar(null);
+		MagatzemFitxers.setPlugin(null);
 	}
 
 	@AfterEach
 	void tearDown() {
-		MagatzemFitxers.configurar(null);
+		MagatzemFitxers.setPlugin(null);
 	}
 
 	@Test
@@ -194,7 +194,7 @@ public class AuditoriaArxiuHelperTest {
 
 	@Test
 	void ambSistemaDeFitxersElsBlocsVanAlSegmentDelTipusIElSegmentEsUnGzipValid() throws Exception {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(files());
 		helper.arxivar(1L);
 		when(auditoriaAccioRepository.findAmbExpedientIdOrdenatsPerData(1L)).thenReturn(

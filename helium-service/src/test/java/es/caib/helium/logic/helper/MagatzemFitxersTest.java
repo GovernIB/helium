@@ -32,7 +32,7 @@ class MagatzemFitxersTest {
 
 	@AfterEach
 	void netejar() {
-		MagatzemFitxers.configurar(null);
+		MagatzemFitxers.setPlugin(null);
 		MagatzemFitxers.setResolutor(null);
 		MagatzemFitxers.setAbast(null);
 		MagatzemFitxers.setRetroces(false);
@@ -52,7 +52,7 @@ class MagatzemFitxersTest {
 
 	@Test
 	void ambArrelElContingutVaALaCarpetaDeLExpedient() throws Exception {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setAbast(MagatzemFitxers.Abast.TOTS);
 		MagatzemFitxers.setResolutor(pid -> pid.equals("pi") ? "REG_FLOW/2026/0001" : null);
 		DocumentStore document = document("doc");
@@ -68,7 +68,7 @@ class MagatzemFitxersTest {
 
 	@Test
 	void senseExpedientVaAAltresPerMes() {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setAbast(MagatzemFitxers.Abast.TOTS);
 		MagatzemFitxers.setResolutor(pid -> { throw new IllegalStateException("no trobat"); });
 		DocumentStore document = document("doc");
@@ -78,7 +78,7 @@ class MagatzemFitxersTest {
 
 	@Test
 	void elsNomsEsNetegen() {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setAbast(MagatzemFitxers.Abast.TOTS);
 		MagatzemFitxers.setResolutor(pid -> "TIPUS/../../fora");
 		DocumentStore document = new DocumentStore("pi", "doc", new Date(), new Date(), "Sol·licitud d'ajuda 2026.pdf");
@@ -88,7 +88,7 @@ class MagatzemFitxersTest {
 
 	@Test
 	void unContingutNouEsborraElFitxerAnteriorNomesEnConfirmar() {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setAbast(MagatzemFitxers.Abast.TOTS);
 		DocumentStore document = document("doc");
 		document.setArxiuContingut(new byte[] {1});
@@ -104,7 +104,7 @@ class MagatzemFitxersTest {
 
 	@Test
 	void siEsDesfaLaTransaccioEsborraElFitxerNouIConservaLAnterior() {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setAbast(MagatzemFitxers.Abast.TOTS);
 		DocumentStore document = document("doc");
 		document.setArxiuContingut(new byte[] {1});
@@ -119,14 +119,35 @@ class MagatzemFitxersTest {
 
 	@Test
 	void noEsPotLlegirForaDeLArrel() {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setAbast(MagatzemFitxers.Abast.TOTS);
-		assertThrows(IllegalArgumentException.class, () -> MagatzemFitxers.llegir("../fora"));
+		assertThrows(java.io.UncheckedIOException.class, () -> MagatzemFitxers.llegir("../fora"));
+	}
+
+	@Test
+	void elPluginEsCreaAmbLaCarpetaArrelDeLesPropietats() {
+		new MagatzemFitxers(entorn(java.util.Map.of()));
+		assertNull(MagatzemFitxers.getDescripcio());
+		new MagatzemFitxers(entorn(java.util.Map.of(MagatzemFitxers.PROPIETAT_PLUGIN_ARREL, arrel.toString())));
+		assertTrue(MagatzemFitxers.isActiuRetrocesAuditoria());
+		assertTrue(MagatzemFitxers.getDescripcio().contains(arrel.toString()));
+		// La propietat antiga es continua acceptant.
+		new MagatzemFitxers(entorn(java.util.Map.of(MagatzemFitxers.PROPIETAT_ARREL, arrel.resolve("antiga").toString())));
+		assertTrue(MagatzemFitxers.getDescripcio().contains("antiga"));
+		// Una classe que no implementa el plugin no s'accepta.
+		assertThrows(IllegalStateException.class, () -> new MagatzemFitxers(
+				entorn(java.util.Map.of(MagatzemFitxers.PROPIETAT_PLUGIN_CLASSE, "java.lang.String"))));
+	}
+
+	private static org.springframework.core.env.Environment entorn(java.util.Map<String, Object> propietats) {
+		org.springframework.core.env.StandardEnvironment entorn = new org.springframework.core.env.StandardEnvironment();
+		entorn.getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource("prova", propietats));
+		return entorn;
 	}
 
 	@Test
 	void ambArrelNomesVaAFitxerLAuditoriaIElRetrocesNomesAmbLaPropietat() {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setAbast(null);
 		MagatzemFitxers.setResolutor(new MagatzemFitxers.ResolutorCarpeta() {
 			@Override
@@ -204,7 +225,7 @@ class MagatzemFitxersTest {
 		FitxerNoDisponibleException ex = assertThrows(FitxerNoDisponibleException.class, () -> rellegir(operacio));
 		assertEquals(operacio.getFitxer(), ex.getFitxer());
 		// Sense arrel, tampoc (i no és un error intern)
-		MagatzemFitxers.configurar(null);
+		MagatzemFitxers.setPlugin(null);
 		assertThrows(FitxerNoDisponibleException.class, () -> rellegir(operacio));
 	}
 
@@ -226,7 +247,7 @@ class MagatzemFitxersTest {
 	}
 
 	private void configurarRetroces() {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		MagatzemFitxers.setRetroces(true);
 		PaquetsRetroces.setNode("n1");
 		MagatzemFitxers.setResolutor(new MagatzemFitxers.ResolutorCarpeta() {

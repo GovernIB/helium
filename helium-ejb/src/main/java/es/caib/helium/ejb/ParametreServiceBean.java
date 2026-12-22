@@ -98,6 +98,12 @@ public class ParametreServiceBean extends AbstractServiceEjb<ParametreService> i
 	}
 
 	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public boolean isEmmagatzematgeExtern() {
+		return delegateService.isEmmagatzematgeExtern();
+	}
+
+	@Override
 	@RolesAllowed({"HEL_ADMIN"})
 	public Map<String, String> retrocesParametresUpdate(Map<String, String> valors) {
 		return delegateService.retrocesParametresUpdate(valors);

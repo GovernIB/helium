@@ -1,16 +1,12 @@
 package es.caib.helium.persistence.fitxers;
 
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
-import java.util.concurrent.ConcurrentHashMap;
+
+import es.caib.helium.integracio.plugins.emmagatzematge.ContingutNoTrobatException;
+import es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgeException;
+import es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePlugin;
 
 /**
  * Segments de l'auditoria arxivada: un fitxer per tipus d'expedient, mes i node,
@@ -26,8 +22,6 @@ public final class SegmentsAuditoria {
 	public static final String CARPETA_MANIFESTS = "manifests";
 	/** Subcarpeta dels segments del detall de consultes (retenció pròpia). */
 	public static final String CARPETA_CONSULTES = "consultes";
-
-	private static final ConcurrentHashMap<String, Object> BLOQUEJOS = new ConcurrentHashMap<>();
 
 	private SegmentsAuditoria() {}
 
@@ -45,55 +39,38 @@ public final class SegmentsAuditoria {
 				dia.getYear(), dia.getYear(), dia.getMonthValue(), dia.getDayOfMonth()) + "-" + id + ".json";
 	}
 
-	/** Afegeix un bloc (un membre gzip complet) al segment i en retorna la referència. */
-	static PaquetsRetroces.Referencia afegir(Path arrel, String ruta, byte[] bloc) {
-		Path fitxer = MagatzemFitxers.resoldre(arrel, ruta);
-		synchronized (BLOQUEJOS.computeIfAbsent(fitxer.toString(), k -> new Object())) {
-			try {
-				Files.createDirectories(fitxer.getParent());
-				try (FileChannel canal = FileChannel.open(fitxer, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
-					long posicio = canal.size();
-					ByteBuffer cos = ByteBuffer.wrap(bloc);
-					long p = posicio;
-					while (cos.hasRemaining()) {
-						p += canal.write(cos, p);
-					}
-					canal.force(true);
-					return new PaquetsRetroces.Referencia(ruta, posicio, bloc.length, hash(bloc));
-				}
-			} catch (IOException ex) {
-				throw new java.io.UncheckedIOException("No s'ha pogut desar l'auditoria a " + fitxer, ex);
-			}
+	/** Afegeix el bloc al final del segment i en retorna la referència. */
+	static PaquetsRetroces.Referencia afegir(EmmagatzematgePlugin plugin, String ruta, byte[] bloc) {
+		try {
+			long posicio = plugin.afegir(ruta, bloc);
+			return new PaquetsRetroces.Referencia(ruta, posicio, bloc.length, hash(bloc));
+		} catch (EmmagatzematgeException ex) {
+			throw new java.io.UncheckedIOException(new java.io.IOException(
+					"No s'ha pogut desar l'auditoria a " + ruta + ": " + ex.getMessage(), ex));
 		}
 	}
 
 	/**
-	 * Llegeix un bloc i en comprova el hash.
+	 * Bloc del segment, amb el hash comprovat.
 	 *
-	 * @throws FitxerNoDisponibleException si el fitxer no hi és, no es pot llegir o el hash no coincideix.
+	 * @throws FitxerNoDisponibleException si no es pot llegir o el hash no coincideix.
 	 */
-	static byte[] llegir(Path arrel, String ruta, long posicio, int longitud, String hash) {
-		Path fitxer = MagatzemFitxers.resoldre(arrel, ruta);
-		try (FileChannel canal = FileChannel.open(fitxer, StandardOpenOption.READ)) {
-			ByteBuffer buffer = ByteBuffer.allocate(longitud);
-			long p = posicio;
-			while (buffer.hasRemaining()) {
-				int llegits = canal.read(buffer, p);
-				if (llegits < 0) {
-					throw new FitxerNoDisponibleException(ruta, "el bloc és incomplet");
-				}
-				p += llegits;
-			}
-			byte[] bloc = buffer.array();
-			if (hash != null && !hash.equalsIgnoreCase(hash(bloc))) {
-				throw new FitxerNoDisponibleException(ruta, "el hash del bloc no coincideix");
-			}
-			return bloc;
-		} catch (NoSuchFileException ex) {
+	static byte[] llegir(EmmagatzematgePlugin plugin, String ruta, long posicio, int longitud, String hash) {
+		byte[] bloc;
+		try {
+			bloc = plugin.llegir(ruta, posicio, longitud);
+		} catch (ContingutNoTrobatException ex) {
 			throw new FitxerNoDisponibleException(ruta, "el fitxer no existeix");
-		} catch (IOException ex) {
+		} catch (RuntimeException ex) {
 			throw new FitxerNoDisponibleException(ruta, ex.getMessage());
 		}
+		if (bloc == null || bloc.length != longitud) {
+			throw new FitxerNoDisponibleException(ruta, "el bloc és incomplet");
+		}
+		if (hash != null && !hash.equalsIgnoreCase(hash(bloc))) {
+			throw new FitxerNoDisponibleException(ruta, "el hash del bloc no coincideix");
+		}
+		return bloc;
 	}
 
 	/** SHA-256 en hexadecimal. */

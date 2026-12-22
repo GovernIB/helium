@@ -30,11 +30,13 @@ public class RetrocesEstatDto implements Serializable {
 	private String purgaError;
 	private List<Tipus> tipus = new ArrayList<>();
 
-	/** Si les operacions noves desen la informació de retrocés al sistema de fitxers. */
+	/** Si les operacions noves desen la informació de retrocés a l'emmagatzematge extern. */
 	private boolean fitxersActiu;
-	/** Si la carpeta arrel ({@code es.caib.helium.fitxers.arrel}) està configurada. */
-	private boolean fitxersArrel;
-	/** Operacions amb la informació de retrocés al sistema de fitxers. */
+	/** Si hi ha plugin d'emmagatzematge configurat. */
+	private boolean emmagatzematgeExtern;
+	/** Descripció del plugin d'emmagatzematge (per exemple, «Sistema de fitxers: /dades/helium»), o null. */
+	private String emmagatzematgeDescripcio;
+	/** Operacions amb la informació de retrocés a l'emmagatzematge extern. */
 	private long fitxersOperacions;
 	private long fitxersBytes;
 	/** Fitxers referenciats, comprovats i no trobats (la comprovació s'atura passat un temps). */

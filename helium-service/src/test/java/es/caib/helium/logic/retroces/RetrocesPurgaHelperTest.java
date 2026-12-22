@@ -31,7 +31,7 @@ public class RetrocesPurgaHelperTest {
 
 	@AfterEach
 	void netejar() {
-		MagatzemFitxers.configurar(null);
+		MagatzemFitxers.setPlugin(null);
 		if (TransactionSynchronizationManager.isSynchronizationActive()) {
 			TransactionSynchronizationManager.clearSynchronization();
 		}
@@ -48,7 +48,7 @@ public class RetrocesPurgaHelperTest {
 	/** Un fitxer .pack només s'esborra (en confirmar) quan ja no el referencia cap operació. */
 	@Test
 	void nomesEsborraElsFitxersQueJaNoReferenciaCapOperacio() throws Exception {
-		MagatzemFitxers.configurar(arrel);
+		MagatzemFitxers.setPlugin(new es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers(arrel));
 		Path buit = fitxer("retroces/E/T/1/202601-n1.pack");
 		Path usat = fitxer("retroces/E/T/1/202602-n1.pack");
 		RetrocesOperacioRepository repository = mock(RetrocesOperacioRepository.class);

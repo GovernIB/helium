@@ -61,6 +61,12 @@ public interface ParametreService {
 	public Map<String, String> retrocesParametresDefecte();
 
 	/**
+	 * Si hi ha emmagatzematge extern configurat (plugin d'emmagatzematge): la condició per activar
+	 * {@code RETROCES_FITXERS} i per arxivar l'auditoria fora de la base de dades.
+	 */
+	public boolean isEmmagatzematgeExtern();
+
+	/**
 	 * Desa els valors globals dels paràmetres del retrocés i l'auditoria (buit = valor per defecte). Els canvis
 	 * s'apliquen sense reiniciar, i la purga programada es reprograma si en canvia la programació.
 	 *

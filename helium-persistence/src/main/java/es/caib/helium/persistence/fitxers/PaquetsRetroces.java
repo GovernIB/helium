@@ -3,15 +3,13 @@ package es.caib.helium.persistence.fitxers;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.YearMonth;
-import java.util.concurrent.ConcurrentHashMap;
+
+import es.caib.helium.integracio.plugins.emmagatzematge.ContingutNoTrobatException;
+import es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgeException;
+import es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePlugin;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -35,16 +33,14 @@ import lombok.Getter;
 public final class PaquetsRetroces {
 
 	static final byte[] MAGIC = {'H', 'R', 'P', '1'};
-	/** Màgic (4) + log (8) + expedient (8) + longitud (4) + SHA-256 (32). */
+	/** Màgic (4) + acció (8) + expedient (8) + longitud (4) + SHA-256 (32). */
 	public static final int CAPCALERA = 4 + 8 + 8 + 4 + 32;
 	public static final String EXTENSIO = ".pack";
-
-	private static final ConcurrentHashMap<String, Object> BLOQUEJOS = new ConcurrentHashMap<>();
 	private static volatile String node;
 
 	private PaquetsRetroces() {}
 
-	/** On és una entrada: fitxer (relatiu a l'arrel), posició de la capçalera, longitud del contingut i SHA-256. */
+	/** On és una entrada: ruta, posició de la capçalera, longitud del contingut i SHA-256. */
 	@Getter
 	@AllArgsConstructor
 	public static class Referencia {
@@ -80,74 +76,59 @@ public final class PaquetsRetroces {
 				+ String.format("%04d%02d", mes.getYear(), mes.getMonthValue()) + "-" + node() + EXTENSIO;
 	}
 
-	/** Afegeix una entrada al fitxer {@code ruta} i en retorna la referència. */
-	static Referencia afegir(Path arrel, String ruta, long accioId, long expedientId, byte[] contingut) {
-		Path fitxer = MagatzemFitxers.resoldre(arrel, ruta);
+	/**
+	 * Afegeix una entrada (capçalera i contingut, en una sola escriptura) al final de la ruta i en retorna la
+	 * referència.
+	 */
+	static Referencia afegir(EmmagatzematgePlugin plugin, String ruta, long accioId, long expedientId, byte[] contingut) {
 		byte[] hash = sha256(contingut);
-		ByteBuffer capcalera = ByteBuffer.allocate(CAPCALERA);
-		capcalera.put(MAGIC).putLong(accioId).putLong(expedientId).putInt(contingut.length).put(hash).flip();
-		synchronized (BLOQUEJOS.computeIfAbsent(fitxer.toString(), k -> new Object())) {
-			try {
-				Files.createDirectories(fitxer.getParent());
-				try (FileChannel canal = FileChannel.open(fitxer, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
-					long posicio = canal.size();
-					ByteBuffer cos = ByteBuffer.wrap(contingut);
-					long p = posicio;
-					while (capcalera.hasRemaining()) {
-						p += canal.write(capcalera, p);
-					}
-					while (cos.hasRemaining()) {
-						p += canal.write(cos, p);
-					}
-					canal.force(true);
-					return new Referencia(ruta, posicio, contingut.length, hex(hash));
-				}
-			} catch (IOException ex) {
-				throw new java.io.UncheckedIOException("No s'ha pogut desar la informació de retrocés a " + fitxer, ex);
-			}
+		ByteBuffer entrada = ByteBuffer.allocate(CAPCALERA + contingut.length);
+		entrada.put(MAGIC).putLong(accioId).putLong(expedientId).putInt(contingut.length).put(hash).put(contingut);
+		long posicio;
+		try {
+			posicio = plugin.afegir(ruta, entrada.array());
+		} catch (EmmagatzematgeException ex) {
+			throw new java.io.UncheckedIOException(new java.io.IOException(
+					"No s'ha pogut desar la informació de retrocés a " + ruta + ": " + ex.getMessage(), ex));
 		}
+		return new Referencia(ruta, posicio, contingut.length, hex(hash));
 	}
 
 	/**
-	 * Llegeix el contingut d'una entrada i en comprova la capçalera i el hash.
+	 * Llegeix l'entrada que comença a {@code posicio} i en comprova la capçalera i el hash.
 	 *
-	 * @throws FitxerNoDisponibleException si el fitxer no hi és, no es pot llegir o l'entrada no és correcta.
+	 * @throws FitxerNoDisponibleException si no es pot llegir o no és correcta.
 	 */
-	static byte[] llegir(Path arrel, String ruta, long posicio, int longitud, String hash) {
-		Path fitxer = MagatzemFitxers.resoldre(arrel, ruta);
-		try (FileChannel canal = FileChannel.open(fitxer, StandardOpenOption.READ)) {
-			ByteBuffer buffer = ByteBuffer.allocate(CAPCALERA + longitud);
-			long p = posicio;
-			while (buffer.hasRemaining()) {
-				int llegits = canal.read(buffer, p);
-				if (llegits < 0) {
-					throw new FitxerNoDisponibleException(ruta, "l'entrada és incompleta");
-				}
-				p += llegits;
-			}
-			buffer.flip();
-			byte[] magic = new byte[4];
-			buffer.get(magic);
-			buffer.getLong();
-			buffer.getLong();
-			int longitudCapcalera = buffer.getInt();
-			byte[] hashCapcalera = new byte[32];
-			buffer.get(hashCapcalera);
-			if (!java.util.Arrays.equals(magic, MAGIC) || longitudCapcalera != longitud) {
-				throw new FitxerNoDisponibleException(ruta, "la capçalera de l'entrada no és correcta");
-			}
-			byte[] contingut = new byte[longitud];
-			buffer.get(contingut);
-			String calculat = hex(sha256(contingut));
-			if (!calculat.equals(hex(hashCapcalera)) || (hash != null && !calculat.equalsIgnoreCase(hash))) {
-				throw new FitxerNoDisponibleException(ruta, "el hash del contingut no coincideix");
-			}
-			return contingut;
-		} catch (NoSuchFileException ex) {
+	static byte[] llegir(EmmagatzematgePlugin plugin, String ruta, long posicio, int longitud, String hash) {
+		byte[] dades;
+		try {
+			dades = plugin.llegir(ruta, posicio, CAPCALERA + longitud);
+		} catch (ContingutNoTrobatException ex) {
 			throw new FitxerNoDisponibleException(ruta, "el fitxer no existeix");
-		} catch (IOException ex) {
+		} catch (RuntimeException ex) {
 			throw new FitxerNoDisponibleException(ruta, ex.getMessage());
 		}
+		if (dades == null || dades.length != CAPCALERA + longitud) {
+			throw new FitxerNoDisponibleException(ruta, "l'entrada és incompleta");
+		}
+		ByteBuffer buffer = ByteBuffer.wrap(dades);
+		byte[] magic = new byte[4];
+		buffer.get(magic);
+		buffer.getLong();
+		buffer.getLong();
+		int longitudCapcalera = buffer.getInt();
+		byte[] hashCapcalera = new byte[32];
+		buffer.get(hashCapcalera);
+		if (!java.util.Arrays.equals(magic, MAGIC) || longitudCapcalera != longitud) {
+			throw new FitxerNoDisponibleException(ruta, "la capçalera de l'entrada no és correcta");
+		}
+		byte[] contingut = new byte[longitud];
+		buffer.get(contingut);
+		String calculat = hex(sha256(contingut));
+		if (!calculat.equals(hex(hashCapcalera)) || (hash != null && !calculat.equalsIgnoreCase(hash))) {
+			throw new FitxerNoDisponibleException(ruta, "el hash del contingut no coincideix");
+		}
+		return contingut;
 	}
 
 	private static String hex(byte[] bytes) {

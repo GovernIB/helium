@@ -252,7 +252,8 @@ public class RetrocesPurgaHelper {
 	 */
 	private void omplirEstatFitxers(RetrocesEstatDto estat) {
 		estat.setFitxersActiu(MagatzemFitxers.isActiuRetroces());
-		estat.setFitxersArrel(MagatzemFitxers.isActiuRetrocesAuditoria());
+		estat.setEmmagatzematgeExtern(MagatzemFitxers.isActiuRetrocesAuditoria());
+		estat.setEmmagatzematgeDescripcio(MagatzemFitxers.getDescripcio());
 		for (Object[] fila : retrocesOperacioRepository.findEstadistiquesFitxers()) {
 			estat.setFitxersOperacions(((Number) fila[0]).longValue());
 			estat.setFitxersBytes(((Number) fila[1]).longValue());
@@ -262,7 +263,7 @@ public class RetrocesPurgaHelper {
 		}
 		List<String> fitxers = retrocesOperacioRepository.findFitxers();
 		estat.setFitxersReferenciats(fitxers.size());
-		if (!estat.isFitxersArrel()) {
+		if (!estat.isEmmagatzematgeExtern()) {
 			return;
 		}
 		long limit = System.currentTimeMillis() + COMPROVACIO_FITXERS_MS;

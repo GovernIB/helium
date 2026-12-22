@@ -55,11 +55,15 @@
 		</div>
 
 		<c:if test="${estat.fitxersActiu or estat.fitxersOperacions > 0}">
-		<c:set var="fitxersProblema" value="${estat.fitxersNoTrobats > 0 or (estat.fitxersOperacions > 0 and not estat.fitxersArrel)}"/>
+		<c:set var="fitxersProblema" value="${estat.fitxersNoTrobats > 0 or (estat.fitxersOperacions > 0 and not estat.emmagatzematgeExtern)}"/>
 		<div class="panel ${fitxersProblema ? 'panel-danger' : 'panel-default'}">
 			<div class="panel-heading"><strong><spring:message code="retroces.admin.fitxers"/></strong></div>
 			<div class="panel-body">
 				<dl class="dl-horizontal">
+					<c:if test="${not empty estat.emmagatzematgeDescripcio}">
+						<dt><spring:message code="retroces.admin.emmagatzematge"/></dt>
+						<dd>${fn:escapeXml(estat.emmagatzematgeDescripcio)}</dd>
+					</c:if>
 					<dt><spring:message code="retroces.admin.fitxers.mode"/></dt>
 					<dd><spring:message code="${estat.fitxersActiu ? 'retroces.admin.fitxers.mode.fitxers' : 'retroces.admin.fitxers.mode.bd'}"/></dd>
 					<dt><spring:message code="retroces.admin.fitxers.operacions"/></dt>
@@ -68,7 +72,7 @@
 						<dt><spring:message code="retroces.admin.fitxers.comprovacio"/></dt>
 						<dd>
 							<c:choose>
-								<c:when test="${not estat.fitxersArrel}"><span class="text-danger"><spring:message code="retroces.admin.fitxers.senseArrel"/></span></c:when>
+								<c:when test="${not estat.emmagatzematgeExtern}"><span class="text-danger"><spring:message code="retroces.admin.fitxers.senseArrel"/></span></c:when>
 								<c:otherwise>
 									<spring:message code="retroces.admin.fitxers.comprovacio.valor" arguments="${estat.fitxersComprovats},${estat.fitxersReferenciats},${estat.fitxersNoTrobats}"/>
 									<c:if test="${estat.fitxersNoTrobats > 0}"> <span class="label label-danger"><spring:message code="retroces.admin.fitxers.noTrobats"/></span></c:if>
@@ -90,7 +94,7 @@
 			<div class="panel-body">
 				<dl class="dl-horizontal">
 					<dt><spring:message code="retroces.admin.arxiu.desti"/></dt>
-					<dd><spring:message code="${estat.arxiuFitxers ? 'retroces.admin.arxiu.desti.fitxers' : 'retroces.admin.arxiu.desti.bd'}"/></dd>
+					<dd><spring:message code="${estat.arxiuFitxers ? 'retroces.admin.arxiu.desti.fitxers' : 'retroces.admin.arxiu.desti.bd'}"/><c:if test="${estat.arxiuFitxers and not empty estat.emmagatzematgeDescripcio}"> (${fn:escapeXml(estat.emmagatzematgeDescripcio)})</c:if></dd>
 					<dt><spring:message code="retroces.admin.arxiu.blocs"/></dt>
 					<dd><spring:message code="retroces.admin.arxiu.blocs.valor" arguments="${estat.arxiuBlocs},${estat.arxiuBlocsBytes},${estat.arxiuSegments},${estat.arxiuBlocsSenseManifest}"/></dd>
 					<dt><spring:message code="retroces.admin.arxiu.manifests"/></dt>

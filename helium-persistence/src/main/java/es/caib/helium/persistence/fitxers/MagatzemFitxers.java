@@ -2,65 +2,79 @@ package es.caib.helium.persistence.fitxers;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
+import java.util.Properties;
 import java.util.UUID;
 
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.PropertySource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import es.caib.helium.integracio.plugins.emmagatzematge.ContingutNoTrobatException;
+import es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgeException;
+import es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePlugin;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Magatzem al sistema de fitxers del contingut dels documents de Helium ({@code DocumentStore}) i de les dades de
- * retrocés de cada operació ({@code RetrocesOperacio}).
+ * Emmagatzematge fora de la base de dades del contingut dels documents de Helium ({@code DocumentStore}), de les
+ * dades de retrocés de cada operació ({@code RetrocesOperacio}) i de l'auditoria arxivada, a través del plugin
+ * {@link EmmagatzematgePlugin}.
  *
- * <p>Actiu si la propietat {@value #PROPIETAT_ARREL} indica una carpeta. La propietat {@value #PROPIETAT_ABAST} diu què
- * hi va: {@link Abast#RETROCES_AUDITORIA} (per defecte) només les dades de retrocés i l'auditoria arxivada (els
- * documents dels expedients continuen a la base de dades), {@link Abast#TOTS} també els documents. Estructura, pensada
- * perquè una persona la pugui recórrer:</p>
+ * <p>Actiu si hi ha plugin: la propietat {@value #PROPIETAT_PLUGIN_CLASSE} o, si no n'hi ha, la carpeta arrel
+ * ({@code <prefix>fitxers.arrel} o l'antiga {@value #PROPIETAT_ARREL}), que fa servir la implementació per defecte
+ * sobre el sistema de fitxers ({@value #CLASSE_SISTEMA_FITXERS}). El plugin rep les propietats amb el prefix
+ * {@value #PREFIX_PLUGIN}. La propietat {@value #PROPIETAT_ABAST} diu què hi va: {@link Abast#RETROCES_AUDITORIA} (per
+ * defecte) només les dades de retrocés i l'auditoria arxivada (els documents dels expedients continuen a la base de
+ * dades), {@link Abast#TOTS} també els documents. Rutes (relatives; amb el sistema de fitxers, pensades perquè una
+ * persona les pugui recórrer):</p>
  * <ul>
- * <li>{@code <arrel>/documents/<codi tipus>/<número expedient>/<nom>_<id curt>.<ext>} per als documents d'expedient;</li>
- * <li>{@code <arrel>/auditoria/<codi tipus>/<número expedient>/...} per a l'auditoria arxivada;</li>
- * <li>{@code <arrel>/retroces/<codi entorn>/<codi tipus>/<número expedient>/<yyyyMM>-<node>.pack} per a les dades de
+ * <li>{@code documents/<codi tipus>/<número expedient>/<nom>_<id curt>.<ext>} per als documents d'expedient;</li>
+ * <li>{@code auditoria/<codi tipus>/<yyyy>/<MM>-<node>.jsonl.gz} i {@code auditoria/manifests/...} per a l'auditoria
+ * arxivada (vegeu {@link SegmentsAuditoria});</li>
+ * <li>{@code retroces/<codi entorn>/<codi tipus>/<número expedient>/<yyyyMM>-<node>.pack} per a les dades de
  * retrocés, només amb el paràmetre global {@code RETROCES_FITXERS} (que en recarregar-lo fixa {@link #setRetroces}; a
- * l'arrencada, la propietat {@value #PROPIETAT_RETROCES}) (vegeu {@link PaquetsRetroces}; els fitxers antics,
- * un per operació, {@code <codi tipus>/<número expedient>/<data>_<id curt>.gz}, es continuen llegint);</li>
- * <li>{@code <arrel>/<carpeta>/_altres/<any>/<mes>/...} si no se'n troba l'expedient.</li>
+ * l'arrencada, la propietat {@value #PROPIETAT_RETROCES}) (vegeu {@link PaquetsRetroces}; les rutes antigues, una per
+ * operació, es continuen llegint);</li>
+ * <li>{@code <carpeta>/_altres/<any>/<mes>/...} si no se'n troba l'expedient.</li>
  * </ul>
  * <p>La carpeta de l'expedient la dona el {@link ResolutorCarpeta} registrat per la capa de serveis. La base de dades
- * només en guarda la ruta relativa ({@code hel_document_store.fitxer}), així que canviar el número de l'expedient no
- * mou els fitxers ja desats. Els
- * documents que ja tenen el contingut a la base de dades s'hi continuen llegint; sense la propietat, tot va a la base
- * de dades com abans.</p>
+ * només en guarda la ruta ({@code hel_document_store.fitxer}), així que canviar el número de l'expedient no mou res.
+ * El contingut que ja és a la base de dades s'hi continua llegint; sense plugin, tot va a la base de dades.</p>
  *
- * <p>Els fitxers no es modifiquen mai: un contingut nou és un fitxer nou. Lligat a la transacció: si es desfà,
- * s'esborren els fitxers escrits; els fitxers substituïts o dels documents esborrats s'esborren en confirmar-la.</p>
+ * <p>Les rutes desades no es modifiquen mai: un contingut nou és una ruta nova. Lligat a la transacció: si es desfà,
+ * s'esborra el que s'ha escrit; el contingut substituït o dels documents esborrats s'esborra en confirmar-la.</p>
  *
- * <p>Estat estàtic perquè l'entitat {@code DocumentStore} el pugui fer servir; el configura aquest component en
- * arrencar.</p>
+ * <p>Estat estàtic perquè les entitats el puguin fer servir; el configura aquest component en arrencar.</p>
  */
 @Slf4j
 @Component
 public class MagatzemFitxers {
 
+	/** Prefix de les propietats del plugin d'emmagatzematge. */
+	public static final String PREFIX_PLUGIN = "es.caib.helium.plugin.emmagatzematge.";
+	/** Classe del plugin d'emmagatzematge ({@link EmmagatzematgePlugin}). */
+	public static final String PROPIETAT_PLUGIN_CLASSE = PREFIX_PLUGIN + "class";
+	/** Implementació per defecte, sobre una carpeta del sistema de fitxers (a helium-plugin-impl). */
+	public static final String CLASSE_SISTEMA_FITXERS =
+			"es.caib.helium.integracio.plugins.emmagatzematge.EmmagatzematgePluginSistemaFitxers";
+	/** Carpeta arrel de la implementació per defecte. */
+	public static final String PROPIETAT_PLUGIN_ARREL = PREFIX_PLUGIN + "fitxers.arrel";
+	/** Nom antic de {@link #PROPIETAT_PLUGIN_ARREL} (es continua acceptant). */
 	public static final String PROPIETAT_ARREL = "es.caib.helium.fitxers.arrel";
 	public static final String CARPETA_DOCUMENTS = "documents";
 	public static final String CARPETA_AUDITORIA = "auditoria";
 	public static final String CARPETA_RETROCES = "retroces";
 	public static final String PROPIETAT_ABAST = "es.caib.helium.fitxers.abast";
-	/** Si la informació de retrocés va al sistema de fitxers (cal també {@value #PROPIETAT_ARREL}). */
+	/** Si la informació de retrocés va a l'emmagatzematge extern (cal també el plugin). */
 	public static final String PROPIETAT_RETROCES = "es.caib.helium.retroces.fitxers";
-	/** Nom del node per als fitxers de retrocés (per defecte, el nom de la màquina). */
+	/** Nom del node per a les rutes on s'afegeix (per defecte, el nom de la màquina). */
 	public static final String PROPIETAT_NODE = "es.caib.helium.node";
 
-	/** Què es desa al sistema de fitxers. */
+	/** Què es desa a l'emmagatzematge extern. */
 	public enum Abast {
 		/** Només les dades de retrocés i l'auditoria arxivada; els documents dels expedients, a la base de dades. */
 		RETROCES_AUDITORIA,
@@ -85,7 +99,7 @@ public class MagatzemFitxers {
 		}
 	}
 
-	private static volatile Path arrel;
+	private static volatile EmmagatzematgePlugin plugin;
 	private static volatile ResolutorCarpeta resolutor;
 	private static volatile Abast abast = Abast.RETROCES_AUDITORIA;
 	private static volatile boolean retroces;
@@ -95,19 +109,69 @@ public class MagatzemFitxers {
 	}
 
 	public MagatzemFitxers(Environment environment) {
-		String valor = environment.getProperty(PROPIETAT_ARREL);
 		String valorAbast = environment.getProperty(PROPIETAT_ABAST);
 		setAbast(valorAbast != null && !valorAbast.isBlank() ? Abast.valueOf(valorAbast.trim().toUpperCase()) : Abast.RETROCES_AUDITORIA);
-		configurar(valor != null && !valor.isBlank() ? Paths.get(valor.trim()) : null);
+		setPlugin(crearPlugin(environment));
 		setRetroces(Boolean.parseBoolean(environment.getProperty(PROPIETAT_RETROCES, "false").trim()));
 		PaquetsRetroces.setNode(environment.getProperty(PROPIETAT_NODE, System.getProperty("jboss.node.name")));
-		if (retroces && arrel == null) {
-			log.warn("La propietat {} és activa però {} no està configurada: la informació de retrocés anirà a la base de dades",
-					PROPIETAT_RETROCES, PROPIETAT_ARREL);
+		if (retroces && plugin == null) {
+			log.warn("La propietat {} és activa però no hi ha plugin d'emmagatzematge ({} o {}): la informació de retrocés anirà a la base de dades",
+					PROPIETAT_RETROCES, PROPIETAT_PLUGIN_CLASSE, PROPIETAT_PLUGIN_ARREL);
 		}
 	}
 
-	/** Activa o desactiva el mode sistema de fitxers del retrocés. Públic per a les proves. */
+	/** Instancia el plugin configurat, o {@code null} si no n'hi ha. */
+	static EmmagatzematgePlugin crearPlugin(Environment environment) {
+		Properties propietats = propietats(environment, PREFIX_PLUGIN);
+		String arrel = propietats.getProperty(PROPIETAT_PLUGIN_ARREL);
+		if (arrel == null || arrel.isBlank()) {
+			String antiga = environment.getProperty(PROPIETAT_ARREL);
+			if (antiga != null && !antiga.isBlank()) {
+				propietats.setProperty(PROPIETAT_PLUGIN_ARREL, antiga.trim());
+				arrel = antiga;
+			}
+		}
+		String classe = propietats.getProperty(PROPIETAT_PLUGIN_CLASSE);
+		if (classe == null || classe.isBlank()) {
+			if (arrel == null || arrel.isBlank()) {
+				return null;
+			}
+			classe = CLASSE_SISTEMA_FITXERS;
+		}
+		try {
+			return (EmmagatzematgePlugin) Class.forName(classe.trim())
+					.getDeclaredConstructor(String.class, Properties.class)
+					.newInstance(PREFIX_PLUGIN, propietats);
+		} catch (java.lang.reflect.InvocationTargetException ex) {
+			throw new IllegalStateException("No s'ha pogut crear el plugin d'emmagatzematge " + classe + ": "
+					+ ex.getCause().getMessage(), ex.getCause());
+		} catch (ReflectiveOperationException | ClassCastException ex) {
+			throw new IllegalStateException("No s'ha pogut crear el plugin d'emmagatzematge " + classe
+					+ " (ha d'implementar " + EmmagatzematgePlugin.class.getName() + " i tenir el constructor (String, Properties))", ex);
+		}
+	}
+
+	/** Propietats amb el prefix; les fonts de més prioritat guanyen. */
+	private static Properties propietats(Environment environment, String prefix) {
+		Properties propietats = new Properties();
+		if (environment instanceof ConfigurableEnvironment) {
+			for (PropertySource<?> font : ((ConfigurableEnvironment) environment).getPropertySources()) {
+				if (font instanceof EnumerablePropertySource<?>) {
+					for (String nom : ((EnumerablePropertySource<?>) font).getPropertyNames()) {
+						if (nom.startsWith(prefix) && !propietats.containsKey(nom)) {
+							String valor = environment.getProperty(nom);
+							if (valor != null) {
+								propietats.setProperty(nom, valor);
+							}
+						}
+					}
+				}
+			}
+		}
+		return propietats;
+	}
+
+	/** Activa o desactiva el mode extern del retrocés. Públic per a les proves. */
 	public static void setRetroces(boolean actiu) {
 		retroces = actiu;
 	}
@@ -116,45 +180,41 @@ public class MagatzemFitxers {
 		abast = nouAbast != null ? nouAbast : Abast.RETROCES_AUDITORIA;
 	}
 
-	/** Fixa la carpeta arrel ({@code null} desactiva el magatzem). Públic per a les proves. */
-	public static void configurar(Path novaArrel) {
-		if (novaArrel == null) {
-			arrel = null;
-			return;
-		}
-		try {
-			Path absoluta = novaArrel.toAbsolutePath().normalize();
-			Files.createDirectories(absoluta);
-			if (!Files.isWritable(absoluta)) {
-				throw new IllegalStateException("No es pot escriure a la carpeta " + absoluta);
-			}
-			arrel = absoluta;
-			log.info("Magatzem de fitxers a {} (abast {})", absoluta, abast);
-		} catch (IOException ex) {
-			throw new IllegalStateException("No s'ha pogut preparar la carpeta dels documents (" + PROPIETAT_ARREL + "=" + novaArrel + ")", ex);
+	/** Fixa el plugin ({@code null} desactiva l'emmagatzematge extern). Públic per a les proves. */
+	public static void setPlugin(EmmagatzematgePlugin nouPlugin) {
+		plugin = nouPlugin;
+		if (nouPlugin != null) {
+			log.info("Emmagatzematge extern: {} (abast {})", nouPlugin.getDescripcio(), abast);
 		}
 	}
 
-	/** Si els documents dels expedients van al sistema de fitxers (abast {@link Abast#TOTS}). */
+	/** Descripció del plugin, o {@code null} si no n'hi ha. */
+	public static String getDescripcio() {
+		EmmagatzematgePlugin actual = plugin;
+		return actual != null ? actual.getDescripcio() : null;
+	}
+
+	/** Si els documents dels expedients van a l'emmagatzematge extern (abast {@link Abast#TOTS}). */
 	public static boolean isActiuDocuments() {
-		return arrel != null && abast == Abast.TOTS;
+		return plugin != null && abast == Abast.TOTS;
 	}
 
-	/** Si l'auditoria arxivada va al sistema de fitxers. */
+	/** Si hi ha emmagatzematge extern (l'auditoria arxivada hi va). */
 	public static boolean isActiuRetrocesAuditoria() {
-		return arrel != null;
+		return plugin != null;
 	}
 
 	/**
-	 * Si la informació de retrocés de les operacions noves va al sistema de fitxers ({@value #PROPIETAT_ARREL} i
-	 * {@value #PROPIETAT_RETROCES}). Les operacions ja desades es llegeixen d'on són, sigui quin sigui el mode.
+	 * Si la informació de retrocés de les operacions noves va a l'emmagatzematge extern (plugin i
+	 * {@value #PROPIETAT_RETROCES} / paràmetre {@code RETROCES_FITXERS}). Les operacions ja desades es llegeixen d'on
+	 * són, sigui quin sigui el mode.
 	 */
 	public static boolean isActiuRetroces() {
-		return arrel != null && retroces;
+		return plugin != null && retroces;
 	}
 
 	/**
-	 * Desa el contingut en un fitxer nou i en retorna la ruta relativa a l'arrel (amb {@code /}).
+	 * Desa el contingut en una ruta nova i la retorna.
 	 *
 	 * @param carpeta {@link #CARPETA_DOCUMENTS} o {@link #CARPETA_AUDITORIA}
 	 * @param processInstanceId per trobar la carpeta de l'expedient
@@ -165,43 +225,40 @@ public class MagatzemFitxers {
 	}
 
 	/**
-	 * Afegeix les dades de retrocés d'una operació al fitxer del mes en curs de l'expedient (d'aquest node) i en
+	 * Afegeix les dades de retrocés d'una operació a la ruta del mes en curs de l'expedient (d'aquest node) i en
 	 * retorna la referència.
 	 */
 	public static PaquetsRetroces.Referencia desarRetroces(Long expedientId, Long accioId, byte[] dades) {
 		String ruta = PaquetsRetroces.rutaFitxer(carpetaNeta(carpetaRetroces(expedientId)), java.time.YearMonth.now());
-		return PaquetsRetroces.afegir(arrelActiva(), ruta, accioId != null ? accioId : 0L, expedientId != null ? expedientId : 0L, dades);
+		return PaquetsRetroces.afegir(pluginActiu(), ruta, accioId != null ? accioId : 0L, expedientId != null ? expedientId : 0L, dades);
 	}
 
 	/**
-	 * Dades de retrocés d'una operació: una entrada d'un fitxer {@code .pack} o, si {@code posicio} és null, un fitxer
-	 * antic sencer (un per operació).
+	 * Dades de retrocés d'una operació: una entrada d'un {@code .pack} o, si {@code posicio} és null, una ruta antiga
+	 * sencera (una per operació).
 	 *
 	 * @throws FitxerNoDisponibleException si no es poden llegir.
 	 */
 	public static byte[] llegirRetroces(String ruta, Long posicio, Integer longitud, String hash) {
-		Path base = arrel;
-		if (base == null) {
-			throw new FitxerNoDisponibleException(ruta, "la propietat " + PROPIETAT_ARREL + " no està configurada");
-		}
+		EmmagatzematgePlugin actual = pluginPerLlegir(ruta);
 		if (posicio == null) {
 			try {
-				return Files.readAllBytes(resoldre(base, ruta));
-			} catch (java.nio.file.NoSuchFileException ex) {
+				return actual.llegir(ruta);
+			} catch (ContingutNoTrobatException ex) {
 				throw new FitxerNoDisponibleException(ruta, "el fitxer no existeix");
-			} catch (IOException ex) {
+			} catch (RuntimeException ex) {
 				throw new FitxerNoDisponibleException(ruta, ex.getMessage());
 			}
 		}
-		return PaquetsRetroces.llegir(base, ruta, posicio, longitud != null ? longitud : 0, hash);
+		return PaquetsRetroces.llegir(actual, ruta, posicio, longitud != null ? longitud : 0, hash);
 	}
 
 	/**
 	 * Afegeix un bloc d'auditoria arxivada (membre gzip) al segment del mes en curs del tipus (d'aquest node) i en
-	 * retorna la referència. Cal l'arrel ({@link #isActiuRetrocesAuditoria()}).
+	 * retorna la referència. Cal el plugin ({@link #isActiuRetrocesAuditoria()}).
 	 */
 	public static PaquetsRetroces.Referencia desarBlocAuditoria(String tipusCodi, boolean consultes, byte[] bloc) {
-		return SegmentsAuditoria.afegir(arrelActiva(), SegmentsAuditoria.rutaSegment(tipusCodi, consultes, LocalDate.now()), bloc);
+		return SegmentsAuditoria.afegir(pluginActiu(), SegmentsAuditoria.rutaSegment(tipusCodi, consultes, LocalDate.now()), bloc);
 	}
 
 	/**
@@ -210,11 +267,7 @@ public class MagatzemFitxers {
 	 * @throws FitxerNoDisponibleException si no es pot llegir.
 	 */
 	public static byte[] llegirBlocAuditoria(String ruta, long posicio, int longitud, String hash) {
-		Path base = arrel;
-		if (base == null) {
-			throw new FitxerNoDisponibleException(ruta, "la propietat " + PROPIETAT_ARREL + " no està configurada");
-		}
-		return SegmentsAuditoria.llegir(base, ruta, posicio, longitud, hash);
+		return SegmentsAuditoria.llegir(pluginPerLlegir(ruta), ruta, posicio, longitud, hash);
 	}
 
 	/** Desa un manifest d'auditoria i en retorna la ruta. */
@@ -227,53 +280,44 @@ public class MagatzemFitxers {
 		return escriure(rutaManifest + ".sig", signatura);
 	}
 
-	/** Si el fitxer existeix (per comprovar les referències de la informació de retrocés). */
+	/** Si la ruta existeix (per comprovar les referències de la informació de retrocés). */
 	public static boolean existeix(String ruta) {
-		Path base = arrel;
-		return base != null && Files.isRegularFile(resoldre(base, ruta));
+		EmmagatzematgePlugin actual = plugin;
+		return actual != null && actual.existeix(ruta);
 	}
 
 	private static String escriure(String ruta, byte[] contingut) {
-		Path base = arrelActiva();
-		Path desti = resoldre(base, ruta);
 		try {
-			Files.createDirectories(desti.getParent());
-			Path temporal = desti.resolveSibling(desti.getFileName() + ".tmp");
-			Files.write(temporal, contingut);
-			try {
-				Files.move(temporal, desti, StandardCopyOption.ATOMIC_MOVE);
-			} catch (AtomicMoveNotSupportedException ex) {
-				Files.move(temporal, desti);
-			}
-		} catch (IOException ex) {
-			throw new UncheckedIOException("No s'ha pogut desar el document a " + desti, ex);
+			pluginActiu().desar(ruta, contingut);
+		} catch (EmmagatzematgeException ex) {
+			throw new UncheckedIOException(new IOException("No s'ha pogut desar " + ruta + ": " + ex.getMessage(), ex));
 		}
 		return ruta;
 	}
 
 	public static byte[] llegir(String ruta) {
-		Path fitxer = resoldre(arrelActiva(), ruta);
 		try {
-			return Files.readAllBytes(fitxer);
-		} catch (IOException ex) {
-			throw new UncheckedIOException("No s'ha pogut llegir el document " + fitxer, ex);
+			return pluginActiu().llegir(ruta);
+		} catch (EmmagatzematgeException ex) {
+			throw new UncheckedIOException(new IOException("No s'ha pogut llegir el document " + ruta + ": " + ex.getMessage(), ex));
 		}
 	}
 
-	/** Esborra el fitxer ara. Un error només s'anota: un fitxer orfe no fa mal. */
+	/** Esborra la ruta ara. Un error només s'anota: un contingut orfe no fa mal. */
 	public static void esborrar(String ruta) {
-		if (arrel == null) {
-			log.warn("No s'ha esborrat el fitxer {}: el magatzem de fitxers no està configurat", ruta);
+		EmmagatzematgePlugin actual = plugin;
+		if (actual == null) {
+			log.warn("No s'ha esborrat {}: no hi ha plugin d'emmagatzematge", ruta);
 			return;
 		}
 		try {
-			Files.deleteIfExists(resoldre(arrel, ruta));
-		} catch (IOException | RuntimeException ex) {
-			log.warn("No s'ha pogut esborrar el fitxer {}: {}", ruta, ex.getMessage());
+			actual.esborrar(ruta);
+		} catch (RuntimeException ex) {
+			log.warn("No s'ha pogut esborrar {}: {}", ruta, ex.getMessage());
 		}
 	}
 
-	/** Esborra el fitxer si la transacció actual es desfà (un fitxer que s'acaba d'escriure). */
+	/** Esborra la ruta si la transacció actual es desfà (un contingut que s'acaba d'escriure). */
 	public static void esborrarSiEsDesfa(String ruta) {
 		if (TransactionSynchronizationManager.isSynchronizationActive()) {
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -287,7 +331,7 @@ public class MagatzemFitxers {
 		}
 	}
 
-	/** Esborra el fitxer quan es confirmi la transacció actual (ara, si no n'hi ha). */
+	/** Esborra la ruta quan es confirmi la transacció actual (ara, si no n'hi ha). */
 	public static void esborrarEnConfirmar(String ruta) {
 		if (TransactionSynchronizationManager.isSynchronizationActive()) {
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -379,21 +423,21 @@ public class MagatzemFitxers {
 		return net;
 	}
 
-	private static Path arrelActiva() {
-		Path base = arrel;
-		if (base == null) {
-			throw new IllegalStateException("El document és al sistema de fitxers i la propietat " + PROPIETAT_ARREL + " no està configurada");
+	private static EmmagatzematgePlugin pluginActiu() {
+		EmmagatzematgePlugin actual = plugin;
+		if (actual == null) {
+			throw new IllegalStateException("El contingut és a l'emmagatzematge extern i no hi ha plugin d'emmagatzematge ("
+					+ PROPIETAT_PLUGIN_CLASSE + " o " + PROPIETAT_PLUGIN_ARREL + ")");
 		}
-		return base;
+		return actual;
 	}
 
-	/** Resol la ruta relativa dins l'arrel, sense permetre sortir-ne. */
-	static Path resoldre(Path base, String ruta) {
-		Path fitxer = base.resolve(ruta).normalize();
-		if (!fitxer.startsWith(base)) {
-			throw new IllegalArgumentException("Ruta de document fora de la carpeta arrel: " + ruta);
+	private static EmmagatzematgePlugin pluginPerLlegir(String ruta) {
+		EmmagatzematgePlugin actual = plugin;
+		if (actual == null) {
+			throw new FitxerNoDisponibleException(ruta, "no hi ha plugin d'emmagatzematge configurat");
 		}
-		return fitxer;
+		return actual;
 	}
 
 }
