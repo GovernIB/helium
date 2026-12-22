@@ -109,7 +109,9 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		/** Restaurar una versió anterior d'un document (pestanya Documents). */
 		PROCES_DOCUMENT_VERSIO_RESTAURAR,
 		/** Tornar el flux a una tasca anterior sense modificar dades ni documents (modal Flux de la pestanya Registre). */
-		EXPEDIENT_RETROCEDIR_FLUX
+		EXPEDIENT_RETROCEDIR_FLUX,
+		/** Anul·lar l'expedient (ordinal 59: la consulta d'explotació, ExplotacioFetsRepository, en treu la data). */
+		EXPEDIENT_ANULAR
 		}
 
 	/** Resultat d'una operació. */
@@ -570,6 +572,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		return	accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_INICIAR) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_MODIFICAR) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_ATURAR) ||
+				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_ANULAR) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_REPRENDRE) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RELACIO_AFEGIR) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RELACIO_ESBORRAR) ||

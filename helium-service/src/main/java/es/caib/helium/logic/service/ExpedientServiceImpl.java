@@ -1433,6 +1433,11 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 				"Anular",
 				"expedient",
 				expedient.getTipus().getNom());
+		// Les estadístiques d'explotació en treuen la data d'anul·lació
+		expedientLoggerHelper.afegirLogExpedientPerExpedient(
+				expedient.getId(),
+				ExpedientLogAccioTipus.EXPEDIENT_ANULAR,
+				motiu);
 		List<WProcessInstance> processInstancesTree = workflowEngineApi.getProcessInstanceTree(expedient.getProcessInstanceId());
 		String[] ids = new String[processInstancesTree.size()];
 		int i = 0;

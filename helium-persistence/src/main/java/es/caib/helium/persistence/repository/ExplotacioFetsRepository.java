@@ -48,9 +48,10 @@ public interface ExplotacioFetsRepository extends JpaRepository<ExplotacioFets, 
 			"				MAX(rr.DATA) AS DATA_ANULAT " +
 			"			FROM " +
 			"				HEL_EXPEDIENT e " +
-			"			LEFT JOIN HEL_REGISTRE rr ON " +
+			// Data d'anul·lació: la fila EXPEDIENT_ANULAR (ordinal 59 d'ExpedientLogAccioTipus) de l'auditoria
+			"			LEFT JOIN HEL_EXPEDIENT_LOG rr ON " +
 			"				rr.EXPEDIENT_ID = e.ID " +
-			"				AND rr.ACCIO = 9 " +
+			"				AND rr.ACCIO_TIPUS = 59 " +
 			"			WHERE " +
 			"				trunc(e.data_Inici) <= trunc(:data) " +
 			"				OR trunc(e.data_Fi) <= trunc(:data) " +

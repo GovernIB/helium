@@ -11,7 +11,7 @@
 --   6. Integritat verificable: estat de cada cadena de segells.
 --   7. Registre de consultes.
 --   8. Paràmetres del retrocés i l'auditoria (globals i per tipus d'expedient).
---   9. Arxiu de HEL_REGISTRE.
+--   9. Eliminació de HEL_REGISTRE.
 --  10. Preferència d'usuari de navegació del disseny (no és del retrocés, però va a la mateixa versió).
 -- =====================================================================================================================
 
@@ -266,13 +266,10 @@ WHEN NOT MATCHED THEN INSERT (TAULA, VALOR) VALUES (S.TAULA, S.VALOR);
 -- Els canvis fets per SQL s'apliquen en un minut com a màxim (els fets per pantalla, a l'instant al mateix node).
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- 9. HEL_REGISTRE (decisió D6): ja no s'escriu des de la 4.0.1 (la informació és a HEL_EXPEDIENT_LOG) i l'aplicació ja
---    no la llegeix. S'arxiva reanomenant-la, perquè es pugui consultar per SQL si cal; es pot eliminar quan
---    l'organització ho decideixi:
---        DROP TABLE HEL_REGISTRE_ARXIU;
+-- 9. HEL_REGISTRE (decisió D6): ja no s'escriu ni es llegeix des de la 4.0.1 (la informació és a HEL_EXPEDIENT_LOG).
+--    Producció comença sense dades, així que s'elimina.
 -- ---------------------------------------------------------------------------------------------------------------------
-ALTER TABLE HEL_REGISTRE RENAME TO HEL_REGISTRE_ARXIU;
-COMMENT ON TABLE HEL_REGISTRE_ARXIU IS 'Arxiu de l''antiga HEL_REGISTRE (fins a la 4.0.0). L''auditoria és a HEL_EXPEDIENT_LOG.';
+DROP TABLE HEL_REGISTRE CASCADE CONSTRAINTS PURGE;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 10. Preferència d'usuari (El meu perfil): navegació de les pantalles de disseny (tipus d'expedient i definició de

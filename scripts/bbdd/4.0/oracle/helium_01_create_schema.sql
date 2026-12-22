@@ -1035,22 +1035,6 @@ CREATE TABLE HEL_REDIR
 );
 
 
-CREATE TABLE HEL_REGISTRE_ARXIU
-(
-  ID                   NUMBER(19)               NOT NULL,
-  ACCIO                NUMBER(10)               NOT NULL,
-  DATA                 TIMESTAMP(6)             NOT NULL,
-  ENTITAT              NUMBER(10)               NOT NULL,
-  ENTITAT_ID           VARCHAR2(255 CHAR)       NOT NULL,
-  EXPEDIENT_ID         NUMBER(19)               NOT NULL,
-  MISSATGE             VARCHAR2(1024 CHAR),
-  PROCESS_INSTANCE_ID  VARCHAR2(255 CHAR),
-  RESPONSABLE_CODI     VARCHAR2(64 CHAR)        NOT NULL,
-  VALOR_NOU            VARCHAR2(4000 CHAR),
-  VALOR_VELL           VARCHAR2(4000 CHAR)
-);
-
-
 CREATE TABLE HEL_TASCA
 (
   ID                   NUMBER(19)               NOT NULL,
