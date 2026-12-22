@@ -8,6 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Modifier;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -237,6 +238,8 @@ public class DissenyServiceImpl implements DissenyService {
 			CtClass ctClass = cp.makeClass(new ByteArrayInputStream(handlerContingut));
 			CtField[] declaredFields = ctClass.getDeclaredFields();
 			for (CtField declaredField: declaredFields) {
+				if(Modifier.isStatic(declaredField.getModifiers()) || Modifier.isFinal(declaredField.getModifiers()))
+					continue;
 				parametres.add(new ParellaCodiValorDto(declaredField.getName(), declaredField.getType().getName()));
 			}
 			ctClass.detach();

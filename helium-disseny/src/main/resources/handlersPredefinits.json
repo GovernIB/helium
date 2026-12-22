@@ -720,20 +720,6 @@
             }],
         "agrupacio" : "TERMINIS"
     },
-    {
-        "classe" : "es.caib.helium.logic.bpmn.ConfigurarAmbTerminiHandler",
-        "nom" : "Configuració segons un termini iniciat",
-        "descripcio" : "Aquest handler ens permet configurar la data límit d'una instància de tasca o un timer amb la data de fi d'un termini iniciat.",
-        "parametres" : [
-            {
-                "codi": "terminiCodi",
-                "nom" : "Codi del termini",
-                "obligatori" : true,
-                "param" : "terminiCodi",
-                "paramDesc" : "Codi del termini"
-            }],
-        "agrupacio" : "TERMINIS"
-    },
 
     {
         "classe" : "es.caib.helium.logic.bpmn.RegistreSortidaRegWeb3Handler",
