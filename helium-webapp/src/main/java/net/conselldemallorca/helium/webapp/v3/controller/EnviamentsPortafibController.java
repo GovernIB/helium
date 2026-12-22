@@ -44,6 +44,7 @@ import net.conselldemallorca.helium.v3.core.api.dto.ConsultesPortafibFiltreDto;
 import net.conselldemallorca.helium.v3.core.api.dto.DocumentNotificacioDto;
 import net.conselldemallorca.helium.v3.core.api.dto.EntornDto;
 import net.conselldemallorca.helium.v3.core.api.dto.EnviamentTipusEnumDto;
+import net.conselldemallorca.helium.v3.core.api.dto.ExpedientDto;
 import net.conselldemallorca.helium.v3.core.api.dto.ExpedientTipusDto;
 import net.conselldemallorca.helium.v3.core.api.dto.NotificacioEnviamentEstatEnumDto;
 import net.conselldemallorca.helium.v3.core.api.dto.NotificacioEstatEnumDto;
@@ -53,6 +54,7 @@ import net.conselldemallorca.helium.v3.core.api.dto.ParellaCodiValorDto;
 import net.conselldemallorca.helium.v3.core.api.dto.PortafirmesEstatEnum;
 import net.conselldemallorca.helium.v3.core.api.dto.PortasignaturesDto;
 import net.conselldemallorca.helium.v3.core.api.dto.PaginacioParamsDto.OrdreDireccioDto;
+import net.conselldemallorca.helium.v3.core.api.service.PortafirmesFluxService;
 import net.conselldemallorca.helium.v3.core.api.service.PortasignaturesService;
 import net.conselldemallorca.helium.webapp.v3.command.ConsultesPortafibFiltreCommand;
 import net.conselldemallorca.helium.webapp.v3.command.NotificacioFiltreCommand;
@@ -70,7 +72,10 @@ import net.conselldemallorca.helium.webapp.v3.helper.SessionHelper;
 @RequestMapping("/v3/enviamentsPortafib")
 public class EnviamentsPortafibController extends BaseExpedientController {
 	
-	@Autowired private PortasignaturesService portasignaturesService;
+	@Autowired
+	private PortasignaturesService portasignaturesService;
+	@Autowired
+	private PortafirmesFluxService portafirmesFluxService;
 	
 	@RequestMapping(method = RequestMethod.GET)
 	public String get(HttpServletRequest request, Model model) {
@@ -141,7 +146,22 @@ public class EnviamentsPortafibController extends BaseExpedientController {
 			HttpServletRequest request,
 			@PathVariable Long peticioPortafibId,
 			Model model) {
-		model.addAttribute("dto", portasignaturesService.findById(peticioPortafibId));
+		
+		PortasignaturesDto psignaPendentActual = portasignaturesService.findById(peticioPortafibId);
+		
+		// Es comprova si l'usuari actual te permisos sobre l'expedient
+		expedientService.findAmbIdAmbPermis(psignaPendentActual.getExpedientId());
+		
+		if(psignaPendentActual.getDocumentId() != null) {
+			try {
+				String urlMostrarPlantilla = portafirmesFluxService.recuperarUrlViewEstatFluxDeFirmes(psignaPendentActual.getDocumentId());
+				model.addAttribute("urlFluxFirmes", urlMostrarPlantilla);
+			} catch(Exception e) {
+				
+			}
+		}
+		
+		model.addAttribute("dto", psignaPendentActual);
 		return "v3/consultesPortafibInfo";
 	}
 	
