@@ -35,6 +35,10 @@
 .flux-pas-futur {opacity: .4;}
 .flux-pas-actual {background: #fcf8e3 !important; border-left-color: #ec971f;}
 .flux-pas-actual .flux-pas-icona {color: #ec971f;}
+.flux-pas-accions {margin-left: auto; flex: none; white-space: nowrap; visibility: hidden;}
+.flux-pas:hover .flux-pas-accions, .flux-pas-actual .flux-pas-accions {visibility: visible;}
+.flux-pas-accio {margin-left: 6px; color: #2f6fa8;}
+.flux-pas-accio:hover {color: #ec971f;}
 
 /* Marques al diagrama (bpmn-js: el primer fill de .djs-visual és la forma; a les connexions, el traç) */
 .flux .djs-shape.flux-visitat .djs-visual > :nth-child(1) {stroke: #2f6fa8 !important; fill: #e8f1fa !important;}

@@ -42,6 +42,7 @@
 		</div>
 	</c:if>
 
+	<c:if test="${not empty prev.operacions}">
 	<div class="retroces-seccio">
 		<h4><spring:message code="expedient.registre.retroces.operacions"/></h4>
 		<table class="table table-condensed table-bordered">
@@ -58,6 +59,7 @@
 			</c:forEach>
 		</table>
 	</div>
+	</c:if>
 
 	<c:if test="${not empty prev.compensacions}">
 		<div class="retroces-seccio">
@@ -119,7 +121,11 @@
 		</c:choose>
 	</div>
 
-	<form id="retrocesForm" method="post" action="<c:url value="/modal/expedient/${prev.expedientId}/registre/${prev.logId}/retroces"/>">
+	<c:choose>
+		<c:when test="${not empty prev.taskId}"><c:url var="retrocesAccio" value="/modal/expedient/${prev.expedientId}/registre/flux/tasca/${prev.taskId}/retroces"/></c:when>
+		<c:otherwise><c:url var="retrocesAccio" value="/modal/expedient/${prev.expedientId}/registre/${prev.logId}/retroces"/></c:otherwise>
+	</c:choose>
+	<form id="retrocesForm" method="post" action="${retrocesAccio}">
 		<input type="hidden" name="mode" value="${prev.mode}"/>
 		<c:if test="${not empty prev.documents}">
 			<div class="retroces-seccio">

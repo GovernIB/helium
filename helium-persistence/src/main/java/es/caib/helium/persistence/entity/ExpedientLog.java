@@ -107,7 +107,9 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 		/** Canvi de configuració de l'entorn o de l'aplicació (paràmetres, àrees, càrrecs...). */
 		ADMIN_CONFIGURACIO,
 		/** Restaurar una versió anterior d'un document (pestanya Documents). */
-		PROCES_DOCUMENT_VERSIO_RESTAURAR
+		PROCES_DOCUMENT_VERSIO_RESTAURAR,
+		/** Tornar el flux a una tasca anterior sense modificar dades ni documents (modal Flux de la pestanya Registre). */
+		EXPEDIENT_RETROCEDIR_FLUX
 		}
 
 	/** Resultat d'una operació. */
@@ -510,6 +512,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 				return ExpedientLogCategoriaEnumDto.TERMINIS;
 			case EXPEDIENT_RETROCEDIR:
 			case EXPEDIENT_RETROCEDIR_TASQUES:
+			case EXPEDIENT_RETROCEDIR_FLUX:
 			case EXPEDIENT_REFER:
 			case RETROCES_PURGAR:
 				return ExpedientLogCategoriaEnumDto.RETROCES;
@@ -576,6 +579,7 @@ public class ExpedientLog implements Serializable, GenericEntity<Long> {
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_DESFINALITZAR) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_MIGRAR_ARXIU) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES) ||
+				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX) ||
 				accioTipus.equals(ExpedientLogAccioTipus.ANOTACIO_RELACIONAR) ||
 				accioTipus.equals(ExpedientLogAccioTipus.EXPEDIENT_ESTAT_CANVIAR);
 	}

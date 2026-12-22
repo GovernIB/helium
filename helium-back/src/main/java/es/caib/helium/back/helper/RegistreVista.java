@@ -374,7 +374,8 @@ public class RegistreVista {
 				etiqueta = nomTascaCompletada(operacio);
 			} else if ("EXPEDIENT_FINALITZAR".equals(accio)) {
 				tipus = Tipus.FI;
-			} else if (RETROCEDIR.equals(accio) || REFER.equals(accio) || "EXPEDIENT_RETROCEDIR_TASQUES".equals(accio)) {
+			} else if (RETROCEDIR.equals(accio) || REFER.equals(accio) || "EXPEDIENT_RETROCEDIR_TASQUES".equals(accio)
+					|| "EXPEDIENT_RETROCEDIR_FLUX".equals(accio)) {
 				tipus = Tipus.RETROCES;
 			} else {
 				tipus = Tipus.OPERACIO;

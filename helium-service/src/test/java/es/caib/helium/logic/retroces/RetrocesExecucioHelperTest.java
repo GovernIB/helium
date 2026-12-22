@@ -39,6 +39,7 @@ import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.persistence.repository.AccioRepository;
 import org.springframework.transaction.PlatformTransactionManager;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
+import es.caib.helium.commons.dto.FluxExpedientDto;
 import es.caib.helium.commons.dto.RegistreCanvisDto;
 import es.caib.helium.commons.dto.RegistreComparacioDto;
 import es.caib.helium.commons.dto.RetrocesCanviDto;
@@ -289,6 +290,72 @@ public class RetrocesExecucioHelperTest {
 		RetrocesDades extra = extraDesat();
 		assertTrue(extra.isMouMotor());
 		assertEquals(Map.of("t1", "t2"), extra.getTasquesNoves());
+	}
+
+	@Test
+	void tornarElFluxMouNomesElMotor() {
+		EstatMotorDto foto = foto("t1");
+		RetrocesOperacio tasca = operacio(5L, ExpedientLogAccioTipus.TASCA_COMPLETAR, true, foto, dada("a", "1", "2"));
+		RetrocesOperacio posterior = operacio(6L, ExpedientLogAccioTipus.PROCES_EXECUCIO_AUTOMATICA, false, null,
+				dada("a", "2", "3"));
+		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any())).thenReturn(List.of());
+		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(foto("t9"));
+		when(workflowEngineApi.restaurarEstatMotor(eq(PROCES_ID), any())).thenReturn(Map.of("t1", "t2"));
+		when(expedientLoggerHelper.afegirLogExpedient(any(), eq(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX), any()))
+				.thenReturn(logRetroces);
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzar(expedient, 5L, RetrocesModeEnumDto.FLUX, false);
+		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
+		assertTrue(prev.isMouMotor());
+		assertTrue(prev.getOperacions().isEmpty());
+		assertTrue(prev.getCanvis().isEmpty());
+
+		helper.executar(expedient, 5L, RetrocesModeEnumDto.FLUX, false, false);
+
+		verify(workflowEngineApi).restaurarEstatMotor(eq(PROCES_ID), any());
+		verify(expedientDadaHelper, never()).restaurarDadaJson(any(), any(), any(), any(), any());
+		assertEquals(RetrocesOperacio.Estat.DISPONIBLE, tasca.getEstat());
+		assertEquals(RetrocesOperacio.Estat.DISPONIBLE, posterior.getEstat());
+		assertTrue(extraDesat().isMouMotor());
+	}
+
+	@Test
+	void senseFotoElFluxNomesEsMouSiEsUnic() {
+		expedient.getTipus().setTipus(ExpedientTipusTipusEnumDto.FLOW);
+		when(retrocesOperacioRepository.findByExpedientIdPerData(1L)).thenReturn(List.of());
+		FluxExpedientDto.Proces proces = new FluxExpedientDto.Proces();
+		proces.setProcessInstanceId(PROCES_ID);
+		FluxExpedientDto.Activitat revisar = new FluxExpedientDto.Activitat();
+		revisar.setActivityId("revisar");
+		revisar.setActivityType("userTask");
+		revisar.setTaskId("t0");
+		revisar.setNom("Revisar");
+		revisar.setFi(new Date());
+		proces.getActivitats().add(revisar);
+		when(workflowEngineApi.getRecorregut(PROCES_ID)).thenReturn(List.of(proces));
+		EstatMotorDto actual = foto("t9");
+		actual.getInstancies().get(0).getActivitats().set(0, "aprovar");
+		actual.getInstancies().get(0).getExecucions().add("e1");
+		when(workflowEngineApi.getEstatMotor(PROCES_ID)).thenReturn(actual);
+		when(workflowEngineApi.comprovarRestauracioEstatMotor(eq(PROCES_ID), any())).thenReturn(List.of());
+		when(workflowEngineApi.restaurarEstatMotor(eq(PROCES_ID), any())).thenReturn(Map.of());
+		when(expedientLoggerHelper.afegirLogExpedient(any(), eq(ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX), any()))
+				.thenReturn(logRetroces);
+
+		RetrocesPrevisualitzacioDto prev = helper.previsualitzarFlux(expedient, "t0", false);
+		assertTrue(prev.isPossible(), String.valueOf(prev.getErrors()));
+		assertEquals("t0", prev.getTaskId());
+
+		helper.executarFlux(expedient, "t0", false, false);
+
+		org.mockito.ArgumentCaptor<EstatMotorDto> desti = org.mockito.ArgumentCaptor.forClass(EstatMotorDto.class);
+		verify(workflowEngineApi).restaurarEstatMotor(eq(PROCES_ID), desti.capture());
+		assertEquals(List.of("revisar"), desti.getValue().getInstancies().get(0).getActivitats());
+		assertEquals(List.of("e1"), desti.getValue().getInstancies().get(0).getExecucions());
+
+		// Amb dos fluxos en curs, sense foto no es pot
+		actual.getInstancies().get(0).getActivitats().add("signar");
+		assertFalse(helper.previsualitzarFlux(expedient, "t0", false).isPossible());
 	}
 
 	@Test

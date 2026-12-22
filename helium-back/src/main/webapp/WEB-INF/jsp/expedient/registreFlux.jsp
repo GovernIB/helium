@@ -61,6 +61,7 @@
 		registreFlux({
 			arrel: '#flux',
 			dadesUrl: '<c:url value="/expedient/${expedient.id}/registre/flux/dades"/>',
+			retrocesUrl: '<c:url value="/modal/expedient/${expedient.id}/registre/"/>',
 			textos: {
 				senseVisor: '<spring:message code="expedient.registre.flux.senseVisor" javaScriptEscape="true"/>',
 				error: '<spring:message code="expedient.registre.flux.error" javaScriptEscape="true"/>',
@@ -77,7 +78,9 @@
 				pas: '<spring:message code="expedient.registre.flux.pas" javaScriptEscape="true"/>',
 				play: '<spring:message code="expedient.registre.flux.play" javaScriptEscape="true"/>',
 				pausa: '<spring:message code="expedient.registre.flux.pausa" javaScriptEscape="true"/>',
-				obrirSubproces: '<spring:message code="expedient.registre.flux.obrirSubproces" javaScriptEscape="true"/>'
+				obrirSubproces: '<spring:message code="expedient.registre.flux.obrirSubproces" javaScriptEscape="true"/>',
+				retrocedir: '<spring:message code="expedient.registre.flux.retrocedir" javaScriptEscape="true"/>',
+				tornarFlux: '<spring:message code="expedient.registre.flux.tornarFlux" javaScriptEscape="true"/>'
 			}
 		});
 	});

@@ -133,6 +133,23 @@ public class ExpedientRegistreServiceBean extends AbstractServiceEjb<ExpedientRe
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public RetrocesPrevisualitzacioDto registrePrevisualitzarTornarFlux(
+			Long expedientId,
+			String taskId) throws NoTrobatException, PermisDenegatException {
+		return delegateService.registrePrevisualitzarTornarFlux(expedientId, taskId);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public void registreTornarFlux(
+			Long expedientId,
+			String taskId,
+			boolean forcar) throws NoTrobatException, PermisDenegatException {
+		delegateService.registreTornarFlux(expedientId, taskId, forcar);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public RetrocesPrevisualitzacioDto registrePrevisualitzarRetroces(
 			Long expedientId,
 			Long logId,

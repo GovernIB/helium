@@ -132,6 +132,20 @@ public interface ExpedientRegistreService {
 			String fins) throws NoTrobatException, PermisDenegatException;
 
 	/**
+	 * Previsualitza tornar el flux de l'expedient a una tasca ja tramitada sense modificar dades ni documents (modal
+	 * Flux de la pestanya Registre). Mateixos permisos que el retrocés.
+	 */
+	public RetrocesPrevisualitzacioDto registrePrevisualitzarTornarFlux(
+			Long expedientId,
+			String taskId) throws NoTrobatException, PermisDenegatException;
+
+	/** Torna el flux de l'expedient a una tasca ja tramitada sense modificar dades ni documents. */
+	public void registreTornarFlux(
+			Long expedientId,
+			String taskId,
+			boolean forcar) throws NoTrobatException, PermisDenegatException;
+
+	/**
 	 * Mostra el que farà un retrocés (canvis, conflictes, dades que es mantenen, moviment del procés i motius que
 	 * l'impedeixen) sense fer res.
 	 */

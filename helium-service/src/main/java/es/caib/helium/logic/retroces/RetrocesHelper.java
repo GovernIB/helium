@@ -86,6 +86,7 @@ public class RetrocesHelper {
 	private static final Set<ExpedientLogAccioTipus> AMB_FOTO_MOTOR = EnumSet.of(
 		ExpedientLogAccioTipus.TASCA_COMPLETAR,
 		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
+		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX,
 		ExpedientLogAccioTipus.EXPEDIENT_REFER);
 
 	static final ObjectMapper MAPPER = new ObjectMapper()
@@ -318,7 +319,8 @@ public class RetrocesHelper {
 		}
 		if (abans != null && despres == null) {
 			ExpedientLog arrel = operacio.getArrel();
-			return arrel != null && arrel.getAccioTipus() == ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES;
+			return arrel != null && (arrel.getAccioTipus() == ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES
+					|| arrel.getAccioTipus() == ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX);
 		}
 		return false;
 	}

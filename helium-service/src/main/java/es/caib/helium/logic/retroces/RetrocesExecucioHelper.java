@@ -42,6 +42,7 @@ import es.caib.helium.commons.dto.RegistreComparacioDto;
 import es.caib.helium.commons.dto.RetrocesCanviDto;
 import es.caib.helium.commons.dto.RetrocesModeEnumDto;
 import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
+import es.caib.helium.commons.dto.FluxExpedientDto;
 import es.caib.helium.commons.exception.ValidacioException;
 import es.caib.helium.commons.utils.ResumCanvis;
 import es.caib.helium.bpmn.engine.WProcessInstance;
@@ -100,6 +101,7 @@ public class RetrocesExecucioHelper {
 	private static final Set<ExpedientLogAccioTipus> RETROCESSOS = EnumSet.of(
 		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR,
 		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_TASQUES,
+		ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX,
 		ExpedientLogAccioTipus.EXPEDIENT_REFER);
 	private static final Set<RetrocesOperacio.Estat> APLICADES = EnumSet.of(
 		RetrocesOperacio.Estat.DISPONIBLE,
@@ -194,7 +196,17 @@ public class RetrocesExecucioHelper {
 			boolean forcar,
 			boolean administrador,
 			Map<Long, String> versionsDocuments) {
-		Pla pla = calcularPla(expedient, logId, mode, administrador);
+		executarPla(expedient, calcularPla(expedient, logId, mode, administrador), mode, forcar, administrador,
+				versionsDocuments);
+	}
+
+	private void executarPla(
+			Expedient expedient,
+			Pla pla,
+			RetrocesModeEnumDto mode,
+			boolean forcar,
+			boolean administrador,
+			Map<Long, String> versionsDocuments) {
 		RetrocesPrevisualitzacioDto previsualitzacio = pla.previsualitzacio;
 		if (!previsualitzacio.isPossible()) {
 			throw new ValidacioException(String.join(" ", previsualitzacio.getErrors()));
@@ -223,6 +235,9 @@ public class RetrocesExecucioHelper {
 			case REFER:
 				tipus = ExpedientLogAccioTipus.EXPEDIENT_REFER;
 				break;
+			case FLUX:
+				tipus = ExpedientLogAccioTipus.EXPEDIENT_RETROCEDIR_FLUX;
+				break;
 			case PUNT:
 				// Si mou el motor, com un retrocés temporal (en desa la foto per poder-lo refer)
 				tipus = pla.motor != null
@@ -236,8 +251,8 @@ public class RetrocesExecucioHelper {
 		ExpedientLog logRetroces = expedientLoggerHelper.afegirLogExpedient(
 				expedient.getId(),
 				tipus,
-				pla.arrel.getId().toString());
-		logRetroces.setDescripcio(descripcioOperacio(pla.arrel));
+				pla.arrel != null ? pla.arrel.getId().toString() : null);
+		logRetroces.setDescripcio(pla.arrel != null ? descripcioOperacio(pla.arrel) : pla.descripcio);
 		RetrocesDades extra = new RetrocesDades();
 
 		// 1. Dades, documents i camps de l'expedient
@@ -296,7 +311,179 @@ public class RetrocesExecucioHelper {
 			operacio.setRetrocesLogId(logRetroces.getId());
 		}
 		retrocesHelper.setDadesRetroces(expedient, extra);
-		avisar(expedient, mode, pla.arrel);
+		avisar(expedient, mode, pla.arrel != null ? descripcioOperacio(pla.arrel) : pla.descripcio);
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Tornar el flux a una tasca (modal Flux de la pestanya Registre)
+
+	private static final String AVIS_FLUX = "Només es mou el flux: les dades, els documents i els efectes externs "
+			+ "(handlers) de les operacions posteriors no es desfan.";
+
+	/**
+	 * Marca les tasques del recorregut on es pot tornar el flux: les ja tramitades (no cancel·lades) que tenen
+	 * l'operació de tramitar-les amb la foto del motor ({@code retrocesLogId}: retrocés temporal o mode
+	 * {@link RetrocesModeEnumDto#FLUX}) o, si no en tenen (retrocés inactiu o purgat), quan el flux és simple
+	 * ({@code tornarFlux}: una sola instància amb un sol flux, vegeu {@link #previsualitzarFlux}).
+	 */
+	public void marcarDestinsFlux(Expedient expedient, List<FluxExpedientDto.Proces> processos) {
+		if (expedient.getProcessInstanceId() == null || processos.isEmpty()) {
+			return;
+		}
+		Map<String, Long> operacionsTasca = operacionsTasca(expedient);
+		Boolean simple = null;
+		for (FluxExpedientDto.Proces proces : processos) {
+			for (FluxExpedientDto.Activitat activitat : proces.getActivitats()) {
+				if (!esDestiFlux(activitat)) {
+					continue;
+				}
+				Long logId = operacionsTasca.get(activitat.getTaskId());
+				if (logId != null) {
+					activitat.setRetrocesLogId(logId);
+				} else if (expedient.getProcessInstanceId().equals(proces.getProcessInstanceId())) {
+					if (simple == null) {
+						simple = expedient.getDataFi() == null && motiuFluxNoSimple(
+								workflowEngineApi.getEstatMotor(expedient.getProcessInstanceId()),
+								expedient.getProcessInstanceId()) == null;
+					}
+					activitat.setTornarFlux(simple);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Previsualitza tornar el flux a la tasca tramitada {@code taskId} sense tocar dades. Si la tramitació té la foto
+	 * del motor, és el mode {@link RetrocesModeEnumDto#FLUX} d'aquella operació. Si no (retrocés inactiu o purgat),
+	 * només es pot si el flux és simple: la instància principal sense subprocessos en curs, amb un sol flux i sense
+	 * multiinstàncies, i la tasca n'és; aquest flux es mou a la tasca, que es torna a crear amb l'assignació del
+	 * disseny.
+	 */
+	public RetrocesPrevisualitzacioDto previsualitzarFlux(Expedient expedient, String taskId, boolean administrador) {
+		return calcularPlaFlux(expedient, taskId, administrador).previsualitzacio;
+	}
+
+	/** Executa {@link #previsualitzarFlux}. */
+	public void executarFlux(Expedient expedient, String taskId, boolean forcar, boolean administrador) {
+		executarPla(expedient, calcularPlaFlux(expedient, taskId, administrador), RetrocesModeEnumDto.FLUX, forcar,
+				administrador, null);
+	}
+
+	private Pla calcularPlaFlux(Expedient expedient, String taskId, boolean administrador) {
+		Long logId = expedient.getProcessInstanceId() != null ? operacionsTasca(expedient).get(taskId) : null;
+		Pla pla;
+		if (logId != null) {
+			pla = calcularPla(expedient, logId, RetrocesModeEnumDto.FLUX, administrador);
+		} else {
+			pla = new Pla();
+			pla.previsualitzacio = new RetrocesPrevisualitzacioDto();
+			calcularFluxSenseFoto(expedient, taskId, pla);
+		}
+		RetrocesPrevisualitzacioDto prev = pla.previsualitzacio;
+		prev.setExpedientId(expedient.getId());
+		prev.setMode(RetrocesModeEnumDto.FLUX);
+		prev.setTaskId(taskId);
+		prev.setPotForcar(administrador);
+		return pla;
+	}
+
+	private void calcularFluxSenseFoto(Expedient expedient, String taskId, Pla pla) {
+		RetrocesPrevisualitzacioDto prev = pla.previsualitzacio;
+		if (expedient.getTipus().getTipus() != ExpedientTipusTipusEnumDto.FLOW || expedient.getProcessInstanceId() == null) {
+			prev.getErrors().add("L'expedient no té flux.");
+			return;
+		}
+		if (expedient.getDataFi() != null) {
+			prev.getErrors().add("L'expedient està finalitzat i la tramitació de la tasca no té la foto del motor: no "
+					+ "es pot reactivar el procés.");
+			return;
+		}
+		String rootId = expedient.getProcessInstanceId();
+		FluxExpedientDto.Activitat desti = null;
+		for (FluxExpedientDto.Proces proces : workflowEngineApi.getRecorregut(rootId)) {
+			for (FluxExpedientDto.Activitat activitat : proces.getActivitats()) {
+				if (taskId.equals(activitat.getTaskId()) && esDestiFlux(activitat)
+						&& rootId.equals(proces.getProcessInstanceId())) {
+					desti = activitat;
+				}
+			}
+		}
+		if (desti == null) {
+			prev.getErrors().add("La tasca no és una tasca tramitada del procés principal de l'expedient.");
+			return;
+		}
+		EstatMotorDto actual = workflowEngineApi.getEstatMotor(rootId);
+		String motiu = motiuFluxNoSimple(actual, rootId);
+		if (motiu != null) {
+			prev.getErrors().add(motiu + " La tramitació de la tasca no té la foto del motor (el retrocés no era actiu o "
+					+ "s'ha purgat), i sense foto només es pot moure un flux únic.");
+			return;
+		}
+		EstatMotorDto.Instancia instancia = actual.getInstancies().get(0);
+		EstatMotorDto.Instancia nova = new EstatMotorDto.Instancia();
+		nova.setProcessInstanceId(instancia.getProcessInstanceId());
+		nova.setProcessDefinitionId(instancia.getProcessDefinitionId());
+		nova.setSuspesa(instancia.isSuspesa());
+		nova.getActivitats().add(desti.getActivityId());
+		nova.getExecucions().addAll(instancia.getExecucions());
+		// Sense tasques a la foto: la tasca nova té l'assignació del disseny (no se'n coneixen els candidats d'abans)
+		EstatMotorDto foto = new EstatMotorDto();
+		foto.setVersio(actual.getVersio());
+		foto.getInstancies().add(nova);
+		pla.motor = foto;
+		pla.descripcio = desti.getNom() != null ? desti.getNom() : desti.getActivityId();
+		prev.getErrors().addAll(workflowEngineApi.comprovarRestauracioEstatMotor(rootId, foto));
+		prev.setMotorActual(descripcioMotor(actual, null));
+		prev.setMotorDesti(descripcioMotor(foto, actual));
+		prev.getAvisos().add(AVIS_FLUX);
+		prev.getAvisos().add("La tramitació de la tasca no té la foto del motor: la tasca es tornarà a crear amb "
+				+ "l'assignació del disseny i les dades actuals de l'expedient.");
+	}
+
+	/** Per què el flux no es pot moure sense foto, o null si és simple. */
+	private static String motiuFluxNoSimple(EstatMotorDto actual, String rootId) {
+		if (actual == null || actual.getInstancies().isEmpty()) {
+			return "El procés de l'expedient no està en curs.";
+		}
+		if (actual.getInstancies().size() > 1) {
+			return "Hi ha subprocessos en curs.";
+		}
+		EstatMotorDto.Instancia instancia = actual.getInstancies().get(0);
+		if (!rootId.equals(instancia.getProcessInstanceId())) {
+			return "El procés principal no està en curs.";
+		}
+		if (instancia.getActivitats().size() != 1 || !instancia.getMultiinstancies().isEmpty()) {
+			return "El procés té diversos fluxos en curs.";
+		}
+		return null;
+	}
+
+	private static boolean esDestiFlux(FluxExpedientDto.Activitat activitat) {
+		return "userTask".equals(activitat.getActivityType())
+				&& activitat.getTaskId() != null
+				&& activitat.getFi() != null
+				&& !activitat.isCancelada();
+	}
+
+	/** Tasca tramitada → operació aplicada que la va tramitar i en té la foto del motor. */
+	private Map<String, Long> operacionsTasca(Expedient expedient) {
+		Map<String, Long> resultat = new HashMap<>();
+		if (!config.isActiu(expedient.getTipus())) {
+			return resultat;
+		}
+		List<Long> logIds = retrocesOperacioRepository.findByExpedientIdPerData(expedient.getId()).stream()
+				.filter(o -> o.isTemporal() && APLICADES.contains(o.getEstat()))
+				.map(RetrocesOperacio::getLogId)
+				.collect(Collectors.toList());
+		if (logIds.isEmpty()) {
+			return resultat;
+		}
+		for (ExpedientLog log : expedientLoggerRepository.findAllById(logIds)) {
+			if (log.getAccioTipus() == ExpedientLogAccioTipus.TASCA_COMPLETAR && log.getTargetId() != null) {
+				resultat.put(log.getTargetId(), log.getId());
+			}
+		}
+		return resultat;
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
@@ -365,6 +552,17 @@ public class RetrocesExecucioHelper {
 						retroces.getData(),
 						retroces.getId()));
 				pla.motor = pla.dadesArrel.getMotor();
+				break;
+			case FLUX:
+				// Només el motor: les operacions posteriors continuen aplicades (no se'n desfà cap dada ni efecte extern)
+				if (!retroces.isTemporal() || pla.dadesArrel.getMotor() == null) {
+					prev.getErrors().add("Només es pot tornar el flux a una tasca tramitada.");
+				}
+				if (!APLICADES.contains(retroces.getEstat())) {
+					prev.getErrors().add("Aquesta operació ja està retrocedida.");
+				}
+				pla.motor = pla.dadesArrel.getMotor();
+				prev.getAvisos().add(AVIS_FLUX);
 				break;
 			case PUNT:
 				// Totes les operacions des d'aquesta, per ordre (també les ja retrocedides i els retrocessos: els seus
@@ -959,14 +1157,15 @@ public class RetrocesExecucioHelper {
 		}
 	}
 
-	private void avisar(Expedient expedient, RetrocesModeEnumDto mode, ExpedientLog arrel) {
+	private void avisar(Expedient expedient, RetrocesModeEnumDto mode, String descripcio) {
 		String usuari = RetrocesHelper.usuariActual();
 		String responsable = expedient.getResponsableCodi();
 		if (responsable == null || responsable.equals(usuari)) {
 			return;
 		}
 		String text = (mode == RetrocesModeEnumDto.REFER ? "S'ha refet" : "S'ha retrocedit")
-				+ " l'operació \"" + descripcioOperacio(arrel) + "\" de l'expedient " + RetrocesHelper.numeroExpedient(expedient)
+				+ (mode == RetrocesModeEnumDto.FLUX ? " el flux fins a \"" : " l'operació \"")
+				+ descripcio + "\" de l'expedient " + RetrocesHelper.numeroExpedient(expedient)
 				+ " (usuari: " + usuari + ").";
 		try {
 			alertaHelper.crearAlerta(expedient.getEntorn(), expedient, new Date(), responsable, text);
@@ -1627,6 +1826,8 @@ public class RetrocesExecucioHelper {
 		private EstatMotorDto motor;
 		/** El procés principal ha finalitzat i el retrocés el reactiva (i desfà la finalització de l'expedient). */
 		private boolean reactivaProces;
+		/** Descripció de l'operació quan no n'hi ha cap d'arrel (tornar el flux sense foto: el nom de la tasca). */
+		private String descripcio;
 	}
 
 	private static class CanviPla {

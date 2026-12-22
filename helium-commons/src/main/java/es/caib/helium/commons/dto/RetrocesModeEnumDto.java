@@ -17,5 +17,11 @@ public enum RetrocesModeEnumDto {
 	 * del motor de la primera operació desfeta que en té (tramitar una tasca, retrocedir-ne o refer); si cap no en
 	 * té, no es mou.
 	 */
-	PUNT
+	PUNT,
+	/**
+	 * Torna el flux (el motor) a la foto d'abans de tramitar una tasca, sense tocar dades, documents ni efectes externs:
+	 * s'anul·len les tasques actuals i es torna a crear la tasca triada (com el retrocés de tokens de Helium 3). Les
+	 * operacions posteriors continuen aplicades. Es pot refer.
+	 */
+	FLUX
 }

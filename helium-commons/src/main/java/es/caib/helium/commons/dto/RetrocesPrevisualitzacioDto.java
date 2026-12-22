@@ -18,6 +18,8 @@ public class RetrocesPrevisualitzacioDto {
 
 	private Long expedientId;
 	private Long logId;
+	/** Tornar el flux a una tasca (modal Flux): la tasca tramitada de destí; el formulari s'envia per tasca. */
+	private String taskId;
 	private RetrocesModeEnumDto mode;
 	/** Operacions que es desfaran (la triada i, en mode temporal, les posteriors). */
 	private List<ExpedientLogDto> operacions = new ArrayList<>();

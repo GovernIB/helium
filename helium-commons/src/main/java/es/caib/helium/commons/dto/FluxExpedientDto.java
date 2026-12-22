@@ -67,6 +67,13 @@ public class FluxExpedientDto implements Serializable {
 		private Integer ordre;
 		/** S'ha tancat sense completar-se (p. ex. tasca cancel·lada en un retrocés o en moure el token). */
 		private boolean cancelada;
+		/**
+		 * Tasca tramitada on es pot tornar: operació que la va tramitar amb la foto del motor («Retrocedir fins aquí» i
+		 * «Tornar el flux aquí»). L'omple el servei, segons els permisos de retrocés.
+		 */
+		private Long retrocesLogId;
+		/** Sense foto del motor, però el flux és simple: només «Tornar el flux aquí» (per tasca). */
+		private boolean tornarFlux;
 	}
 
 }

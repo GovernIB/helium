@@ -381,6 +381,37 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 		}
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public RetrocesPrevisualitzacioDto registrePrevisualitzarTornarFlux(
+			Long expedientId,
+			String taskId) throws NoTrobatException, PermisDenegatException {
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, PERMISOS_RETROCES);
+		return retrocesExecucioHelper.previsualitzarFlux(expedient, taskId, isAdministrador(expedient));
+	}
+
+	@Override
+	@Transactional
+	public void registreTornarFlux(
+			Long expedientId,
+			String taskId,
+			boolean forcar) throws NoTrobatException, PermisDenegatException {
+		logger.debug("Tornant el flux de l'expedient a una tasca (expedientId=" + expedientId + ", taskId=" + taskId
+				+ ", forcar=" + forcar + ")");
+		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, PERMISOS_RETROCES);
+		try {
+			retrocesExecucioHelper.executarFlux(expedient, taskId, forcar, isAdministrador(expedient));
+		} catch (RuntimeException ex) {
+			RetrocesHelper.marcarError(ex);
+			throw ex;
+		}
+	}
+
+	private static final Permission[] PERMISOS_RETROCES = new Permission[] {
+			ExtendedPermission.LOG_MANAGE,
+			ExtendedPermission.SUPERVISION,
+			ExtendedPermission.ADMINISTRATION};
+
 	private boolean isAdministrador(Expedient expedient) {
 		return expedientHelper.isGrantedAny(
 				expedient,
@@ -653,6 +684,10 @@ public class ExpedientRegistreServiceImpl implements ExpedientRegistreService {
 				xmls.put(definicioId, xml);
 			}
 			proces.setXml(xmls.get(definicioId));
+		}
+		// Tasques tramitades on es pot tornar (retrocés temporal o només el flux), amb els permisos del retrocés
+		if (!flux.isHistoricPurgat() && expedientHelper.isGrantedAny(expedient, PERMISOS_RETROCES)) {
+			retrocesExecucioHelper.marcarDestinsFlux(expedient, flux.getProcessos());
 		}
 		return flux;
 	}

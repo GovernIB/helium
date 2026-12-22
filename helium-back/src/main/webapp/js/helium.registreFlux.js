@@ -137,6 +137,7 @@ function registreFlux(opcions) {
 			if (pas.proces.superProcessInstanceId) {
 				$text.append($('<div class="flux-pas-proces"/>').text(nomProces(pas.proces)));
 			}
+			afegirAccionsRetroces($li, pas);
 			if (pas.cancelada) {
 				$li.addClass('flux-pas-cancelada').attr('title', textos.cancelada);
 			} else if (!pas.tFi) {
@@ -148,6 +149,33 @@ function registreFlux(opcions) {
 			});
 			pas.$li = $li.appendTo($passes);
 		});
+	}
+
+	/**
+	 * Tasques tramitades on es pot tornar (les marca el servei segons els permisos de retrocés): «Retrocedir fins
+	 * aquí» (desfà també les dades, mode TEMPORAL) i «Tornar el flux aquí» (només el motor). Obren la previsualització
+	 * del retrocés dins la mateixa modal.
+	 */
+	function afegirAccionsRetroces($li, pas) {
+		if (!opcions.retrocesUrl || (!pas.retrocesLogId && !pas.tornarFlux)) {
+			return;
+		}
+		var $accions = $('<div class="flux-pas-accions"/>').appendTo($li);
+		if (pas.retrocesLogId) {
+			$accions.append(enllac(opcions.retrocesUrl + pas.retrocesLogId + '/retroces?mode=TEMPORAL',
+				'fa-reply-all', textos.retrocedir));
+		}
+		$accions.append(enllac(opcions.retrocesUrl + 'flux/tasca/' + encodeURIComponent(pas.taskId) + '/retroces',
+			'fa-code-fork', textos.tornarFlux));
+	}
+
+	function enllac(url, icona, titol) {
+		return $('<a class="flux-pas-accio"/>').attr('href', url).attr('title', titol)
+			.append($('<span class="fa"/>').addClass(icona))
+			.on('click', function(e) {
+				e.stopPropagation();
+				aturar();
+			});
 	}
 
 	/** Mostra la pestanya de la instància (i en crea el visor la primera vegada). */

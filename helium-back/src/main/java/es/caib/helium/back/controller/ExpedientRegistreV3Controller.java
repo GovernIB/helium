@@ -242,6 +242,38 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		return "expedient/registreRetroces";
 	}
 
+	/** Tornar el flux a una tasca tramitada sense modificar dades (des de la modal Flux): previsualització. */
+	@RequestMapping(value = "/{expedientId}/registre/flux/tasca/{taskId}/retroces", method = RequestMethod.GET)
+	public String fluxTornarPrevisualitzar(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@PathVariable String taskId,
+			Model model) {
+		model.addAttribute("expedient", expedientService.findAmbIdAmbPermis(expedientId));
+		model.addAttribute(
+				"previsualitzacio",
+				expedientRegistreService.registrePrevisualitzarTornarFlux(expedientId, taskId));
+		return "expedient/registreRetroces";
+	}
+
+	@RequestMapping(value = "/{expedientId}/registre/flux/tasca/{taskId}/retroces", method = RequestMethod.POST)
+	public String fluxTornarExecutar(
+			HttpServletRequest request,
+			@PathVariable Long expedientId,
+			@PathVariable String taskId,
+			@RequestParam(value = "forcar", required = false, defaultValue = "false") boolean forcar,
+			Model model) {
+		try {
+			expedientRegistreService.registreTornarFlux(expedientId, taskId, forcar);
+			MissatgesHelper.success(request, getMessage(request, "expedient.registre.flux.tornar.correcte"));
+			return modalUrlTancar();
+		} catch (Exception ex) {
+			logger.error("No s'ha pogut tornar el flux (expedientId=" + expedientId + ", taskId=" + taskId + ")", ex);
+			MissatgesHelper.error(request, getMessage(request, "error.executar.retroces") + ": " + missatge(ex));
+			return fluxTornarPrevisualitzar(request, expedientId, taskId, model);
+		}
+	}
+
 	/** Punts de retrocés amb nom (modal): llista, tornar-hi, esborrar i crear-ne un amb l'estat actual. */
 	@RequestMapping(value = "/{expedientId}/registre/punts", method = RequestMethod.GET)
 	public String punts(
