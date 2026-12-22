@@ -89,8 +89,9 @@ public class RetrocesHelper {
 		AuditoriaAccioTipus.EXPEDIENT_RETROCEDIR_FLUX,
 		AuditoriaAccioTipus.EXPEDIENT_REFER);
 
-	static final ObjectMapper MAPPER = new ObjectMapper()
-		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+	/** Mapper de la informació de retrocés: foto del motor en format compacte ({@link EstatMotorJson}). */
+	static final ObjectMapper MAPPER = EstatMotorJson.registrar(new ObjectMapper()
+		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false));
 
 	@Autowired
 	private RetrocesConfig config;
