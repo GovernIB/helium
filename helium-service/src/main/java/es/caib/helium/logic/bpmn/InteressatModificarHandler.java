@@ -1,6 +1,7 @@
 package es.caib.helium.logic.bpmn;
 
-import es.caib.helium.bpmn.handler.HeliumRetroces;
+import es.caib.helium.bpmn.handler.DadesRetroces;
+import es.caib.helium.bpmn.handler.HeliumBpmnHandlerRetrocedible;
 import es.caib.helium.bpmn.handler.AbstractHeliumActionHandler;
 import es.caib.helium.bpmn.api.HeliumApi;
 import es.caib.helium.bpmn.exception.HeliumHandlerException;
@@ -12,8 +13,8 @@ import lombok.Setter;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Setter
-@HeliumRetroces(HeliumRetroces.Tipus.SENSE_EFECTES_EXTERNS)
-public class InteressatModificarHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.InteressatModificarHandler {
+public class InteressatModificarHandler extends AbstractHeliumActionHandler implements es.caib.helium.disseny.handler.InteressatModificarHandler,
+		HeliumBpmnHandlerRetrocedible {
 
 	private String codi;
 	private String nom;
@@ -40,6 +41,7 @@ public class InteressatModificarHandler extends AbstractHeliumActionHandler impl
 
 	@Override
 	public void execute(HeliumApi heliumApi) throws HeliumHandlerException {
+		InteressatRetroces.desarEstat(heliumApi, codi);
 		heliumApi.interessatModificar(
 			codi,
 			nom,
@@ -64,4 +66,11 @@ public class InteressatModificarHandler extends AbstractHeliumActionHandler impl
 			canalNotif,
 			codiPostal);
 	}
+
+	/** En retrocedir, torna l'interessat als valors que tenia abans de modificar-lo. */
+	@Override
+	public void retrocedir(HeliumApi heliumApi, DadesRetroces dades) throws HeliumHandlerException {
+		InteressatRetroces.restaurar(heliumApi, codi, dades);
+	}
+
 }

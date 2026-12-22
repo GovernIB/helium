@@ -26,7 +26,11 @@ final class HeliumApiNomesLectura {
 		"documentConsultar",
 		"documentLlegirProcesPare",
 		"expedientConsultar",
-		"portasignaturesCancelar");
+		"portasignaturesCancelar",
+		// Els interessats no són dades de l'expedient: Helium no els restaura, ho fan els handlers d'interessats.
+		"interessatCrear",
+		"interessatModificar",
+		"interessatEliminar");
 
 	private HeliumApiNomesLectura() {}
 

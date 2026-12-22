@@ -264,6 +264,15 @@ public interface HeliumApi {
 		String canalNotif,
 		String codiPostal);
 
+	/**
+	 * Consulta un interessat de l'expedient. Les claus són els noms dels paràmetres de {@link #interessatCrear}
+	 * ({@code codi}, {@code nom}, {@code tipusDocIdent}, {@code documentIdent}, {@code entregaPostal}...), amb els valors
+	 * en text (enumeracions pel nom, booleans {@code true}/{@code false}); els buits no hi són.
+	 *
+	 * @return les dades de l'interessat, o null si l'expedient no en té cap amb aquest codi.
+	 */
+	public java.util.Map<String, String> getInteressat(String codi);
+
 	/** Elimina l'interessat de l'expedient amb aquest codi. Llança HeliumHandlerException si no existeix. */
 	public void interessatEliminar(String codi);
 

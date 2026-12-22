@@ -1264,7 +1264,7 @@
                 "paramDesc" : "Valor pel canal notificació"
             }],
         "agrupacio" : "INTERESSATS",
-        "retroces" : "SENSE_EFECTES_EXTERNS"
+        "retroces" : "RETROCEDIBLE"
     },
 
     {
@@ -1406,7 +1406,7 @@
                 "paramDesc" : "Valor pel canal notificació"
             }],
         "agrupacio" : "INTERESSATS",
-        "retroces" : "SENSE_EFECTES_EXTERNS"
+        "retroces" : "RETROCEDIBLE"
     },
 
     {
@@ -1422,7 +1422,7 @@
                 "paramDesc" : "Codi de l'interessat a esborrar"
             }],
         "agrupacio" : "INTERESSATS",
-        "retroces" : "SENSE_EFECTES_EXTERNS"
+        "retroces" : "RETROCEDIBLE"
     },
 
     {

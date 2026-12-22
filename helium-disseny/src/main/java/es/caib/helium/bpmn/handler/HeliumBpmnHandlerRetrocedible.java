@@ -14,7 +14,8 @@ import es.caib.helium.bpmn.exception.HeliumHandlerException;
  * desfer els efectes externs.</p>
  *
  * <p>La {@link HeliumApi} que rep {@code retrocedir} és de només lectura: no pot escriure dades, perquè la
- * restauració posterior les sobreescriuria.</p>
+ * restauració posterior les sobreescriuria. Sí que pot crear, modificar i eliminar interessats, que Helium no
+ * restaura.</p>
  *
  * @author Limit Tecnologies <limit@limit.es>
  */

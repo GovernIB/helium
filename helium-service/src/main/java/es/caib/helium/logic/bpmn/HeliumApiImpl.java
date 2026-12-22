@@ -660,6 +660,46 @@ public class HeliumApiImpl implements HeliumApi {
 	}
 
 	@Override
+	public Map<String, String> getInteressat(String codi) {
+		Interessat interessat = expedientInteressatHelper.findByExpedientAndCodi(expedient, codi);
+		if (interessat == null) {
+			return null;
+		}
+		Map<String, String> dades = new java.util.LinkedHashMap<>();
+		posar(dades, "codi", interessat.getCodi());
+		posar(dades, "nom", interessat.getNom());
+		posar(dades, "tipusDocIdent", interessat.getTipusDocIdent());
+		posar(dades, "documentIdent", interessat.getDocumentIdent());
+		posar(dades, "dir3Codi", interessat.getDir3Codi());
+		posar(dades, "llinatge1", interessat.getLlinatge1());
+		posar(dades, "llinatge2", interessat.getLlinatge2());
+		posar(dades, "tipus", interessat.getTipus());
+		posar(dades, "email", interessat.getEmail());
+		posar(dades, "telefon", interessat.getTelefon());
+		posar(dades, "entregaPostal", interessat.isEntregaPostal());
+		posar(dades, "entregaTipus", interessat.getEntregaTipus());
+		posar(dades, "linia1", interessat.getLinia1());
+		posar(dades, "linia2", interessat.getLinia2());
+		posar(dades, "entregaDeh", interessat.isEntregaDeh());
+		posar(dades, "entregaDehObligat", interessat.isEntregaDehObligat());
+		posar(dades, "direccio", interessat.getDireccio());
+		posar(dades, "pais", interessat.getPais());
+		posar(dades, "provincia", interessat.getProvincia());
+		posar(dades, "municipi", interessat.getMunicipi());
+		posar(dades, "canalNotif", interessat.getCanalNotif());
+		posar(dades, "codiPostal", interessat.getCodiPostal());
+		return dades;
+	}
+
+	private static void posar(Map<String, String> dades, String clau, Object valor) {
+		if (valor instanceof Enum) {
+			dades.put(clau, ((Enum<?>) valor).name());
+		} else if (valor != null) {
+			dades.put(clau, valor.toString());
+		}
+	}
+
+	@Override
 	public void interessatEliminar(String codi) {
 		Interessat interessat = expedientInteressatHelper.findByExpedientAndCodi(expedient, codi);
 		if (interessat != null) {
