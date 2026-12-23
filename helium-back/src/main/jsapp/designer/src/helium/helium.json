@@ -304,6 +304,19 @@
                     "type": "String"
                 }
             ]
+        },
+        {
+            "name": "Termini",
+            "superClass": [
+                "Element"
+            ],
+            "properties": [
+                {
+                    "name": "codi",
+                    "isAttr": true,
+                    "type": "String"
+                }
+            ]
         }
     ]
 }

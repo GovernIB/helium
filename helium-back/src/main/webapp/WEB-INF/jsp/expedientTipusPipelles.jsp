@@ -101,44 +101,44 @@
 				</c:otherwise>
 			</c:choose>
 			<ul class="nav ${menuLateral ? 'nav-pills nav-stacked' : 'nav-tabs pipelles'}" role="tablist">
-				<li id="pipella-informacio"><a href="#contingut-informacio" role="tab" data-toggle="tab"><span class="fa fa-fw fa-info-circle menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.informacio"/></span></a></li>
+				<li role="presentation" id="pipella-informacio"><a href="#contingut-informacio" role="tab" data-toggle="tab"><span class="fa fa-fw fa-info-circle menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.informacio"/></span></a></li>
 				<c:if test="${potDissenyarExpedientTipusDelegat}">
 				<li class="menu-grup"><spring:message code="expedient.tipus.menu.grup.disseny"/></li>
 				</c:if>
 				<c:if test="${expedientTipus.tipus == 'FLOW' && potDissenyarExpedientTipusDelegat }">
-				<li id="pipella-definicions-proces"><a href="#contingut-definicions-proces" role="tab" data-toggle="tab"><span class="fa fa-fw fa-sitemap menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.definicions.proces"/></span></a></li>
+				<li role="presentation" id="pipella-definicions-proces"><a href="#contingut-definicions-proces" role="tab" data-toggle="tab"><span class="fa fa-fw fa-sitemap menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.definicions.proces"/></span></a></li>
 				</c:if>
 				<c:if test="${potDissenyarExpedientTipusAdmin}">
-				<li id="pipella-variables"><a href="#contingut-variables" role="tab" data-toggle="tab"><span class="fa fa-fw fa-list-alt menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.variables"/></span></a></li>
+				<li role="presentation" id="pipella-variables"><a href="#contingut-variables" role="tab" data-toggle="tab"><span class="fa fa-fw fa-list-alt menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.variables"/></span></a></li>
 				</c:if>
 				<c:if test="${potDissenyarExpedientTipusDelegat}">
-				<li id="pipella-documents"><a href="#contingut-documents" role="tab" data-toggle="tab"><span class="fa fa-fw fa-file-text-o menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.documents"/></span></a></li>
+				<li role="presentation" id="pipella-documents"><a href="#contingut-documents" role="tab" data-toggle="tab"><span class="fa fa-fw fa-file-text-o menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.documents"/></span></a></li>
 				</c:if>
 				<c:if test="${expedientTipus.tipus == 'FLOW' && potDissenyarExpedientTipusAdmin}">
-				<li id="pipella-tasques"><a href="#contingut-tasques" role="tab" data-toggle="tab"><span class="fa fa-fw fa-clipboard menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.tasques"/></span></a></li>
+				<li role="presentation" id="pipella-tasques"><a href="#contingut-tasques" role="tab" data-toggle="tab"><span class="fa fa-fw fa-clipboard menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.tasques"/></span></a></li>
 				</c:if>
 				<c:if test="${potDissenyarExpedientTipusAdmin}">
-				<li id="pipella-terminis"><a href="#contingut-terminis" role="tab" data-toggle="tab"><span class="fa fa-fw fa-clock-o menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.terminis"/></span></a></li>
-				<li id="pipella-accions"><a href="#contingut-accions" role="tab" data-toggle="tab"><span class="fa fa-fw fa-bolt menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.accions"/></span></a></li>
-				<li id="pipella-estats"><a href="#contingut-estats" role="tab" data-toggle="tab"><span class="fa fa-fw fa-flag menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.estats"/></span></a></li>
+				<li role="presentation" id="pipella-terminis"><a href="#contingut-terminis" role="tab" data-toggle="tab"><span class="fa fa-fw fa-clock-o menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.terminis"/></span></a></li>
+				<li role="presentation" id="pipella-accions"><a href="#contingut-accions" role="tab" data-toggle="tab"><span class="fa fa-fw fa-bolt menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.accions"/></span></a></li>
+				<li role="presentation" id="pipella-estats"><a href="#contingut-estats" role="tab" data-toggle="tab"><span class="fa fa-fw fa-flag menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.estats"/></span></a></li>
 				</c:if>
 				<c:if test="${potDissenyarExpedientTipusDelegat}">
-				<li id="pipella-enumeracions"><a href="#contingut-enumeracions" role="tab" data-toggle="tab"><span class="fa fa-fw fa-list-ol menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.enumeracions"/></span></a></li>
-				<li id="pipella-consultes"><a href="#contingut-consultes" role="tab" data-toggle="tab"><span class="fa fa-fw fa-search menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.consultes"/></span></a></li>
+				<li role="presentation" id="pipella-enumeracions"><a href="#contingut-enumeracions" role="tab" data-toggle="tab"><span class="fa fa-fw fa-list-ol menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.enumeracions"/></span></a></li>
+				<li role="presentation" id="pipella-consultes"><a href="#contingut-consultes" role="tab" data-toggle="tab"><span class="fa fa-fw fa-search menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.consultes"/></span></a></li>
 				</c:if>
 				<c:if test="${potDissenyarExpedientTipusAdmin}">
-				<li id="pipella-dominis"><a href="#contingut-dominis" role="tab" data-toggle="tab"><span class="fa fa-fw fa-cubes menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.dominis"/></span></a></li>
+				<li role="presentation" id="pipella-dominis"><a href="#contingut-dominis" role="tab" data-toggle="tab"><span class="fa fa-fw fa-cubes menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.dominis"/></span></a></li>
 				<li class="menu-grup"><spring:message code="expedient.tipus.menu.grup.integracions"/></li>
-				<li id="pipella-nti"><a href="#contingut-metadadesnti" role="tab" data-toggle="tab"><span class="fa fa-fw fa-archive menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.arxiu"/></span></a></li>
-				<li id="pipella-integracio-tramits"><a href="#contingut-integracio-tramits" role="tab" data-toggle="tab"><span class="fa fa-fw fa-exchange menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.sistra"/></span></a></li>
-				<li id="pipella-integracio-distribucio"><a href="#contingut-integracio-distribucio" role="tab" data-toggle="tab"><span class="fa fa-fw fa-inbox menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.distribucio"/></span></a></li>
-				<li id="pipella-integracio-forms"><a href="#contingut-integracio-forms" role="tab" data-toggle="tab"><span class="fa fa-fw fa-pencil-square-o menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.forms"/></span></a></li>
-				<li id="pipella-integracio-notib"><a href="#contingut-integracio-notib" role="tab" data-toggle="tab"><span class="fa fa-fw fa-paper-plane menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.notib"/></span></a></li>
-				<li id="pipella-integracio-pinbal"><a href="#contingut-integracio-pinbal" role="tab" data-toggle="tab"><span class="fa fa-fw fa-user menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.pinbal"/></span></a></li>
+				<li role="presentation" id="pipella-nti"><a href="#contingut-metadadesnti" role="tab" data-toggle="tab"><span class="fa fa-fw fa-archive menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.arxiu"/></span></a></li>
+				<li role="presentation" id="pipella-integracio-tramits"><a href="#contingut-integracio-tramits" role="tab" data-toggle="tab"><span class="fa fa-fw fa-exchange menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.sistra"/></span></a></li>
+				<li role="presentation" id="pipella-integracio-distribucio"><a href="#contingut-integracio-distribucio" role="tab" data-toggle="tab"><span class="fa fa-fw fa-inbox menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.distribucio"/></span></a></li>
+				<li role="presentation" id="pipella-integracio-forms"><a href="#contingut-integracio-forms" role="tab" data-toggle="tab"><span class="fa fa-fw fa-pencil-square-o menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.forms"/></span></a></li>
+				<li role="presentation" id="pipella-integracio-notib"><a href="#contingut-integracio-notib" role="tab" data-toggle="tab"><span class="fa fa-fw fa-paper-plane menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.notib"/></span></a></li>
+				<li role="presentation" id="pipella-integracio-pinbal"><a href="#contingut-integracio-pinbal" role="tab" data-toggle="tab"><span class="fa fa-fw fa-user menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.integracio.pinbal"/></span></a></li>
 				<li class="menu-grup"><spring:message code="expedient.tipus.menu.grup.altres"/></li>
-				<li id="pipella-redireccions"><a href="#contingut-redireccions" role="tab" data-toggle="tab"><span class="fa fa-fw fa-share menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.redireccions"/></span></a></li>
-				<li id="pipella-recursos"><a href="#contingut-recursos" role="tab" data-toggle="tab"><span class="fa fa-fw fa-paperclip menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.recursos"/></span></a></li>
-				<li id="pipella-retroces"><a href="#contingut-retroces" role="tab" data-toggle="tab"><span class="fa fa-fw fa-history menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.retroces"/></span></a></li>
+				<li role="presentation" id="pipella-redireccions"><a href="#contingut-redireccions" role="tab" data-toggle="tab"><span class="fa fa-fw fa-share menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.redireccions"/></span></a></li>
+				<li role="presentation" id="pipella-recursos"><a href="#contingut-recursos" role="tab" data-toggle="tab"><span class="fa fa-fw fa-paperclip menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.recursos"/></span></a></li>
+				<li role="presentation" id="pipella-retroces"><a href="#contingut-retroces" role="tab" data-toggle="tab"><span class="fa fa-fw fa-history menu-icona"></span><span class="menu-text"><spring:message code="expedient.tipus.pipelles.pipella.retroces"/></span></a></li>
 				</c:if>
 			</ul>
 			<c:if test="${not menuLateral}"></div></c:if>

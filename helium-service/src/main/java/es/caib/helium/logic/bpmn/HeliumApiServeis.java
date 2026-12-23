@@ -1,5 +1,6 @@
 package es.caib.helium.logic.bpmn;
 
+import es.caib.helium.logic.helper.NotificacioHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -54,5 +55,7 @@ public class HeliumApiServeis {
 	private es.caib.helium.logic.retroces.RetrocesPurgaHelper retrocesPurgaHelper;
 	@Autowired @Lazy
 	private es.caib.helium.logic.retroces.RetrocesHelper retrocesHelper;
+	@Autowired @Lazy
+	private NotificacioHelper notificacioHelper;
 
 }

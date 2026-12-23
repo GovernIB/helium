@@ -48,7 +48,7 @@ public interface UsuariPreferenciesRepository extends JpaRepository<UsuariPrefer
 
 	@Modifying
 	@Query("UPDATE AuditoriaAccio el SET el.usuari = :codiNou WHERE el.usuari = :codiActual")
-	public int updateCodiUsuariExpedientLog(@Param("codiActual") String codiActual, @Param("codiNou") String codiNou);
+	public int updateCodiUsuariAuditoriaAccio(@Param("codiActual") String codiActual, @Param("codiNou") String codiNou);
 
 	@Modifying
 	@Query("UPDATE PeticioPinbal pp SET pp.usuari = :codiNou WHERE pp.usuari = :codiActual")

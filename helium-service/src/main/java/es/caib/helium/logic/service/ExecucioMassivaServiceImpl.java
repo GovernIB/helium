@@ -12,14 +12,7 @@ import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.annotation.Resource;
 
@@ -29,6 +22,7 @@ import es.caib.helium.commons.domini.ParellaCodiValor;
 import es.caib.helium.logic.helper.*;
 import es.caib.helium.logic.security.ExtendedPermission;
 import es.caib.helium.persistence.entity.*;
+import es.caib.helium.persistence.repository.*;
 import org.apache.commons.lang.StringEscapeUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.apache.commons.lang.time.DateUtils;
@@ -98,19 +92,6 @@ import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.persistence.entity.ConsultaCamp.TipusConsultaCamp;
 import es.caib.helium.persistence.entity.ExecucioMassiva.ExecucioMassivaTipus;
 import es.caib.helium.persistence.entity.ExecucioMassivaExpedient.ExecucioMassivaEstat;
-import es.caib.helium.persistence.repository.AccioRepository;
-import es.caib.helium.persistence.repository.AnotacioRepository;
-import es.caib.helium.persistence.repository.CampRepository;
-import es.caib.helium.persistence.repository.ConsultaCampRepository;
-import es.caib.helium.persistence.repository.ConsultaRepository;
-import es.caib.helium.persistence.repository.DefinicioProcesRepository;
-import es.caib.helium.persistence.repository.DocumentRepository;
-import es.caib.helium.persistence.repository.EntornRepository;
-import es.caib.helium.persistence.repository.ExecucioMassivaExpedientRepository;
-import es.caib.helium.persistence.repository.ExecucioMassivaRepository;
-import es.caib.helium.persistence.repository.ExpedientRepository;
-import es.caib.helium.persistence.repository.ExpedientTipusRepository;
-import es.caib.helium.persistence.repository.PersonaRepository;
 
 /**
  * Servei per a gestionar la tramitació massiva d'expedients.
@@ -145,6 +126,8 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 	private CampRepository campRepository;
 	@Resource
 	private AccioRepository accioRepository;
+	@Resource
+	private ExpedientTipusUnitatOrganitzativaRepository expedientTipusUnitatOrganitzativaRepository;
 	@Resource
 	private AnotacioRepository anotacioRepository;
 	@Resource
@@ -2331,7 +2314,7 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 				ome.getExecucioMassiva().getAuthenticationRoles());
 			Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 
-			permisosHelper.filterGrantedAllOr(
+			permisosHelper.filterGrantedAny(
 				expedientTipusPermes,
 				new PermisosHelper.ObjectIdentifierExtractor<ExpedientTipus>() {
 					@Override
@@ -2341,12 +2324,12 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 				},
 				ExpedientTipus.class,
 				new Permission[] {
-					BasePermission.CREATE,
-					ExtendedPermission.RELATE},
-				new Permission[] {BasePermission.ADMINISTRATION},
+					BasePermission.ADMINISTRATION,
+					ExtendedPermission.DEFPROC_UPDATE},
 				auth);
 
-			if(expedientTipusPermes.isEmpty()) {
+			//Afegim els expedientTipus amb procediment comú permesos depenent de permisos amb UOs
+			if(expedientTipusPermes.isEmpty() && !expedientTipus.isProcedimentComu()) {
 				estat = ExecucioMassivaEstat.ESTAT_ERROR;
 				String errMsg = "L'usuari " + ome.getExecucioMassiva().getUsuari() + " no te permisos sobre el tipus d'expedient " + expedientTipus.getCodi() + " (" + expedientTipus.getId() + ") ";
 				errText.append(errMsg);
@@ -2385,6 +2368,23 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 			String dir3UO = null;
 			if(contingutCsv[index][4] != null && !contingutCsv[index][4].isEmpty())
 				dir3UO = contingutCsv[index][4];
+
+			// Si es un tipus d'expedient amb procediment comú, es comprova que l'usuari te permisos damunt la unitat organitzativa
+			if(expedientTipusPermes.isEmpty() &&
+				expedientTipus.isProcedimentComu() &&
+				!expedientTipusHelper.tePermisosSobreUnitatOrganitzativaOrParents(
+					expedientTipus.getId(),
+					dir3UO,
+					new Permission[] {
+						BasePermission.ADMINISTRATION,
+						ExtendedPermission.DEFPROC_UPDATE
+					},
+					auth)) {
+				String message = "L'usuari " + auth.getName() + " no te permisos d'alta massiva sobre la unitat organitzativa amb codi " + dir3UO + ". ";
+				errText.append(message);
+				logger.error("Alta masiva CSV error :" + ome.getId() + ". " + message);
+			}
+
 			// Variables
 			Map<String, Object> variables = new HashMap<String, Object>();
 			String codi;
@@ -2633,5 +2633,12 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 					parametresMonitor);
 		}
 	}
+
+	public class ComparadorExpedientTipusCodi implements Comparator<ExpedientTipus> {
+		public int compare(ExpedientTipus e1, ExpedientTipus e2) {
+			return e1.getCodi().compareToIgnoreCase(e2.getCodi());
+		}
+	}
+
 	private static final Log logger = LogFactory.getLog(ExecucioMassivaService.class);
 }

@@ -257,6 +257,7 @@
 						{{if justificantId != null}}
 							<a href="<c:url value="/expedient/{{:expedientId}}/proces/{{:processInstanceId}}/document/{{:justificantId}}/descarregar"/>"
 								title="<spring:message code="expedient.notificacio.descarregar.doc"/> ${arxiuNom}"
+								aria-label="descarregar"
 								target="_blank">
 								<span class="fa fa-download fa-lg" title="{{:justificantArxiuNom}}" ></span>
 							</a>

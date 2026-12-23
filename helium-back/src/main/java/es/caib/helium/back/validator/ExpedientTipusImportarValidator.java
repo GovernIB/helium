@@ -13,6 +13,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+import es.caib.helium.back.helper.HparHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,16 +98,27 @@ public class ExpedientTipusImportarValidator implements ConstraintValidator<Expe
 				.addConstraintViolation();
 				valid = false;
 			}
-		    Object deserialitzat = ExpedientTipusUploadValidator.deserializeExpedientTipusExportacio(command.getFile().getBytes());
-	    	if (deserialitzat instanceof ExpedientTipusExportacio) {
-	    		exportacio = (ExpedientTipusExportacio) deserialitzat;
-	    	} else {
-				context.buildConstraintViolationWithTemplate(
-						MessageHelper.getInstance().getMessage( "expedient.tipus.importar.form.error.arxiu.erroni"))
-				.addNode("file")
-				.addConstraintViolation();
-				valid = false;
-	    	}
+			if (command.getFile().getOriginalFilename().endsWith(".hpar")) {
+				exportacio = HparHelper.getExportacioFromHpar(command.getFile().getBytes());
+				if(exportacio == null) {
+					context.buildConstraintViolationWithTemplate(
+							MessageHelper.getInstance().getMessage("expedient.tipus.importar.form.error.arxiu.erroni"))
+						.addNode("file")
+						.addConstraintViolation();
+					valid = false;
+				}
+			} else {
+				Object deserialitzat = ExpedientTipusUploadValidator.deserializeExpedientTipusExportacio(command.getFile().getBytes());
+				if (deserialitzat instanceof ExpedientTipusExportacio) {
+					exportacio = (ExpedientTipusExportacio) deserialitzat;
+				} else {
+					context.buildConstraintViolationWithTemplate(
+							MessageHelper.getInstance().getMessage("expedient.tipus.importar.form.error.arxiu.erroni"))
+						.addNode("file")
+						.addConstraintViolation();
+					valid = false;
+				}
+			}
 		} catch (IOException ex) {
 			context.buildConstraintViolationWithTemplate(
 					MessageHelper.getInstance().getMessage( "expedient.tipus.importar.form.error.lectura"))

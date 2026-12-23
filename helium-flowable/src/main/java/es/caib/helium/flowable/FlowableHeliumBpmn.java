@@ -97,6 +97,23 @@ public final class FlowableHeliumBpmn {
 		return mapatges;
 	}
 
+	/**
+	 * Codi del termini configurat associat a l'element ({@link HeliumBpmnXml#ELEMENT_TERMINI}), o null si
+	 * l'element no en té cap (o el codi és buit). Com a màxim un per element: si n'hi ha més d'un (XML editat a
+	 * mà), es llegeix el primer.
+	 */
+	public static String llegirTermini(BaseElement element) {
+		if (element == null) {
+			return null;
+		}
+		ExtensionElement termini = primer(element.getExtensionElements(), HeliumBpmnXml.ELEMENT_TERMINI);
+		if (termini == null) {
+			return null;
+		}
+		String codi = atribut(termini, HeliumBpmnXml.ATTR_CODI);
+		return codi == null || codi.trim().isEmpty() ? null : codi.trim();
+	}
+
 	private static ExtensionElement primer(Map<String, List<ExtensionElement>> elements, String nom) {
 		List<ExtensionElement> trobats = tots(elements, nom);
 		return trobats.isEmpty() ? null : trobats.get(0);

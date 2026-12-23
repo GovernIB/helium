@@ -387,6 +387,7 @@ dd.subproc {
 						<c:if test="${expedient.tipus.manualAjudaNom != null}">
 							<c:set var="arxiuUrl">/modal/expedient/${expedient.tipus.id}/documentDownload"</c:set>
 								<a id="descarregarZip"
+								   aria-label="descarregar"
 									href="<c:url value="${arxiuUrl}"/>" class="fa fa-book" title="<spring:message code="expedient.tipus.form.camp.manual.ajuda.descarregar"/>">
 								</a>
 						</c:if>
@@ -463,10 +464,10 @@ dd.subproc {
 					<c:if test="${!perEstats}">
 						<dt><spring:message code="expedient.info.camp.defproc"/></dt>
 						<dd class="proces">
-							<span class="fa fa-picture-o" onclick="$('#imgDefinicioProcesBpm').toggle();" style="display: none !important; cursor: pointer"></span>
+							<button class="fa fa-picture-o" onclick="$('#imgDefinicioProcesBpm').toggle();" style="display: none !important; cursor: pointer"></button>
 							&nbsp;<label id="desc_def_proc"><c:out value="${definicioProces.etiqueta}"/></label>&nbsp;
 							<c:if test="${expedient.permisAdministration}">
-								<a id="canviversio" data-rdt-link-modal-min-height="300" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedientId}/canviVersio"/>"><span class="fa fa-pencil edita"></span></a>
+								<a id="canviversio" data-rdt-link-modal-min-height="300" aria-label="editar" data-rdt-link-modal="true" href="<c:url value="/modal/expedient/${expedientId}/canviVersio"/>"><span class="fa fa-pencil edita"></span></a>
 							</c:if>
 							<c:if test="${not empty subprocessos}">
 								<dt class="subproc"><spring:message code="expedient.info.camp.defproc.subprocessos"/></dt>
@@ -489,7 +490,7 @@ dd.subproc {
 								<form method="POST" class="formRelacioDelete" id="${expedientId}_formRelacioDelete" action="${expedientId}/relacioDelete" >
 									<input type="hidden" id="expedientIdOrigen" name="expedientIdOrigen" value="${expedientId}"/>
 									<input type="hidden" id="expedientIdDesti" name="expedientIdDesti" value="${expedientRelacionat.id}"/>
-									<c:if test="${expedient.permisRelate}"><span class="fa fa-trash-o edita" style="cursor: pointer" onclick="return confirmarEsborrarRelacio(event, '${expedientId}')"></span></c:if>
+									<c:if test="${expedient.permisRelate}"><button class="fa fa-trash-o edita" style="cursor: pointer" onclick="return confirmarEsborrarRelacio(event, '${expedientId}')"></button></c:if>
 								</form>
 							</li>
 						</c:forEach>
@@ -677,35 +678,35 @@ dd.subproc {
 			</c:if>
 
 			<ul class="nav nav-tabs" role="tablist">
-				<li id="pipella-dades"><a href="#contingut-dades" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.dades"/></a></li>
-				<li id="pipella-documents"><a href="#contingut-documents" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.documents"/></a></li>
-				<li id="pipella-interessats"><a href="#contingut-interessats" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.interessats"/></a></li>
-				<li id="pipella-cronograma"><a href="#contingut-cronograma" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.cronograma"/></a></li>
-				<li id="pipella-terminis"><a href="#contingut-terminis" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.terminis"/></a></li>
+				<li role="presentation" id="pipella-dades"><a href="#contingut-dades" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.dades"/></a></li>
+				<li role="presentation" id="pipella-documents"><a href="#contingut-documents" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.documents"/></a></li>
+				<li role="presentation" id="pipella-interessats"><a href="#contingut-interessats" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.interessats"/></a></li>
+				<li role="presentation" id="pipella-cronograma"><a href="#contingut-cronograma" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.cronograma"/></a></li>
+				<li role="presentation" id="pipella-terminis"><a href="#contingut-terminis" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.terminis"/></a></li>
 				<c:if test="${not perEstats}">
-					<li id="pipella-tasques"><a href="#contingut-tasques" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.tasques"/></a></li>
+					<li role="presentation" id="pipella-tasques"><a href="#contingut-tasques" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.tasques"/></a></li>
 				</c:if>
 				<c:if test="${expedient.permisTokenRead and not perEstats}">
-					<li id="pipella-tokens"><a href="#contingut-tokens" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.tokens"/></a></li>
+					<li role="presentation" id="pipella-tokens"><a href="#contingut-tokens" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.tokens"/></a></li>
 				</c:if>
 				<c:if test="${expedient.permisLogRead}">
-					<li id="pipella-registre"><a href="#contingut-registre" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.registre"/></a></li>
+					<li role="presentation" id="pipella-registre"><a href="#contingut-registre" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.registre"/></a></li>
 				</c:if>
 				<c:if test="${perEstats}">
-					<li id="pipella-estats"><a href="#contingut-estats" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.estats"/></a></li>
+					<li role="presentation" id="pipella-estats"><a href="#contingut-estats" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.estats"/></a></li>
 				</c:if>
 				<c:if test="${numAccions > 0}">
-					<li id="pipella-accions"><a href="#contingut-accions" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.accions"/></a></li>
+					<li role="presentation" id="pipella-accions"><a href="#contingut-accions" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.accions"/></a></li>
 				</c:if>
 				<c:if test="${expedient.tipus.notibActiu}">
-					<li id="pipella-notificacions"><a href="#contingut-notificacions" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.notificacions"/></a></li>
+					<li role="presentation" id="pipella-notificacions"><a href="#contingut-notificacions" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.notificacions"/></a></li>
 				</c:if>
-				<li id="pipella-signatures"><a href="#contingut-signatures" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.signatura"/></a></li>
+				<li role="presentation" id="pipella-signatures"><a href="#contingut-signatures" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.signatura"/></a></li>
 				<c:if test="${expedient.tipus.distribucioActiu}">
-					<li id="pipella-anotacions"><a href="#contingut-anotacions" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.anotacions"/></a></li>
+					<li role="presentation" id="pipella-anotacions"><a href="#contingut-anotacions" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.anotacions"/></a></li>
 				</c:if>
 				<c:if test="${numPinbals > 0}">
-					<li id="pipella-pinbal"><a href="#contingut-pinbal" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.pinbal"/></a></li>
+					<li role="presentation" id="pipella-pinbal"><a href="#contingut-pinbal" role="tab" data-toggle="tab"><spring:message code="expedient.info.pipella.pinbal"/></a></li>
 				</c:if>
 
 			</ul>
@@ -780,7 +781,7 @@ dd.subproc {
 			refrescarPagina: true
 		});
 		$("#expedient-info-accio a").heliumEvalLink({
-			refrescarAlertes: true,
+			refrescarAlertes: false,
 			refrescarPagina: false
 		});
 		$('#nti').heliumEvalLink({

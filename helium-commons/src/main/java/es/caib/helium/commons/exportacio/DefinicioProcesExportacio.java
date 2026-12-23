@@ -7,6 +7,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+import es.caib.helium.commons.constants.ExportacioTipusEnum;
 import es.caib.helium.commons.dto.DefinicioProcesDto;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,7 +19,7 @@ import lombok.Setter;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Getter @Setter
-public class DefinicioProcesExportacio implements Serializable {
+public class DefinicioProcesExportacio extends HeliumExportacio implements Serializable {
 
 	private DefinicioProcesDto definicioProcesDto;
 	private List<TascaExportacio> tasques = new ArrayList<TascaExportacio>();
@@ -27,6 +28,7 @@ public class DefinicioProcesExportacio implements Serializable {
 	private List<TerminiExportacio> terminis = new ArrayList<TerminiExportacio>();
 	private List<AgrupacioExportacio> agrupacions = new ArrayList<AgrupacioExportacio>();
 	private List<AccioExportacio> accions = new ArrayList<AccioExportacio>();
+	private List<RecursExportacio> recursos = new ArrayList<RecursExportacio>();
 	private String nomDeploy;
 
 	private byte[] contingutDeploy;
@@ -37,4 +39,7 @@ public class DefinicioProcesExportacio implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
+	public DefinicioProcesExportacio(ExportacioTipusEnum exportacioTipus, String versio) {
+		super(exportacioTipus, versio);
+	}
 }

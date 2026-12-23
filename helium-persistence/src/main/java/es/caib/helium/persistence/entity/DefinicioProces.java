@@ -9,22 +9,7 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.persistence.OrderBy;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Temporal;
-import javax.persistence.TemporalType;
-import javax.persistence.Transient;
+import javax.persistence.*;
 
 import org.hibernate.annotations.ForeignKey;
 
@@ -51,6 +36,7 @@ public class DefinicioProces implements Serializable, GenericEntity<Long> {
 	private Set<Termini> terminis = new HashSet<Termini>();
 	private List<CampAgrupacio> agrupacions = new ArrayList<CampAgrupacio>();
 	private Set<Accio> accions = new HashSet<Accio>();
+	private List<Recurs> recursos = new ArrayList<Recurs>();
 	private boolean hasStartTask;
 	private String startTaskName;
 
@@ -218,6 +204,14 @@ public class DefinicioProces implements Serializable, GenericEntity<Long> {
 	}
 	public void removeAccio(Accio accio) {
 		getAccions().remove(accio);
+	}
+
+	@OneToMany(mappedBy="definicioProces", fetch= FetchType.LAZY, cascade={CascadeType.ALL})
+	public List<Recurs> getRecursos() {
+		return recursos;
+	}
+	public void setRecursos(List<Recurs> recursos) {
+		this.recursos = recursos;
 	}
 
 	@Transient

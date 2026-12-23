@@ -144,7 +144,7 @@
 					<script id="cellDocTemplate" type="text/x-jsrender">
 						<a data-some="{{:signaturaUrlVerificacio}}" href="<c:url value="/expedient/{{:expedientId}}/document/{{:documentStoreId}}/descarregar"/>" target="_blank">{{:documentNom}}</a>
 						{{if signaturaUrlVerificacio!=null}}
-						<a href="<c:url value="{{:signaturaUrlVerificacio}}"/>" target="_blank">
+						<a aria-lable="verificacio_signatura" href="<c:url value="{{:signaturaUrlVerificacio}}"/>" target="_blank">
 							<span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span>
 						</a>
 						{{/if}}

@@ -83,7 +83,10 @@
 					<version>6</version>
 					<initializeInOrder>true</initializeInOrder>
 					<skinnyWars>true</skinnyWars>
-					<packagingExcludes>lib/org.apache.cxf-cxf*</packagingExcludes>
+					<!-- The WF/EAP modules provide CXF, WSS4J and OpenSAML 3. Keep xmlsec and the
+					     old Shibboleth xmltooling (org.opensaml.xml.*) bundled because es.gob.afirma
+					     Integra uses them locally for XAdES processing. -->
+					<packagingExcludes>lib/org.apache.cxf-cxf*,lib/org.apache.ws.security-*,lib/org.apache.wss4j-*,lib/org.opensaml-opensaml-*</packagingExcludes>
 					<archive>
 						<manifestEntries>
 							<Build-Timestamp>${maven.build.timestamp}</Build-Timestamp>

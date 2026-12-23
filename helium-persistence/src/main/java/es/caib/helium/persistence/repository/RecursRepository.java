@@ -60,11 +60,11 @@ public interface RecursRepository extends JpaRepository<Recurs, Long> {
 		Long definicioProcesId,
 		Long id);
 
+	List<Recurs> findByExpedientTipusId(Long expedientTipusId);
 	List<Recurs> findByExpedientTipusIdAndHandler(Long expedientTipusId, boolean handler);
 
 	List<Recurs> findByDefinicioProcesIdAndHandler(Long definicioProcesId, boolean handler);
 	List<Recurs> findByDefinicioProcesId(Long definicioProcesId);
-	List<Recurs> findByExpedientTipusId(Long expedientTipusId);
 
 	@Query(
 		"FROM Recurs r " +

@@ -438,7 +438,7 @@ public class AdminServiceImpl implements AdminService {
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariDocumentNotificacio(codiActual, codiNou);
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariRepro(codiActual, codiNou);
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariExecucioMassiva(codiActual, codiNou);
-		updatedRows += usuariPreferenciesRepository.updateCodiUsuariExpedientLog(codiActual, codiNou);
+		updatedRows += usuariPreferenciesRepository.updateCodiUsuariAuditoriaAccio(codiActual, codiNou);
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariPeticioPinbal(codiActual, codiNou);
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariAclSid(codiActual, codiNou);
 

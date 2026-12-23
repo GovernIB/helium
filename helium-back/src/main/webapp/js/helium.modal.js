@@ -294,10 +294,11 @@ function modalRefrescarElements(
 	}
 	// En fer submit dels formularis mostrar una roda carregant
 	$("form", $(iframe).contents()).submit(function( event ) {
-		if (event.isDefaultPrevented()) {
-			// Enviament aturat (p. ex. pendent d'una confirmació)
-			return;
-		}
+        if (event.isDefaultPrevented()) {
+            $('.modal-body .div-dades-carregant').hide();
+            $('.btn', $('.modal-footer')).removeProp('disabled');
+            return;
+        }
 		$('.modal-body .div-dades-carregant').show();
 		$('.btn', $('.modal-footer')).prop('disabled', 'disabled');
 	});

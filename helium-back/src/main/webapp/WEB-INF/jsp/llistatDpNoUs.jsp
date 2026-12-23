@@ -53,8 +53,8 @@
 	<script id="tableButtonsDpNoUsTemplate" type="text/x-jsrender">
 		<div style="text-align:right">
 			<div id="btnTramitacio" class="btn-group">
-				<a class="btn btn-default" href="../../expedientTipus/${expedientTipus.id}/selectionDp/all" data-toggle="ajax" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
-				<a class="btn btn-default" href="../../expedientTipus/${expedientTipus.id}/selectionDp/clear" data-toggle="ajax" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
+				<a class="btn btn-default" href="../../expedientTipus/${expedientTipus.id}/selectionDp/all" data-toggle="ajax" aria-label="seleccionar-ho tot" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
+				<a class="btn btn-default" href="../../expedientTipus/${expedientTipus.id}/selectionDp/clear" data-toggle="ajax" aria-label="netejar seleccio" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
 				<a class="btn btn-default" href="../../expedientTipus/${expedientTipus.id}/netejarSelectedDp"><spring:message code="entorn.llistat.netejar.seleccionats"/>&nbsp;<span id="eliminacioMassivaCount" class="badge">&nbsp;</span></a>
 			</div>
 		</div>

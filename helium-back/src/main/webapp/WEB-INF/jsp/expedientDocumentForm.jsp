@@ -71,15 +71,15 @@ $(document).ready( function() {
 	$('#arxiuNom').on('click', function() {
 		$('input[name=arxiu]').click();
 	});
-	
+
 	$('input[name=arxiu]').on('change', () => validateFirma('arxiu'));
 	$('input[name=firma]').on('change', () => validateFirma('firma'));
-	
+
 	$('.input-group:has( > #arxiuNom)').on('click', showLoader);
 	$('.input-group:has( > #firmaNom)').on('click', showLoader);
 	$('input[name=arxiu]').on('cancel', hideLoader);
 	$('input[name=firma]').on('cancel', hideLoader);
-	
+
 	$('#firmaNom').on('click', function() {
 		$('input[name=firma]').click();
 	});
@@ -184,7 +184,7 @@ $(document).ready( function() {
 			}
 		}
 	});
-	
+
 	$('input[type=radio][name=tipusFirma]').change(function() {
 		if ($(this).val() == 'SEPARAT') {
 			$('#input-firma-arxiu').removeClass('hidden');
@@ -212,13 +212,13 @@ function mostrarAmagarFile() {
 }
 
 function validateFirma(tipus) {
-	
+
 	if(!${isArxiuActiu}) {
 		hideLoader();
 		$('button[name="accio"]', window.parent.document).removeAttr('disabled');
 		return;
 	}
-	
+
 	var formData = new FormData($('#documentExpedientCommand')[0]);
 	$('#firmaAlert').hide();
 	$('#firmaError').hide();
@@ -232,40 +232,40 @@ function validateFirma(tipus) {
 		data: formData,
 		async: false,
 		success: function (data) {
-			if((data.firmat && data.valid && !$(ambFirma).prop('checked')) || 
+			if((data.firmat && data.valid && !$(ambFirma).prop('checked')) ||
 			   ($(ambFirma).prop('checked') && !data.firmat && !data.valid)) {
 				$(ambFirma).trigger('click');
 			}
-			
+
 			if(data.alert)
 				$('#firmaAlert').html('<i class="fa fa-exclamation-triangle pr-2" />' + data.alert).show();
-			
+
 			if(tipus == 'arxiu') {
 				$('input[name="tipusFirma"][value="ADJUNT"]').prop('disabled', !data.valid);
 				if((!data.firmat || !data.valid) && $('input[name="tipusFirma"]').val() == 'ADJUNT') {
 					$('input[name="tipusFirma"][value="ADJUNT"]').parent().removeClass('active');
-					$('input[name="tipusFirma"][value="SEPARAT"]').trigger('click').parent().addClass('active');					
-				} 
+					$('input[name="tipusFirma"][value="SEPARAT"]').trigger('click').parent().addClass('active');
+				}
 				if(data.firmat && data.valid) {
 					$('input[name="tipusFirma"][value="ADJUNT"]').trigger('click').parent().addClass('active');
 					$('input[name="tipusFirma"][value="SEPARAT"]').parent().removeClass('active');
 				}
 			}
-			
+
 			if(data.error)
 				$('#firmaError').html(data.error).show();
-			
+
 			if(tipus == 'arxiu' && !data.firmat)
 				$('#clearFirmes').val(true);
-			
+
 			if(tipus == 'firma' && !data.firmat) {
 				esFirmaValida = false;
 			} else {
 				$('button[name="accio"]', window.parent.document).removeAttr('disabled');
 			}
-			
+
 			hideLoader();
-			
+
 		},
 		cache: false,
 		contentType: false,
@@ -325,7 +325,7 @@ function hideLoader() {
 			<h4 class="titol-missatge">
 				<label><c:choose><c:when test="${document.adjunt}">${document.adjuntTitol}</c:when><c:otherwise>${document.documentNom}</c:otherwise></c:choose></label>
  				<c:if test="${empty document.signaturaPortasignaturesId && not document.signat}">
-					<a title="<spring:message code='comuns.descarregar' />" id="downloadUrl" href="${downloadUrl}">
+					<a aria-label="descarregar" title="<spring:message code='comuns.descarregar' />" id="downloadUrl" href="${downloadUrl}">
 						<i class="fa fa-download"></i>
 					</a>
 				</c:if>
@@ -334,7 +334,7 @@ function hideLoader() {
 	</c:choose>
 </c:if>
 			<div class="alert alert-danger" id="firmaError" style="display: none;"></div>
-			
+
 			<c:if test="${expedient.ntiActiu}">
 				<div>
 					<ul class="nav nav-tabs" role="tablist">
@@ -356,6 +356,7 @@ function hideLoader() {
 						<div style="display: none;">
 							<a 	id="generarPlantillaBtn"
 								class="icon"
+							    aria-label="descarregar"
 								style="font-weight: bold;"
 								title="<spring:message code='expedient.document.form.camp.generar.descarregar'/>"
 								href="<c:url value="/modal/expedient/${expedientId}/proces/${document.processInstanceId}/document/${document.documentCodi}/generar"/>">
@@ -381,9 +382,9 @@ function hideLoader() {
 					</div>
 
 					<hel:inputCheckbox name="ambFirma" textKey="expedient.document.form.camp.amb.firma"></hel:inputCheckbox>
-					
+
 					<div class="alert alert-warning" id="firmaAlert" style="display: none;"></div>
-					
+
 					<div id="input-firma" class="hidden">
 						<hel:inputRadio name="tipusFirma" textKey="expedient.document.form.camp.tipus.firma" botons="true" optionItems="${tipusFirmaOptions}" optionValueAttribute="value" optionTextKeyAttribute="text"/>
 						<div id="input-firma-arxiu" class="hidden">

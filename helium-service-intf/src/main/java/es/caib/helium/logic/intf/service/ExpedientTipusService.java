@@ -773,7 +773,7 @@ public interface ExpedientTipusService {
 		Long id) throws NoTrobatException;
 
 	/**
-	 * Genera i retorna un par (zip) amb tots els recursos del tipus d'expedient
+	 * Genera i retorna un (zip) amb tots els recursos del tipus d'expedient
 	 *
 	 * @param expedientTipusId
 	 * @return

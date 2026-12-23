@@ -159,6 +159,7 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 	private List<Repro> repros  = new ArrayList<Repro>();
 	/** Paràmetres del retrocés i l'auditoria que sobreescriuen els globals (codi de {@code RetrocesParametreEnumDto} → valor). */
 	private Map<String, String> parametresRetroces = new HashMap<String, String>();
+	private List<Recurs> recursos = new ArrayList<Recurs>();
 
 	//MetadadesNti
 	private boolean ntiActiu;
@@ -904,6 +905,13 @@ public class ExpedientTipus  implements Serializable, GenericEntity<Long> {
 	}
 	public void setRepros(List<Repro> repros) {
 		this.repros = repros;
+	}
+	@OneToMany(mappedBy="expedientTipus", fetch=FetchType.LAZY, cascade={CascadeType.ALL})
+	public List<Recurs> getRecursos() {
+		return recursos;
+	}
+	public void setRecursos(List<Recurs> recursos) {
+		this.recursos = recursos;
 	}
 
 	@Column(name="manual_ajuda_nom", length=256)

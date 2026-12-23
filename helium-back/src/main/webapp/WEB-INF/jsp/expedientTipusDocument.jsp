@@ -37,7 +37,7 @@
 				data-ordering="true"
 				data-default-order="1"
 				data-rowhref-toggle="modal"
-				data-rowhref-template="#rowhrefTemplateDocuments" 
+				data-rowhref-template="#rowhrefTemplateDocuments"
 				data-botons-template="#tableButtonsDocumentTemplate"
 				class="table table-striped table-bordered table-hover">
 			<thead>
@@ -47,7 +47,7 @@
 					<spring:message code="expedient.tipus.document.llistat.columna.codi"/>
 						<script id="cellExpedientTipusDocumentCodiTemplate" type="text/x-jsrender">
 								{{if heretat }}
-									<span class="dada-heretada">{{:codi}}</span> 
+									<span class="dada-heretada">{{:codi}}</span>
 									<span class="label label-primary herencia" title="<spring:message code="expedient.tipus.document.llistat.codi.heretat"/>">R</span>
 								{{else}}
 									{{:codi}}
@@ -64,7 +64,7 @@
 							{{if portafirmesFluxTipus==null}}Cap{{/if}}
 							{{if portafirmesFluxTipus!=null && portafirmesFluxTipus=="SIMPLE"}}Simple{{/if}}
 							{{if portafirmesFluxTipus!=null && portafirmesFluxTipus=="FLUX"}}Flux{{if portafirmesFluxNom!=null && portafirmesFluxNom!=""}} ({{:portafirmesFluxNom}}){{/if}}{{/if}}
-						</script>						
+						</script>
 					</th>
 					<th data-col-name="plantilla" width="10%" data-template="#plantillaTemplate">
 						<spring:message code="expedient.tipus.document.llistat.columna.plantilla"/>
@@ -79,7 +79,7 @@
 						<script id="arxiuTemplate" type="text/x-jsrender">
 							{{if arxiuNom != null }}
 								<div align="center">
-									<a href="${baseUrl}/document/{{:id}}/download" class="nounderline deco-none" style="color: inherit;" ><span class="fa fa-file" title="<spring:message code="expedient.tipus.document.llistat.accio.descarregar"/>"></span></a>
+									<a aria-label="descarregar" href="${baseUrl}/document/{{:id}}/download" class="nounderline deco-none" style="color: inherit;" ><span class="fa fa-file" title="<spring:message code="expedient.tipus.document.llistat.accio.descarregar"/>"></span></a>
 								</div>
 							{{/if}}
 						</script>
@@ -91,7 +91,7 @@
 								<spring:message code="comu.check"></spring:message>
 							{{/if}}
 						</script>
-					</th>					
+					</th>
 					<th data-col-name="id" data-template="#cellAccionsDocTemplate" data-orderable="false" width="10%">
 						<script id="cellAccionsDocTemplate" type="text/x-jsrender">
 							<div class="dropdown">
@@ -120,14 +120,14 @@
 			</thead>
 		</table>
 
-		<script id="rowhrefTemplateDocuments" type="text/x-jsrender">${baseUrl}/document/{{:id}}/update</script>	
+		<script id="rowhrefTemplateDocuments" type="text/x-jsrender">${baseUrl}/document/{{:id}}/update</script>
 
 		<script id="tableButtonsDocumentTemplate" type="text/x-jsrender">
 			<div class="botons-titol text-right">
 				<a id="nou_camp" class="btn btn-default" href="${baseUrl}/document/new" data-toggle="modal" data-datatable-id="expedientTipusDocument"><span class="fa fa-plus"></span>&nbsp;<spring:message code="expedient.tipus.document.llistat.accio.nova"/></a>
 			</div>
 		</script>
-		
+
 	</c:when>
 	<c:otherwise>
 		<div class="well well-small"><spring:message code='expedient.dada.expedient.cap'/></div>
@@ -136,9 +136,9 @@
 
 <script type="text/javascript">
 // <![CDATA[
-            
+
 $(document).ready(function() {
 });
 
 // ]]>
-</script>			
+</script>

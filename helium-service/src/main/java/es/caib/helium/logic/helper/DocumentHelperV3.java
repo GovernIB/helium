@@ -543,9 +543,6 @@ public class DocumentHelperV3 {
 			String processInstanceId,
 			Long documentStoreId,
 			boolean arxiuActiu) {
-		// Consulta els documents de la definició de procés
-		DefinicioProces definicioProces = expedientHelper.findDefinicioProcesByProcessInstanceId(
-				processInstanceId);
 		DocumentStore documentStore = documentStoreRepository.findById(documentStoreId).orElse(null);
 		if (documentStore != null) {
 			if (documentStore.isAdjunt()) {
@@ -557,12 +554,15 @@ public class DocumentHelperV3 {
 				Expedient expedient = expedientHelper.findExpedientByProcessInstanceId(processInstanceId);
 				ExpedientTipus expedientTipus = expedient.getTipus();
 				Document document;
-				if (expedientTipus.isAmbInfoPropia()) {
+				if (expedientTipus.isAmbInfoPropia() || expedientTipus.getTipus() == ExpedientTipusTipusEnumDto.ESTAT) {
 					document = documentRepository.findByExpedientTipusAndCodi(
 							expedientTipus.getId(),
 							documentStore.getCodiDocument(),
 							expedientTipus.getExpedientTipusPare() != null);
 				} else {
+					// Consulta els documents de la definició de procés
+					DefinicioProces definicioProces = expedientHelper.findDefinicioProcesByProcessInstanceId(
+						processInstanceId);
 					document = documentRepository.findByDefinicioProcesAndCodi(
 							definicioProces,
 							documentStore.getCodiDocument());

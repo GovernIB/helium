@@ -48,6 +48,16 @@ public final class HeliumBpmnXml {
 	public static final String ATTR_DESTI = "desti";
 
 	/**
+	 * Termini configurat associat a una tasca d'usuari: dins l'{@code extensionElements} d'una
+	 * {@code userTask}, {@code <helium:termini codi="terminiResposta"/>} (com a màxim un per tasca).
+	 * El codi és el d'un termini de la definició de procés o del tipus d'expedient, el mateix que resol
+	 * {@code HeliumApi} amb {@code terminiCodi}.
+	 */
+	public static final String ELEMENT_TERMINI = "termini";
+	/** Codi del termini configurat d'un {@code helium:termini}. */
+	public static final String ATTR_CODI = "codi";
+
+	/**
 	 * Atributs d'extensió de Helium ({@code helium:xxx}) per a les propietats d'execució que el
 	 * BPMN 2.0 no defineix. Es posen directament sobre l'element BPMN corresponent
 	 * (p. ex. {@code <bpmn:userTask helium:formKey="..." helium:dueDate="...">}) i cada motor de

@@ -39,15 +39,15 @@ tr.clicable {
 }
 </style>
 <script type="text/javascript">
-//<![CDATA[            
-	
+//<![CDATA[
+
 	$(document).ready(function() {
-		
+
 		$(".desplegable").click(function(){
 			$(this).find("span").toggleClass("fa-caret-up");
 			$(this).find("span").toggleClass("fa-caret-down");
 		});
-		
+
 		// Si es passa un annexId es canvia de pestanya i navega cap a l'annex
 		let annexId = ${annexId != null ? annexId : 'null'};
 		if (annexId) {
@@ -58,7 +58,7 @@ tr.clicable {
 		}
 	});
 
-	
+
 	$(document).ready(function () {
     $('.preview-annex').on('click', function () {
         var $btn = $(this);
@@ -84,7 +84,7 @@ tr.clicable {
         `);
         $row.after($previewRow);
 
-        
+
         $.ajax({
             type: 'GET',
             url: pdfUrl,
@@ -99,10 +99,10 @@ tr.clicable {
                     $previewRow.find('td').html('<div class="alert alert-warning">No s\'ha trobat el contingut del PDF.</div>');
                     return;
                 }
-                
+
                 var viewerUrl = 'data:application/pdf;base64,' + json.data.contingut;
 
-                var objectHtml = 
+                var objectHtml =
                 	'<object type="application/pdf" ' +
                             'data="' + viewerUrl + '" ' +
                             'style="width:100%; height:80vh;"> ' +
@@ -143,13 +143,13 @@ tr.clicable {
 			<li role="presentation">
 				<a href="#error" aria-controls="error" role="tab" data-toggle="tab">
 					<spring:message code="anotacio.detalls.pipella.error"/>
-					<span class="fa fa-warning text-danger"></span>				
+					<span class="fa fa-warning text-danger"></span>
 				</a>
-			</li>		
+			</li>
 		</c:if>
 
 	</ul>
-	
+
 	<div class="tab-content">
 		<!------------------------------ TABPANEL INFORMACIO ------------------------------------->
 		<div class="tab-pane active in" id="informacio" role="tabpanel">
@@ -171,7 +171,7 @@ tr.clicable {
 					<td><strong><spring:message code="anotacio.detalls.camp.estat"/></strong></td>
 					<td>
 						<spring:message code="enum.anotacio.estat.${anotacio.estat}"></spring:message>
-						
+
 						<c:if test="${anotacio.estat == 'ERROR_PROCESSANT'}">
 							<div class="alert well-sm alert-danger alert-dismissable" style="margin-bottom: 0px;">
 									<span class="fa fa-exclamation-triangle"></span>
@@ -183,7 +183,7 @@ tr.clicable {
 						</c:if>
 						<c:if test="${anotacio.estat == 'REBUTJADA'}">
 							<fmt:formatDate value="${anotacio.dataProcessament}" pattern="dd/MM/yyyy HH:mm:ss"/>
-							<pre style="height: 70px; margin-bottom: 0px;">${anotacio.rebuigMotiu}</pre>	
+							<pre style="height: 70px; margin-bottom: 0px;">${anotacio.rebuigMotiu}</pre>
 						</c:if>
 						<c:if test="${anotacio.estat == 'COMUNICADA'}">
 							<div class="alert alert-warning">
@@ -194,7 +194,7 @@ tr.clicable {
 								</c:if>
 							</div>
 						</c:if>
-												
+
 					</td>
 				</tr>
 			</tbody>
@@ -228,7 +228,7 @@ tr.clicable {
 										<spring:message code="anotacio.detalls.camp.desti"/>
 									</strong></td>
 									<td>${anotacio.destiDescripcio} (${anotacio.destiCodi})</td>
-									
+
 								</tr>
 								<tr>
 									<td><strong><spring:message code="anotacio.detalls.camp.assumpte.tipus"/></strong></td>
@@ -306,7 +306,7 @@ tr.clicable {
 				</div>
 			</div>
 		</div>
-		
+
 		<!------------------------------ TABPANEL INTERESSATS ------------------------------------->
 		<div class="tab-pane" id="interessats" role="tabpanel">
 			<c:choose>
@@ -349,7 +349,7 @@ tr.clicable {
 											<div class="col-xs-6">
 												<dl class="dl-horizontal">
 													<dt><spring:message code="anotacio.interessat.detalls.camp.pais"/></dt><dd>${interessat.pais}</dd>
-													<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${interessat.provincia}</dd>											
+													<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${interessat.provincia}</dd>
 													<dt><spring:message code="anotacio.interessat.detalls.camp.municipi"/></dt><dd>${interessat.municipi}</dd>
 													<dt><spring:message code="anotacio.interessat.detalls.camp.adresa"/></dt><dd>${interessat.adresa}</dd>
 													<dt><spring:message code="anotacio.interessat.detalls.camp.codiPostal"/></dt><dd>${interessat.cp}</dd>
@@ -363,7 +363,7 @@ tr.clicable {
 													<dt><spring:message code="anotacio.interessat.detalls.camp.observacions"/></dt><dd>${interessat.observacions}</dd>
 												</dl>
 											</div>
-											
+
 											<!-- NOU APARTAT REPRESENTANT -->
 											<c:if test="${not empty interessat.representant}">
 												<c:set var="representant" value="${interessat.representant}"/>
@@ -406,7 +406,7 @@ tr.clicable {
 																		<div class="col-xs-6">
 																			<dl class="dl-horizontal">
 																				<dt><spring:message code="anotacio.interessat.detalls.camp.pais"/></dt><dd>${representant.pais}</dd>
-																				<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${representant.provincia}</dd>											
+																				<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${representant.provincia}</dd>
 																				<dt><spring:message code="anotacio.interessat.detalls.camp.municipi"/></dt><dd>${representant.municipi}</dd>
 																				<dt><spring:message code="anotacio.interessat.detalls.camp.adresa"/></dt><dd>${representant.adresa}</dd>
 																				<dt><spring:message code="anotacio.interessat.detalls.camp.codiPostal"/></dt><dd>${representant.cp}</dd>
@@ -421,14 +421,14 @@ tr.clicable {
 																			</dl>
 																		</div>
 																	</div>
-																</td>						
+																</td>
 															</tr>
 														</tbody>
 													</table>
 												</div>
 											</c:if>
 										</div>
-									</td>						
+									</td>
 								</tr>
 							</c:forEach>
 						</tbody>
@@ -443,17 +443,17 @@ tr.clicable {
 				</c:otherwise>
 			</c:choose>
 		</div>
-		
+
 		<!------------------------------ TABPANEL ANNEXOS ------------------------------------->
 		<div class="tab-pane" id="annexos" role="tabpanel">
 			<c:choose>
 				<c:when test="${not empty anotacio.annexos}">
-				
+
 					<c:forEach var="annex" items="${anotacio.annexos}" varStatus="status">
-					
+
 						<script type="text/javascript">
 							$(document).ready(function() {
-							    $("#collapse-registre-firmes-<c:out value='${annex.id}'/>").on('show.bs.collapse', function(data){  	
+							    $("#collapse-registre-firmes-<c:out value='${annex.id}'/>").on('show.bs.collapse', function(data){
 								    if (!$(this).data("loaded")) {
 								        var annexId = $(this).data("annexId");
 								        $(this).append("<div style='text-align: center; margin-bottom: 60px; margin-top: 60px;''><span class='fa fa-circle-o-notch fa-spin fa-3x' title='<spring:message code="anotacio.annex.detalls.annex.firmes.consultant" />'/></div>");
@@ -463,7 +463,7 @@ tr.clicable {
 							    });
 						 	});
 						</script>
-					
+
 						<div class="panel panel-default" id="anotacio_annex_${annex.id}">
 							<div class="panel-heading">
 								<h3 class="panel-title">
@@ -486,7 +486,7 @@ tr.clicable {
 
 								<div>
 									<c:if test="${annex.estat == 'PENDENT' && not empty annex.error}">
-									
+
 										<div class="alert well-sm alert-danger alert-dismissable" style="margin-bottom: 0px;">
 											<span class="fa fa-exclamation-triangle"></span>
 											<spring:message code="anotacio.annex.detalls.annex.processament.error" />
@@ -499,7 +499,7 @@ tr.clicable {
 								</div>
 
 								<table class="table table-bordered">
-								<tbody>														
+								<tbody>
 									<tr>
 										<td><strong><spring:message code="anotacio.annex.detalls.camp.eni.data.captura"/></strong></td>
 										<td><c:if test="${not empty annex.ntiFechaCaptura}"><fmt:formatDate value="${annex.ntiFechaCaptura}" pattern="dd/MM/yyyy HH:mm:ss"/></c:if></td>
@@ -525,7 +525,7 @@ tr.clicable {
 											</c:if>
 										</td>
 									</tr>
-								
+
 									<c:if test="${not empty annex.observacions}">
 										<tr>
 											<td><strong><spring:message code="anotacio.annex.detalls.camp.observacions"/></strong></td>
@@ -536,12 +536,12 @@ tr.clicable {
 										<td><strong><spring:message code="anotacio.annex.detalls.camp.fitxer"/></strong></td>
 										<td>
 											${annex.nom}
-											<a href='<c:url value="/anotacio/${anotacio.id}/annex/${annex.id}/descarregar/imprimible"></c:url>' 
+											<a href='<c:url value="/anotacio/${anotacio.id}/annex/${annex.id}/descarregar/imprimible"></c:url>'
 												class="btn btn-default btn-sm pull-right arxiu-download">
 												<spring:message code="anotacio.annex.detalls.camp.fitxer.descarregar.imprimible"/>
 												<span class="fa fa-download" title="<spring:message code="anotacio.annex.detalls.camp.fitxer.descarregar.imprimible"/>"></span>
 											</a>
-											<a href='<c:url value="/anotacio/${anotacio.id}/annex/${annex.id}/descarregar/original"></c:url>' 
+											<a href='<c:url value="/anotacio/${anotacio.id}/annex/${annex.id}/descarregar/original"></c:url>'
 												class="btn btn-default btn-sm pull-right arxiu-download">
 												<spring:message code="anotacio.annex.detalls.camp.fitxer.descarregar.original"/>
 												<span class="fa fa-download" title="<spring:message code="anotacio.annex.detalls.camp.fitxer.descarregar.original"/>"></span>
@@ -558,6 +558,7 @@ tr.clicable {
 											</a> --%>
 											<a href="javascript:void(0);"
 											   	class="btn-sm pull-right fa-stack preview-annex"
+											   	aria-label="preview"
 											    data-anotacio-id=${anotacio.id}
    												data-annex-id=${annex.id}
 											   	style="font-size:0.7em; display: flex; align-items: stretch; margin-right: 5px; color: #333;">
@@ -571,8 +572,8 @@ tr.clicable {
 										<td>
 											${annex.estat}
 											<c:if test="${annex.error != null}">
-											<span 
-												class="fa fa-exclamation-triangle text-danger" 
+											<span
+												class="fa fa-exclamation-triangle text-danger"
 												title="${annex.error}"></span>
 											</c:if>
 										</td>
@@ -582,8 +583,8 @@ tr.clicable {
 										<td>
 											${annex.arxiuEstat}
 											<c:if test="${annex.arxiuEstat == 'ESBORRANY'}">
-											<span 
-												class="fa fa-exclamation-triangle text-warning" 
+											<span
+												class="fa fa-exclamation-triangle text-warning"
 												title="<spring:message code='anotacio.annex.detalls.camp.estat.arxiu.esborrany.avis'></spring:message>"></span>
 											</c:if>
 										</td>
@@ -596,7 +597,7 @@ tr.clicable {
 													<spring:message code="enum.si"></spring:message>
 												</c:when>
 												<c:when test="${!annex.documentValid }">
-													<span 
+													<span
 														class="fa fa-exclamation-triangle text-danger"></span>
 													<spring:message code="enum.no"></spring:message>
 													: ${annex.documentError}
@@ -613,15 +614,15 @@ tr.clicable {
 													</td>
 												</c:if>
 												<td id="#document_annex_${document.id}" data-adjunt="${document.adjunt}" data-codi="${document.documentCodi}">
-												
-													<span class="fa-stack fa-1x doc-icon" style="color: #337ab7;" 
+
+													<span class="fa-stack fa-1x doc-icon" style="color: #337ab7;"
 															title="<c:choose><c:when test="${document.adjunt}"><spring:message code="anotacio.annex.detalls.camp.documents.expedient.adjunt"/></c:when><c:otherwise><spring:message code="anotacio.annex.detalls.camp.documents.expedient.document"/></c:otherwise></c:choose>">
 														<span class="fa fa-file fa-stack-1x"></span>
 														<c:if test="${document.adjunt}">
 															<span class="fa fa-stack-1x fa-inverse fa-paperclip" style="font-size: 0.9rem;"></span>
 														</c:if>
 													</span>
-						
+
 													<c:choose>
 														<c:when test="${document.adjunt}">${document.adjuntTitol}</c:when>
 														<c:otherwise><span title="${document.documentCodi}">${document.documentNom}</span></c:otherwise>
@@ -640,15 +641,15 @@ tr.clicable {
 														<button class="btn btn-default btn-xs pull-right" data-toggle="collapse" data-target="#collapse-registre-firmes-${annex.id}"><span class="fa fa-chevron-down"></span></button>
 													</h3>
 												</div>
-												<div id="collapse-registre-firmes-${annex.id}" class="panel-collapse collapse collapse-annex collapse-registre-firmes" role="tabpanel" data-annex-id="${annex.id}"> 
-								
-												</div> 
+												<div id="collapse-registre-firmes-${annex.id}" class="panel-collapse collapse collapse-annex collapse-registre-firmes" role="tabpanel" data-annex-id="${annex.id}">
+
+												</div>
 											</div>
 										</td>
 									</tr>
-								
+
 								</table>
- 							</div> 
+ 							</div>
 						</div>
 					</c:forEach>
 				</c:when>
@@ -659,7 +660,7 @@ tr.clicable {
 								<div class="alert alert-danger">
 									${annexosErrorMsg}
 								</div>
-							</div>						
+							</div>
 						</c:when>
 						<c:otherwise>
 							<div class="row col-xs-12">
@@ -668,11 +669,11 @@ tr.clicable {
 								</div>
 							</div>
 						</c:otherwise>
-					</c:choose>				
+					</c:choose>
 				</c:otherwise>
 			</c:choose>
 		</div>
-		
+
 		<!------------------------------ TABPANEL ERROR ------------------------------------->
 		<div class="tab-pane" id="error" role="tabpanel">
 			<div>
@@ -685,8 +686,8 @@ tr.clicable {
 				</div>
 				<pre style="height: 200px; background-color: white; margin-bottom: 0px;">${anotacio.distibucioErrorNotificacio}</pre>
 			</div>
-		</div>		
-		
+		</div>
+
 
 	</div>
 	<div id="modal-botons" class="well">

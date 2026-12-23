@@ -202,7 +202,7 @@ div.dropdown-menu.loading .rmodal_carrecs {
 								<table border="0" width="100%">
 									<tr>
 										<td>
-											<a class="btn btn-default btn-sm portafirmesCarrecsBtn" onclick="toggleCarrecs()" title="<spring:message code='expedient.document.enviar.portasignatures.camp.carrecs.info'/>"><i class="fa fa-star"></i></a>
+											<button class="btn btn-default btn-sm portafirmesCarrecsBtn" onclick="toggleCarrecs()" title="<spring:message code='expedient.document.enviar.portasignatures.camp.carrecs.info'/>"><i class="fa fa-star"></i></button>
 										</td>
 										<td style="width:100%;">
 											<div id="portafirmesCarrecsSelectDiv" class="" style="display: none;">

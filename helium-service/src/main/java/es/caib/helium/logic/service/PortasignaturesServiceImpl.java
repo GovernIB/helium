@@ -21,6 +21,7 @@ import es.caib.helium.commons.dto.PaginacioParamsDto;
 import es.caib.helium.commons.dto.PortafirmesEstatEnum;
 import es.caib.helium.commons.dto.PortasignaturesDto;
 import es.caib.helium.commons.exception.PermisDenegatException;
+import es.caib.helium.commons.utils.MessageHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.DocumentHelperV3;
 import es.caib.helium.logic.helper.ExceptionHelper;
@@ -42,6 +43,8 @@ import es.caib.helium.persistence.repository.AlertaRepository;
 import es.caib.helium.persistence.repository.DocumentStoreRepository;
 import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.PortasignaturesRepository;
+import es.caib.pluginsib.arxiu.api.FirmaPerfil;
+import es.caib.pluginsib.arxiu.api.FirmaTipus;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -49,19 +52,20 @@ import lombok.extern.slf4j.Slf4j;
 public class PortasignaturesServiceImpl implements PortasignaturesService {
 
 	@Autowired private PluginHelper pluginHelper;
-	@Autowired private PortasignaturesRepository portasignaturesRepository;
-	@Autowired private DocumentStoreRepository documentStoreRepository;
 	@Autowired private ConversioTipusHelper conversioTipusHelper;
 	@Autowired private PaginacioHelper paginacioHelper;
-	@Autowired private ExpedientRepository expedientRepository;
 	@Autowired private UsuariActualHelper usuariActualHelper;
 	@Autowired private DocumentHelperV3 documentHelperV3;
 	@Autowired private ExceptionHelper exceptionHelper;
 	@Autowired private ExpedientTipusService expedientTipusService;
-	@Autowired private WorkflowEngineApi workflowEngineApi;
 	@Autowired private AuditoriaAccioHelper auditoriaAccioHelper;
 	@Autowired private ExpedientHelper expedientHelper;
+	@Autowired private MessageHelper messageHelper;
 	@Autowired private AlertaRepository alertaRepository;
+	@Autowired private PortasignaturesRepository portasignaturesRepository;
+	@Autowired private DocumentStoreRepository documentStoreRepository;
+	@Autowired private ExpedientRepository expedientRepository;
+	@Autowired private WorkflowEngineApi workflowEngineApi;
 
 	private List<Integer> idsDocumentsProcessant = new ArrayList<Integer>();
 
@@ -271,17 +275,19 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 				portasignatures.setDataProcessamentPrimer(new Date());
 			portasignatures.setDataProcessamentDarrer(new Date());
 			DocumentStore documentStore = documentStoreRepository.getReferenceById(portasignatures.getDocumentStoreId());
+			
 			// Execució del handler que ha enviat el document. Només es reprèn si està aturada a una receive task
 			// esperant la resposta (com el node d'estat de jBPM).
 			String tokenId = portasignatures.getTokenId();
 			WToken tokenExecucio = tokenId != null ? workflowEngineApi.getTokenById(tokenId) : null;
 			WToken token = tokenExecucio != null && tokenExecucio.isReceiveTask() ? tokenExecucio : null;
-			if (tokenId != null && token == null) {
-				log.warn("L'execució " + tokenId + " del document enviat al portasignatures (id=" +
+			// Avís per si el flux no continua: ni receive task ni senyal (es decideix més avall, a cada branca)
+			String avisSenseContinuar = tokenId != null && token == null
+				? "L'execució " + tokenId + " del document enviat al portasignatures (id=" +
 					portasignatures.getDocumentId() + ") no espera a cap receive task (" +
 					(tokenExecucio != null ? "és al node " + tokenExecucio.getNodeName() : "ja no existeix") +
-					"): el document es processa sense continuar el flux");
-			}
+					") i la transició no és cap senyal que s'esperi: el document es processa sense continuar el flux"
+				: null;
 			String processInstanceId;
 			if (tokenExecucio != null) {
 				processInstanceId = tokenExecucio.getProcessInstanceId();
@@ -310,11 +316,14 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 
 						// Guarda el document
 						this.recuperarGuardarDocument(
-								portasignatures.getDocumentId(),
+								expedient,
+								portasignatures,
 								documentStore);
 
 						boolean senyal = ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus())
 							&& enviarSenyal(processInstanceId, portasignatures.getTransicioOK());
+						if (!senyal && avisSenseContinuar != null)
+							log.warn(avisSenseContinuar);
 						if (senyal || (token != null && ExpedientTipusTipusEnumDto.FLOW.equals(expedient.getTipus().getTipus()))) {
 							// Avança el flux: amb el senyal indicat com a transició o per la transició de la receive task
 							if (!senyal)
@@ -348,6 +357,8 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 						boolean senyal = expedientKo != null
 							&& ExpedientTipusTipusEnumDto.FLOW.equals(expedientKo.getTipus().getTipus())
 							&& enviarSenyal(processInstanceId, portasignatures.getTransicioKO());
+						if (!senyal && avisSenseContinuar != null)
+							log.warn(avisSenseContinuar);
 						if (senyal || token != null) {
 
 							Expedient expedient = expedientKo;
@@ -401,32 +412,38 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 		return resposta;
 	}
 
-	/** Recupera el document firmat del portasignatures i el guarda.
-	 * 
-	 * @param documentId
+	/** Recupera el document firmat del portasignatures i el guarda al documentStore
+	 * @param expedient 
+	 * @param portasignatures
 	 * @param documentStore
+	 * @throws Exception 
 	 */
-	private void recuperarGuardarDocument(Integer documentId, DocumentStore documentStore) {
-		//TODO: completar l'obtenció i desat del portafirmes
-//		if (documentStore != null) {
-//			pluginHelper.
-//			List<byte[]> signatures = pluginHelper.portafirmes.obtenirSignaturesDocument(
-//					psignaId);
-//			if (signatures != null && signatures.size() == 1) {
-//				documentHelper.guardarDocumentFirmat(
-//						documentStore,
-//						signatures.get(0));
-//			} else {
-//				if (signatures == null) {
-//					throw new Exception(getServiceUtils().getMessage("error.pluginService.capSignatura"));
-//				} else {
-//					throw new Exception(
-//							"El nombre de signatures del document és de " + signatures.size() + " en comptes de 1");
-//				}
-//			}
-//		} else {
-//			throw new IllegalStateException(getServiceUtils().getMessage("error.pluginService.noDisponible"));
-//		}
+	private void recuperarGuardarDocument(Expedient expedient, Portasignatures portasignatures, DocumentStore documentStore) throws Exception {
+		if (documentStore != null) {
+			List<byte[]> signatures = pluginHelper.portasignaturesObtenirSignaturesDocument(expedient, portasignatures.getDocumentId());
+			if (signatures != null && signatures.size() == 1) {
+				// Guarda la firma asociada al document, es dona per fet que és un PDF
+				documentHelperV3.guardarDocumentFirmat(
+						documentStore.getProcessInstanceId(),
+						documentStore.getId(),
+						"document_firmat.pdf",
+						"application/pdf",
+						FirmaTipus.PADES.name(),
+						"TF06",
+						FirmaPerfil.EPES.name(),
+						signatures.get(0),
+						null);
+			} else {
+				if (signatures == null) {
+					throw new Exception(messageHelper.getMessage("error.pluginService.capSignatura"));
+				} else {
+					throw new Exception(
+							"El nombre de signatures del document és de " + signatures.size() + " en comptes de 1");
+				}
+			}
+		} else {
+			throw new IllegalStateException(messageHelper.getMessage("error.pluginService.noDisponible"));
+		}
 	}
 
 	private void errorProcesPsigna(

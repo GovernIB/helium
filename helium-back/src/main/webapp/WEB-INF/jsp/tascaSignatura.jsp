@@ -58,21 +58,21 @@
 							<c:choose>
 								<c:when test="${not document.signat}">
 									<c:url value="/tasca/${tasca.id}/document/${document.documentCodi}/descarregar" var="downloadUrl"></c:url>
-									<a title="<spring:message code="comuns.descarregar"/>" class="icon" id="downloadUrl${document.id}" href="${downloadUrl}">
+									<a aria-label="descarregar" title="<spring:message code="comuns.descarregar"/>" class="icon" id="downloadUrl${document.id}" href="${downloadUrl}">
 										<i class="fa fa-download"></i>
 									</a>
 								</c:when>
 								<c:otherwise>
-									<a class="icon signature" href="<c:url value="/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/descarregar"/>"><span class="fa fa-download" title="<spring:message code="comuns.descarregar"/>"></span></a>
+									<a aria-label="descarregar" class="icon signature" href="<c:url value="/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/descarregar"/>"><span class="fa fa-download" title="<spring:message code="comuns.descarregar"/>"></span></a>
 									<c:if test="${not empty document.signaturaUrlVerificacio}">
 										<c:choose>
 											<c:when test="${document.ntiCsv != null}">
 												<!--  Url del ConCSV per l'Arxiu -->
-												<a class="icon signature" href="${document.signaturaUrlVerificacio}" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
+												<a aria-label="verificar signatura" class="icon signature" href="${document.signaturaUrlVerificacio}" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
 											</c:when>
 											<c:otherwise>
 												<!-- S'ha de consultar el CSV -->
-												<a class="icon signature" href="<c:url value='/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/signatura/verificarCsv'/>" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
+												<a aria-label="verificar signatura" class="icon signature" href="<c:url value='/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/signatura/verificarCsv'/>" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
 											</c:otherwise>
 										</c:choose>
 									</c:if>
@@ -81,6 +81,7 @@
 							<c:if test="${document.registrat}">
 								<a 	data-rdt-link-modal="true"
 									class="icon registre"
+									aria-label="verificar registre"
 									href="<c:url value='/modal/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/registre/verificar'/>">
 									<span class="fa fa-book" title="<spring:message code='expedient.document.registrat' />"></span>
 								</a>

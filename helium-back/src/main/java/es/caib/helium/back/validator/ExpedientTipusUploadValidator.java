@@ -1,20 +1,34 @@
 package es.caib.helium.back.validator;
 
 import java.io.*;
-
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Paths;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+import es.caib.helium.back.helper.HparHelper;
+import es.caib.helium.commons.constants.ExportacioTipusEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import es.caib.helium.back.command.ExpedientTipusExportarCommand;
 import es.caib.helium.back.helper.MessageHelper;
 import es.caib.helium.back.helper.SessionHelper;
+import es.caib.helium.commons.dto.DefinicioProcesDto;
 import es.caib.helium.commons.dto.EntornDto;
 import es.caib.helium.commons.dto.ExpedientTipusDto;
+import es.caib.helium.commons.exportacio.DefinicioProcesExportacio;
 import es.caib.helium.commons.exportacio.ExpedientTipusExportacio;
+import es.caib.helium.commons.exportacio.RecursExportacio;
 import es.caib.helium.logic.intf.service.ExpedientTipusService;
+import org.springframework.boot.json.JsonParserFactory;
 
 /**
  * Validador per a la càrrega d'un fitxer d'exportació
@@ -43,23 +57,36 @@ public class ExpedientTipusUploadValidator implements ConstraintValidator<Expedi
 		// Recupera l'exportació
 		ExpedientTipusExportacio exportacio = null;
 		try {
-			if (command.getFile().getBytes() == null || command.getFile().getBytes().length == 0) {
+
+			if (command.getFile().getBytes().length == 0) {
 				context.buildConstraintViolationWithTemplate(
 						MessageHelper.getInstance().getMessage( "expedient.tipus.importar.form.error.arxiu.buit"))
 				.addNode("file")
 				.addConstraintViolation();
 				valid = false;
 			}
-			Object deserialitzat = deserializeExpedientTipusExportacio(command.getFile().getBytes());
-			if (deserialitzat instanceof ExpedientTipusExportacio) {
-				exportacio = (ExpedientTipusExportacio) deserialitzat;
+
+			if (command.getFile().getOriginalFilename().endsWith(".hpar")) {
+				exportacio = HparHelper.getExportacioFromHpar(command.getFile().getBytes());
+				if(exportacio == null) {
+					context.buildConstraintViolationWithTemplate(
+							MessageHelper.getInstance().getMessage("expedient.tipus.importar.form.error.arxiu.erroni"))
+						.addNode("file")
+						.addConstraintViolation();
+					valid = false;
+				}
 			} else {
-				context.buildConstraintViolationWithTemplate(
-						MessageHelper.getInstance().getMessage( "expedient.tipus.importar.form.error.arxiu.erroni"))
-				.addNode("file")
-				.addConstraintViolation();
-				valid = false;
-	    	}
+				Object deserialitzat = deserializeExpedientTipusExportacio(command.getFile().getBytes());
+				if (deserialitzat instanceof ExpedientTipusExportacio) {
+					exportacio = (ExpedientTipusExportacio) deserialitzat;
+				} else {
+					context.buildConstraintViolationWithTemplate(
+							MessageHelper.getInstance().getMessage("expedient.tipus.importar.form.error.arxiu.erroni"))
+						.addNode("file")
+						.addConstraintViolation();
+					valid = false;
+				}
+			}
 		} catch (IOException ex) {
 			context.buildConstraintViolationWithTemplate(
 					MessageHelper.getInstance().getMessage( "expedient.tipus.importar.form.error.lectura"))

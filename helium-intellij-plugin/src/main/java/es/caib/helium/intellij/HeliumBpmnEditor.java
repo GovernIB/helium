@@ -295,8 +295,10 @@ final class HeliumBpmnEditor extends UserDataHolderBase implements FileEditor, D
 	 * l'IDE pot estar indexant i no cal esperar per veure el diagrama).
 	 */
 	private void carregar() {
+		// Sense terminis: són configuració de Helium (definició de procés / tipus d'expedient) i no hi ha cap
+		// catàleg al projecte de l'IDE; el desplegable només ofereix «cap» i conserva el codi actual si n'hi ha.
 		executar("window.heliumIde && window.heliumIde.carregar(" + GSON.toJson(document.getText()) + ", "
-				+ CatalegHandlers.catalegPlugin() + ")");
+				+ CatalegHandlers.catalegPlugin() + ", [])");
 		carregat = true;
 		handlersEnviats = null;
 		enviarHandlers();

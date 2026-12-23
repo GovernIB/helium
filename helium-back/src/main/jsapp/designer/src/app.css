@@ -333,6 +333,30 @@ html[data-tema="fosc"] .helium-tooltip {
 	border: 1px solid var(--fosc-vora);
 }
 
+/* Icona de termini (helium/IconaTermini.ts): insígnia circular dins la cantonada inferior dreta de la tasca.
+   L'overlay es col·loca a 6 px de les vores inferior i dreta i el translate(-100%, -100%) fa que aquest punt
+   sigui la cantonada inferior dreta de la insígnia, perquè quedi dins la caixa. */
+.helium-termini-icona {
+	width: 20px;
+	height: 20px;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transform: translate(-100%, -100%);
+	border-radius: 50%;
+	background: #fff;
+	border: 1.5px solid #1a73e8;
+	color: #1a73e8;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+	cursor: default;
+}
+html[data-tema="fosc"] .helium-termini-icona {
+	background: var(--fosc-elevat);
+	border-color: color-mix(in srgb, hsl(205, 100%, 50%) 60%, var(--ide-fons));
+	color: color-mix(in srgb, hsl(205, 100%, 50%) 60%, var(--ide-text));
+}
+
 /* Ajuda de l'àmbit de les dades (activitat de crida i subprocés) */
 .helium-ajuda { margin: 0 12px 8px; }
 .helium-ajuda p { margin: 0 0 6px; }

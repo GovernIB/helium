@@ -605,8 +605,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				? documentStore.getAdjuntTitol()
 				: documentStore.getCodi());
 		documentHelperV3.esborrarDocument(
-				null, 
-				procesId, 
+				null,
+				procesId,
 				documentStoreId);
 	}
 
@@ -2659,6 +2659,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			for(Document d : documentsTipusExpedient) {
 				if(d.getCodi().equals(ds.getCodi())) {
 					expedientDocument = crearDtoPerDocumentExpedient(d, ds, expedient.isArxiuActiu());
+					List<DocumentNotificacio> notificacios = documentNotificacioRepository.findByExpedientAndDocumentId(expedient, ds.getId());
+					expedientDocument.setNotificat(!notificacios.isEmpty());
 					break;
 				}
 			}
@@ -2697,6 +2699,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			// https://github.com/GovernIB/helium/issues/1899
 			dto.setPortafirmesActiu(true);
 		}
+
+		dto.setSignat(documentStore.isSignat());
 		if (documentStore.isSignat()) {
 			this.setSignautraUrlVerificacio(dto, documentStore, arxiuActiu);
 		}

@@ -49,6 +49,7 @@
                             <td>
                                 <!-- TODO: endpoint real de descarrega, aquest es provisional -->
                                 <a class="btn btn-default btn-sm"
+								   aria-label="descarregar"
                                    href="<c:url value='/expedient/${expedientId}/proces/${expedientDocument.processInstanceId}/document/${expedientDocument.id}/descarregar/versio/${versio.eniVersio}/false'/>">
                                     <span class="fa fa-download"></span>
                                 </a>

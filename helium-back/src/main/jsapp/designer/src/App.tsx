@@ -13,7 +13,9 @@ import {
 import FlowablePropertiesProviderModule from './flowable/FlowablePropertiesProviderModule';
 import TraduccionsModule from './helium/traduccions';
 import ElementsNoSuportatsModule from './helium/ElementsNoSuportats';
+import IconaTerminiModule from './helium/IconaTermini';
 import {establirHandlers, fetchHandlers, getHandlersSync} from './flowable/handlers';
+import {establirTerminis, fetchTerminis} from './helium/terminis';
 import {demanarRepintat, enviarIde, esModeIde, registrarIde} from './ide';
 
 import Modal from './components/Modal';
@@ -23,7 +25,7 @@ import LoadingOverlay from "./components/LoadingOverlay";
 
 import flowableModdle from './flowable/flowable.json';
 import heliumModdle from './helium/helium.json';
-import {migrarAtributsFlowable, migrarHandlersFlowable, migrarParametresVar} from './helium/heliumHandler';
+import {migrarAtributsFlowable, migrarHandlersFlowable, migrarParametresVar, netejarParametresBuits} from './helium/heliumHandler';
 import {ambDiagrama} from './helium/disposicioAutomatica';
 //import camundaModdle from 'camunda-bpmn-moddle/resources/camunda.json';
 
@@ -208,6 +210,7 @@ const App = () => {
                 FlowablePropertiesProviderModule,
                 TraduccionsModule,
                 ElementsNoSuportatsModule,
+                IconaTerminiModule,
                 //CamundaPlatformPropertiesProviderModule
             ],
             moddleExtensions: {
@@ -244,6 +247,7 @@ const App = () => {
 
         await loadData();
         await fetchHandlers();
+        await fetchTerminis();
 
         if (isNew) {
             await modelerRef.current.createDiagram();
@@ -330,8 +334,9 @@ const App = () => {
             }
         };
         registrarIde({
-            carregar: (xml, handlers) => {
+            carregar: (xml, handlers, terminis) => {
                 establirHandlers(handlers || []);
+                establirTerminis(terminis || []);
                 importar(xml || '', vistaDesada());
             },
             actualitzar: (xml) => {
@@ -340,6 +345,11 @@ const App = () => {
             handlers: (handlers) => {
                 establirHandlers(handlers || []);
                 // Torna a pintar el plafó perquè l'element seleccionat vegi el catàleg nou
+                eventBus.fire('propertiesPanel.providersChanged');
+            },
+            terminis: (terminis) => {
+                establirTerminis(terminis || []);
+                // Torna a pintar el plafó perquè l'element seleccionat vegi els terminis nous
                 eventBus.fire('propertiesPanel.providersChanged');
             },
         });
@@ -562,17 +572,25 @@ const App = () => {
     };
 
     const save = async () => {
-        // Comprovar que te tasca inicial
+        // Comprovar que te tasca inicial.
+        // El procés no té per què ser el primer element arrel: senyals, missatges, errors o
+        // col·laboracions poden anar davant. Es pren el procés executable (o el primer procés).
         const base: any = modelerRef.current!.getDefinitions();
-        const rootElement: any = base.rootElements[0];
-        const startEvent: ModdleElement = rootElement.flowElements[0];
+        const processos: ModdleElement[] = (base.rootElements || []).filter((e: ModdleElement) => e.$type == 'bpmn:Process');
+        const rootElement: ModdleElement | undefined = processos.find((p) => p.isExecutable) || processos[0];
+        if (!rootElement) {
+            alert('El diagrama no conté cap procés BPMN.');
+            return;
+        }
         if (!rootElement.name)
             rootElement.name = rootElement.id;
 
-        console.log({base});
-        const hasStartTask: boolean = startEvent.outgoing?.length == 1 &&
+        // L'event d'inici tampoc no té per què ser el primer element del procés
+        const startEvent: ModdleElement | undefined = (rootElement.flowElements || [])
+            .find((e: ModdleElement) => e.$type == 'bpmn:StartEvent');
+        const hasStartTask: boolean = startEvent?.outgoing?.length == 1 &&
             startEvent.outgoing[0].$type == 'bpmn:SequenceFlow' &&
-            startEvent.outgoing[0].targetRef.$type == 'bpmn:UserTask';
+            startEvent.outgoing[0].targetRef?.$type == 'bpmn:UserTask';
 
         setDeployForm({...deployForm, hasStartTask, errors: []});
         setModalDespOpen(true);
@@ -618,8 +636,9 @@ const App = () => {
         const handlers = migrarHandlersFlowable(definitions, moddle, classesHandlers);
         const atributs = migrarAtributsFlowable(definitions, moddle);
         const parametresVar = migrarParametresVar(definitions, getHandlersSync());
-        if (handlers > 0 || atributs > 0 || parametresVar > 0) {
-            console.info(`Convertit a BPMN genèric: ${handlers} handlers, ${atributs} atributs de Flowable i ${parametresVar} paràmetres varXXX`);
+        const parametresBuits = netejarParametresBuits(definitions);
+        if (handlers > 0 || atributs > 0 || parametresVar > 0 || parametresBuits > 0) {
+            console.info(`Convertit a BPMN genèric: ${handlers} handlers, ${atributs} atributs de Flowable, ${parametresVar} paràmetres varXXX i ${parametresBuits} paràmetres sense valor eliminats`);
             setIsDirty(true);
         }
     }
@@ -648,11 +667,19 @@ const App = () => {
                 body: formData,
             });
             if (!saveResponse.ok) {
-                const formResponse: FormResponse = await saveResponse.json();
-                const errorsGlobals = formResponse.errorsGlobals?.map((err) => `${err.camp}: ${err.missatge}`);
-                const errorsCamps = formResponse.errorsCamps?.map((err) => `${err.camp}: ${err.missatge}`);
+                // El cos només es pot llegir una vegada, i un error del servidor pot no ser JSON
+                const text = await saveResponse.text();
+                let formResponse: FormResponse | undefined;
+                try {
+                    formResponse = JSON.parse(text);
+                } catch {
+                    formResponse = undefined;
+                }
+                const errorsGlobals = formResponse?.errorsGlobals?.map((err) => `${err.camp}: ${err.missatge}`);
+                const errorsCamps = formResponse?.errorsCamps?.map((err) => `${err.camp}: ${err.missatge}`);
                 setDeployForm({...deployForm, errors: [...(errorsGlobals || []), ...(errorsCamps || [])]});
-                alert('Error desant definició de procès \n' + (await saveResponse.text()));
+                setIsDirty(true);
+                alert('Error desant definició de procés \n' + text);
                 return;
             }
             setModalDespOpen(false);

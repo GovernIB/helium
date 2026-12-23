@@ -2334,29 +2334,28 @@ public class ExpedientHelper {
 				expedient,
 				esFlow ? processInstanceId : null,
 				esFlow ? definicioProcesId : null);
-		} else if (esFlow) {
-			if (AccioTipusEnumDto.ACCIO.equals(accio.getTipus())) {
-				workflowEngineApi.executeActionInstanciaProces(
+		} else if (AccioTipusEnumDto.SCRIPT.equals(accio.getTipus())) {
+			// També en els expedients per estats: es captura igualment l'script de retrocés
+			HeliumApi heliumApi = crearHeliumApi(expedient, processInstanceId);
+			// Context per recollir les dades de retrocés que l'script desi (heliumApi.setDadaRetroces)
+			ExecucioHandler execucio = ExecucioHandler.obrir(null, processInstanceId);
+			try {
+				workflowEngineApi.evaluateScript(heliumApi, accio.getScript());
+				retrocesHelper.scriptExecutat(
+					expedient,
+					accio.getId(),
+					accio.getCodi(),
+					accio.getScriptRetroces() != null && !accio.getScriptRetroces().trim().isEmpty(),
 					processInstanceId,
-					accio.getBpmAction(),
-					herenciaHelper.getProcessDefinitionIdHeretadaAmbExpedient(expedient));
-			} else if (AccioTipusEnumDto.SCRIPT.equals(accio.getTipus())) {
-				HeliumApi heliumApi = crearHeliumApi(expedient, processInstanceId);
-				// Context per recollir les dades de retrocés que l'script desi (heliumApi.setDadaRetroces)
-				ExecucioHandler execucio = ExecucioHandler.obrir(null, processInstanceId);
-				try {
-					workflowEngineApi.evaluateScript(heliumApi, accio.getScript());
-					retrocesHelper.scriptExecutat(
-						expedient,
-						accio.getId(),
-						accio.getCodi(),
-						accio.getScriptRetroces() != null && !accio.getScriptRetroces().trim().isEmpty(),
-						processInstanceId,
-						execucio.getDadesRetroces());
-				} finally {
-					execucio.tancar();
-				}
+					execucio.getDadesRetroces());
+			} finally {
+				execucio.tancar();
 			}
+		} else if (esFlow && AccioTipusEnumDto.ACCIO.equals(accio.getTipus())) {
+			workflowEngineApi.executeActionInstanciaProces(
+				processInstanceId,
+				accio.getBpmAction(),
+				herenciaHelper.getProcessDefinitionIdHeretadaAmbExpedient(expedient));
 		} else {
 			throw new RuntimeException("Les accions de tipus " + accio.getTipus() + " no estan suportades en els " +
 				"expedients amb tramitació per estats");

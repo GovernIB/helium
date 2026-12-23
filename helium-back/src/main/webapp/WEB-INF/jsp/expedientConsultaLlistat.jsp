@@ -257,11 +257,11 @@ $(document).ready(function() {
 				<div class="row">
 					<div class="col-md-6">
 						<div class="btn-group">
-							<button id="nomesTasquesPersonalsCheck" data-path="nomesTasquesPersonals" title="<spring:message code="expedient.llistat.filtre.camp.personals"/>" class="btn btn-default<c:if test="${expedientConsultaCommand.nomesTasquesPersonals}"> active</c:if>" data-toggle="button"><span class="fa fa-user"></span></button>
-							<button id="nomesTasquesGrupCheck" data-path="nomesTasquesGrup" title="<spring:message code="expedient.llistat.filtre.camp.grup"/>" class="btn btn-default<c:if test="${expedientConsultaCommand.nomesTasquesGrup}"> active</c:if>" data-toggle="button"><span class="fa fa-users"></span></button>
+							<button id="nomesTasquesPersonalsCheck" aria-label="nomesTasquesPersonals" data-path="nomesTasquesPersonals" title="<spring:message code="expedient.llistat.filtre.camp.personals"/>" class="btn btn-default<c:if test="${expedientConsultaCommand.nomesTasquesPersonals}"> active</c:if>" data-toggle="button"><span class="fa fa-user"></span></button>
+							<button id="nomesTasquesGrupCheck" aria-label="nomesTasquesGrup" data-path="nomesTasquesGrup" title="<spring:message code="expedient.llistat.filtre.camp.grup"/>" class="btn btn-default<c:if test="${expedientConsultaCommand.nomesTasquesGrup}"> active</c:if>" data-toggle="button"><span class="fa fa-users"></span></button>
 						</div>
-						<%-- <button id="nomesErrorsCheck" data-path="nomesErrors" title="<spring:message code="expedient.llistat.filtre.camp.errors"/>" class="btn btn-default filtre-button<c:if test="${expedientConsultaCommand.nomesErrors}"> active</c:if>" data-toggle="button"><span class="fa fa-exclamation-triangle"></span></button> --%>
-						<button id="nomesAlertesCheck" data-path="nomesAlertes" title="<spring:message code="expedient.llistat.filtre.camp.alertes"/>" class="btn btn-default<c:if test="${expedientConsultaCommand.nomesAlertes}"> active</c:if>" data-toggle="button"><span class="fa  fa-envelope"></span></button>
+						<%-- <button id="nomesErrorsCheck" aria-label="nomesErrors" data-path="nomesErrors" title="<spring:message code="expedient.llistat.filtre.camp.errors"/>" class="btn btn-default filtre-button<c:if test="${expedientConsultaCommand.nomesErrors}"> active</c:if>" data-toggle="button"><span class="fa fa-exclamation-triangle"></span></button> --%>
+						<button id="nomesAlertesCheck" aria-label="nomesAlertes" data-path="nomesAlertes" title="<spring:message code="expedient.llistat.filtre.camp.alertes"/>" class="btn btn-default<c:if test="${expedientConsultaCommand.nomesAlertes}"> active</c:if>" data-toggle="button"><span class="fa  fa-envelope"></span></button>
 					</div>
 					<div class="col-md-6">
 						<div class="pull-right">
@@ -354,8 +354,8 @@ $(document).ready(function() {
 
 	<script id="tableButtonsTemplate" type="text/x-jsrender">
 		<div class="btn-group pull-right">
-			<a class="btn btn-default" href="<c:url value="/expedient/consulta/${consulta.id}/selectionAll"/>" data-rdt-link-ajax="true" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
-			<a class="btn btn-default" href="<c:url value="/expedient/consulta/${consulta.id}/selectionNone"/>" data-rdt-link-ajax="true" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
+			<a class="btn btn-default" href="<c:url value="/expedient/consulta/${consulta.id}/selectionAll"/>" data-rdt-link-ajax="true" aria-label="seleccionar-ho tot" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
+			<a class="btn btn-default" href="<c:url value="/expedient/consulta/${consulta.id}/selectionNone"/>" data-rdt-link-ajax="true" aria-label="netejar seleccio" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
 			<a class="btn btn-default" href="<c:url value="/expedient/massiva?consultaId=${consulta.id}"/>"><spring:message code="expedient.llistat.accio.massiva"/>&nbsp;<span id="tramitacioMassivaCount" class="badge">&nbsp;</span></a>
 		</div>
 		<div id="btn_exportar" class="btn-toolbar pull-right btn_under_taulaDades">
@@ -382,7 +382,7 @@ $(document).ready(function() {
 			<div class="modal-content">
 				<div class="modal-header">
 					<button type="button" class="close" data-dismiss="modal" aria-label="<spring:message code="comu.boto.tancar"/>"><span aria-hidden="true">&times;</span></button>
-					<h4 class="modal-title"></h4>
+					<h4 class="modal-title">&nbsp;</h4>
 				</div>
 
 				<div class="modal-body">
@@ -406,7 +406,7 @@ $(document).ready(function() {
 			<div class="modal-content">
 				<div class="modal-header">
 					<button type="button" class="close" data-dismiss="modal" aria-label="<spring:message code="comu.boto.tancar"/>"><span aria-hidden="true">&times;</span></button>
-					<h4 class="modal-title"></h4>
+					<h4 class="modal-title">&nbsp;</h4>
 				</div>
 				<div class="modal-body">
 				</div>

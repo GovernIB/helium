@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.helium.back.command;
 
@@ -23,7 +23,7 @@ import es.caib.helium.commons.exportacio.ExpedientTipusExportacio;
 
 /**
  * Command per seleccionar la informació a exportar d'un tipus d'expedient.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @ExpedientTipusExportar(groups = {Exportacio.class})
@@ -34,22 +34,22 @@ public class ExpedientTipusExportarCommand {
 	@NotNull(groups = {Exportacio.class})
 	private Long entornId = null;
 	@NotNull(groups = {Exportacio.class})
-	private Long id = null;	
-	
+	private Long id = null;
+
 
 	// Camps per a la importació
 	/** Incloure o no dades bàsiques com títol, seqüències i altres dades de capçalera del tipus d'expedient. */
 	private boolean dadesBasiques;
 	/** Assenyala si sobreescriure les dades que ja existeixin amb el mateix codi */
 	private boolean sobreEscriure;
-	/** Determina si s'han de desplegar el .par de les definicions de procés quan aquestes ja existeixen. */
+	/** Determina si s'han de desplegar el .zip de les definicions de procés quan aquestes ja existeixen. */
 	private boolean desplegarDefinicions;
 	/** Determina si s'han de actualitzar les definicions de process dels expedients actius. */
 	private boolean actualitzarExistents;
 	@Codi(groups = {Importacio.class})
 	/** Codi per a la importació sobre un nou tipus d'expedient. */
 	private String codi;
-	
+
 	// Camps comuns per exportació i importació
 	private List<String> estats;
 	private List<String> variables;
@@ -66,16 +66,16 @@ public class ExpedientTipusExportarCommand {
 	private List<String> redireccions;
 	private List<String> consultes;
 	private MultipartFile file;
-	
+
 	/** Indica el codi de l'expedient tipus pare del qual hereta */
 	private String expedientTipusPare;
 	/** Indica si exportar les dades de relación amb tasques heretades i variables*/
 	private boolean tasquesHerencia;
-	
+
 	// Dades de la integració amb arxiu
 	private boolean ntiActiu;
 	private String ntiSerieDocumental;
-	
+
 	public ExpedientTipusExportarCommand() {
 		this.estats = new ArrayList<String>();
 		this.variables = new ArrayList<String>();
@@ -90,7 +90,7 @@ public class ExpedientTipusExportarCommand {
 		this.redireccions = new ArrayList<String>();
 		this.consultes = new ArrayList<String>();
 	}
-	
+
 	public Long getId() {
 		return id;
 	}
@@ -266,7 +266,7 @@ public class ExpedientTipusExportarCommand {
 	public void setExportacio(ExpedientTipusExportacio exportacio) {
 		this.exportacio = exportacio;
 	}
-	
+
 	public boolean isNtiActiu() {
 		return ntiActiu;
 	}
@@ -286,6 +286,6 @@ public class ExpedientTipusExportarCommand {
 
 
 	public interface Exportacio {}
-	public interface Upload{}	
-	public interface Importacio {}	
+	public interface Upload{}
+	public interface Importacio {}
 }

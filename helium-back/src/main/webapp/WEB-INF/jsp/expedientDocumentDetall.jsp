@@ -35,8 +35,8 @@
 	// ]]>
 </script>
 
-	<!-- Tabuladors -->		
-	
+	<!-- Tabuladors -->
+
 	<ul id="nav-tabs-document-${detall.documentStoreId}" class="nav nav-tabs" role="tablist">
 		<li id="pipella-documentDetall-arxiu-${detall.documentStoreId}" class="doctab <c:if test="${detall.nti || detall.arxiu}">actiu</c:if>">
 			<a href="#contingut-documentDetall-arxiu-${detall.documentStoreId}" role="tab" data-toggle="tab">
@@ -91,22 +91,22 @@
 				<spring:message code="expedient.document.detall.pipella.anotacions"/>
 			</a>
 		</li>
-	
+
 		<c:if test="${detall.extensio == 'pdf' or detall.extensio == 'pdt' or detall.extensio == 'docx'}">
-			<li id="pipella-documentDetall-previsualitzacio-${detall.documentStoreId}" class="pull-right" role="button">	
+			<li id="pipella-documentDetall-previsualitzacio-${detall.documentStoreId}" class="pull-right" role="button">
 				<a href="#contingut-documentDetall-previsualitzacio-${detall.documentStoreId}" class="previs-icon" role="tab" data-toggle="tab">
 					<span class="fa fa-eye"></span>
 					<spring:message code="expedient.document.previsualitzacio"/>
 				</a>
-			</li>			
+			</li>
 		</c:if>
 	</ul>
-	
-	
+
+
 	<div class="tab-content">
-	
+
 		<%-- REGISTRE => detall.registreDetall --%>
-		
+
 		<div id="contingut-documentDetall-registre-${detall.documentStoreId}" class="tab-pane">
 			<c:set var="registre" value="${detall.registreDetall}"/>
 			<c:set var="registreData" value="${registre != null ? registre.registreOficinaNom : '--'}"/>
@@ -134,10 +134,10 @@
 				<c:otherwise><p class="mb-0">Document <span class="text-danger text-sm font-weight-bolder">NO REGISTRAT</span></p></c:otherwise>
 			</c:choose>
 		</div>
-					
-			
+
+
 		<%-- SIGNATURA => detall.signaturaValidacioDetall --%>
-		
+
 		<div id="contingut-documentDetall-signatura-${detall.documentStoreId}" class="tab-pane">
 			<c:set var="signatura" value="${detall.signaturaValidacioDetall}"/>
 			<dl class="dl-horizontal">
@@ -145,16 +145,16 @@
 				<dt>Verificació de la signatura</dt>
 				<dd><c:choose>
 					<c:when test="${signatura != null and not empty signatura.urlVerificacio}">
-						<a href="${signatura.urlVerificacio}" target="blank"><span class="fa fa-certificate"></span> <span class="fa fa-external-link"></span></a>
+						<a aria-label="verificacio" href="${signatura.urlVerificacio}" target="blank"><span class="fa fa-certificate"></span> <span class="fa fa-external-link"></span></a>
 					</c:when>
 					<c:otherwise>--</c:otherwise>
 					</c:choose>
 				</dd>
-				
+
 				<c:if test="${not empty signatura.tokenSignatura}">
 					<c:url value="/expedient/document/arxiuMostrar" var="downloadUrl"><c:param name="token" value="${signatura.tokenSignatura}"/></c:url>
 						<dt>Verificació de la signatura</dt>
-						<dd><c:choose><c:when test="${signatura != null and not empty signatura.urlVerificacio}"><a href="${signatura.urlVerificacio}"><span class="fa fa-external-link"></span></a></c:when><c:otherwise>--</c:otherwise></c:choose></dd>
+						<dd><c:choose><c:when test="${signatura != null and not empty signatura.urlVerificacio}"><a aria-label="verificacio" href="${signatura.urlVerificacio}"><span class="fa fa-external-link"></span></a></c:when><c:otherwise>--</c:otherwise></c:choose></dd>
 				</c:if>
 				<%-- Fi_TODO --%>
 				<c:if test="${not empty signatura.signatures}">
@@ -184,8 +184,8 @@
 				<c:otherwise><p class="mb-0">Document <span class="text-danger text-sm font-weight-bolder">NO SIGNAT</span></p></c:otherwise>
 			</c:choose>
 		</div>
-		
-	
+
+
 		<%-- PSIGNA => detall.signaturaValidacioDetall --%>
 		<div id="contingut-documentDetall-portasignatura-${detall.documentStoreId}" class="tab-pane">
 			<c:set var="psigna" value="${detall.psignaDetall}"/>
@@ -257,7 +257,7 @@
 					<c:if test="${empty notificacions}"><tr><td colspan="3">El document no ha estat notificat</td></tr></c:if>
 					<c:forEach var="notificacio" items="${notificacions}" varStatus="status">
 						<c:forEach var="enviament" items="${notificacio.enviaments}" varStatus="statuse">
-							<tr>					
+							<tr>
 								<td><fmt:formatDate value="${notificacio.enviatData}" pattern="dd/MM/yyyy HH:mm:ss"></fmt:formatDate></td>
 							    <td><spring:message code="notifica.enviament.tipus.enum.${notificacio.enviamentTipus}"/></td>
 							    <td>${notificacio.concepte}</td>
@@ -276,7 +276,7 @@
 										</c:when>
 										<c:when test="${notificacio.estat == 'FINALITZADA'}">
 											<span class="fa fa-check"></span>
-										</c:when>							
+										</c:when>
 										<c:when test="${notificacio.estat == 'PROCESSADA'}">
 											<span class="fa fa-check-circle"></span>
 										</c:when>
@@ -314,7 +314,7 @@
 										<ul>
 										<c:forEach items="${notificacio.documentsDinsZip}" var="docContingut">
 											<li data-id="${docContingut.id}" data-codi="${docContingut.codiDocument}">
-												<a href="<c:url value="/expedient/${expedient.id}/proces/${expedient.processInstanceId}/document/${docContingut.id}/descarregar"/>"
+												<a aria-label="descarregar" href="<c:url value="/expedient/${expedient.id}/proces/${expedient.processInstanceId}/document/${docContingut.id}/descarregar"/>"
 													title="<spring:message code="expedient.notificacio.descarregar.doc"/>">
 													<c:choose>
 														<c:when test="${docContingut.adjunt}">
@@ -330,12 +330,12 @@
 											</li>
 										</c:forEach>
 										</ul>
-									</c:if>					
+									</c:if>
 								</td>
 								<td>
 									<c:if test="${not empty notificacio.justificantId}">
 										<center>
-										<a href="<c:url value="/expedient/${expedient.id}/proces/${expedient.processInstanceId}/document/${notificacio.justificantId}/descarregar"/>">
+										<a aria-label="descarregar" href="<c:url value="/expedient/${expedient.id}/proces/${expedient.processInstanceId}/document/${notificacio.justificantId}/descarregar"/>">
 											<span class="fa fa-download fa-lg" title="${notificacio.justificantArxiuNom}"></span>
 										</a>
 										</center>
@@ -354,10 +354,10 @@
 			</c:choose>
 		</div>
 
-	
+
 		<%-- ARXIU/NTI => detall.arxiuDetall --%>
 		<div id="contingut-documentDetall-arxiu-${detall.documentStoreId}" class="tab-pane">
-			
+
 			<c:set var="arxiuDetall" value="${detall.arxiuDetall}"/>
 			<c:set var="ntiDetall" value="${detall.ntiDetall}"/>
 			<c:if test="${not empty detall.arxiuDetall}">
@@ -373,7 +373,7 @@
 				<div class="tab-content">
 					<%-- Metadades NTI --%>
 					<c:if test="${not empty detall.ntiDetall }">
-					
+
 						<div id="documentDetall_nti_${detall.documentStoreId}" class="tab-pane in active">
 							<c:set var="ntiCaptura"><c:choose><c:when test="${not empty detall.dataCreacio}"><fmt:formatDate value="${detall.dataCreacio}" pattern="dd/MM/yyyy HH:mm"/></c:when><c:otherwise>--</c:otherwise></c:choose></c:set>
 							<c:set var="ntiOrigen"><c:choose><c:when test="${not empty ntiDetall.ntiOrigen}"><spring:message code="nti.document.origen.${ntiDetall.ntiOrigen}"/></c:when><c:otherwise>--</c:otherwise></c:choose></c:set>
@@ -484,7 +484,7 @@
 								</table>
 							</c:if>
 						</div>
-						
+
 						<%-- Fills --%>
 						<c:if test="${not empty arxiuDetall.fills}">
 						<div id="documentDetall_fills_${detall.documentStoreId}" class="tab-pane">
@@ -500,7 +500,7 @@
 							</table>
 						</div>
 						</c:if>
-	
+
 						<%-- Firmes --%>
 						<c:if test="${not empty arxiuDetall.firmes}">
 						<div id="documentDetall_firmes_${detall.documentStoreId}" class="tab-pane">
@@ -521,7 +521,7 @@
 												<c:choose>
 													<c:when test="${firma.tipus == 'CSV'}">${firma.contingutComString}</c:when>
 													<c:when test="${firma.tipus == 'XADES_DET' or firma.tipus == 'CADES_DET'}">
-														<a href="<c:url value='/expedient/${expedientId}/document/${detall.documentStoreId}/firma/${status.index}/descarregar'></c:url>" class="btn btn-default btn-sm pull-right">
+														<a aria-label="descarregar" href="<c:url value='/expedient/${expedientId}/document/${detall.documentStoreId}/firma/${status.index}/descarregar'></c:url>" class="btn btn-default btn-sm pull-right">
 															<span class="fa fa-download"  title="<spring:message code="comu.boto.descarregar"/>"></span>
 														</a>
 													</c:when>
@@ -532,10 +532,10 @@
 									</c:forEach>
 								</tbody>
 							</table>
-								
+
 						</div>
 						</c:if>
-	
+
 						<%-- Metadades Arxiu --%>
 						<c:if test="${not empty arxiuDetall.metadadesAddicionals}">
 						<div id="documentDetall_metadades_${detall.documentStoreId}" class="tab-pane">
@@ -551,20 +551,20 @@
 							</table>
 						</div>
 						</c:if>
-						
+
 					</c:if>
-					
-				</div>		
-						
+
+				</div>
+
 			<hr class="dark horizontal my-0"/>
 			<c:choose>
 				<c:when test="${detall.arxiu}"><p class="mb-0">Document <span class="text-success text-sm font-weight-bolder">ARXIVAT</span></p></c:when>
 				<c:when test="${detall.nti}"><p class="mb-0">Document <span class="text-success text-sm font-weight-bolder">CUSTODIAT</span></p></c:when>
 				<c:otherwise><p class="mb-0">Document <span class="text-danger text-sm font-weight-bolder">NO ARXIVAT ni CUSTODIAT</span></p></c:otherwise>
-			</c:choose>				
+			</c:choose>
 		</div>
-		
-	
+
+
 		<%-- ANOTACIO => detall.anotacio --%>
 		<div id="contingut-documentDetall-anotacions-${detall.documentStoreId}" class="tab-pane">
 			<c:set var="anotacio" value="${detall.anotacio}"/>
@@ -581,10 +581,10 @@
 							<spring:message code="anotacio.detalls.pipella.annexos"/> <span class="badge">${fn:length(anotacio.annexos)}</span></a></li>
 						<c:if test="${not empty anotacio.distibucioErrorNotificacio}"><li role="presentation"><a class="pill-link" href="#document_${detall.documentStoreId}_antotacio_${anotacio.id}_error" aria-controls="errors" role="tab" data-toggle="tab"><spring:message code="anotacio.detalls.pipella.error"/></a></li></c:if>
 					</ul>
-	
+
 					<%-- Informació --%>
 					<div class="tab-content">
-					
+
 						<div id="document_${detall.documentStoreId}_antotacio_${anotacio.id}_informacio" class="tab-pane in active">
 							<c:set var="anData"><c:choose><c:when test="${not empty anotacio.data}"><fmt:formatDate value="${anotacio.data}" pattern="dd/MM/yyyy HH:mm:ss"/></c:when><c:otherwise>--</c:otherwise></c:choose></c:set>
 							<c:set var="anEstat"><c:choose><c:when test="${not empty anotacio.estat}"><spring:message code="enum.anotacio.estat.${anotacio.estat}"/></c:when><c:otherwise>'--'</c:otherwise></c:choose></c:set>
@@ -616,9 +616,9 @@
 									<span class="pull-right" id="psignaEstat">PENDENT</span>
 								</c:when>
 							</c:choose>
-								
+
 							<hr class="dark horizontal my-0">
-	
+
 							<div class="row">
 								<div class="col-sm-6">
 									<c:set var="anOfi"><c:choose><c:when test="${anotacio.oficinaCodi != null}">${anotacio.oficinaDescripcio} (${anotacio.oficinaCodi})</c:when><c:otherwise>'--'</c:otherwise></c:choose></c:set>
@@ -643,7 +643,7 @@
 										</tbody>
 									</table>
 								</div>
-								
+
 								<div class="col-sm-6">
 									<c:set var="anTransTip"><c:choose><c:when test="${anotacio.transportTipusCodi != null}">${anotacio.transportTipusDescripcio} (${anotacio.transportTipusCodi})</c:when><c:otherwise>'--'</c:otherwise></c:choose></c:set>
 									<c:set var="anDataOrigen"><c:choose><c:when test="${not empty anotacio.origenData}"><fmt:formatDate value="${anotacio.origenData}" pattern="dd/MM/yyyy HH:mm:ss"/></c:when><c:otherwise>--</c:otherwise></c:choose></c:set>
@@ -666,10 +666,10 @@
 									</table>
 								</div>
 							</div>
-	
+
 							<hr class="dark horizontal my-0">
 						</div>
-	
+
 						<%-- Interessats --%>
 						<div id="document_${detall.documentStoreId}_antotacio_${anotacio.id}_interessats" class="tab-pane">
 							<c:choose>
@@ -707,7 +707,7 @@
 															<div class="col-xs-6">
 																<dl class="dl-horizontal">
 																	<dt><spring:message code="anotacio.interessat.detalls.camp.pais"/></dt><dd>${interessat.pais}</dd>
-																	<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${interessat.provincia}</dd>											
+																	<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${interessat.provincia}</dd>
 																	<dt><spring:message code="anotacio.interessat.detalls.camp.municipi"/></dt><dd>${interessat.municipi}</dd>
 																	<dt><spring:message code="anotacio.interessat.detalls.camp.adresa"/></dt><dd>${interessat.adresa}</dd>
 																	<dt><spring:message code="anotacio.interessat.detalls.camp.codiPostal"/></dt><dd>${interessat.cp}</dd>
@@ -721,7 +721,7 @@
 																	<dt><spring:message code="anotacio.interessat.detalls.camp.observacions"/></dt><dd>${interessat.observacions}</dd>
 																</dl>
 															</div>
-															
+
 															<!-- NOU APARTAT REPRESENTANT -->
 															<c:if test="${not empty interessat.representant}">
 																<c:set var="representant" value="${interessat.representant}"/>
@@ -760,7 +760,7 @@
 																						<div class="col-xs-6">
 																							<dl class="dl-horizontal">
 																								<dt><spring:message code="anotacio.interessat.detalls.camp.pais"/></dt><dd>${representant.pais}</dd>
-																								<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${representant.provincia}</dd>											
+																								<dt><spring:message code="anotacio.interessat.detalls.camp.provincia"/></dt><dd>${representant.provincia}</dd>
 																								<dt><spring:message code="anotacio.interessat.detalls.camp.municipi"/></dt><dd>${representant.municipi}</dd>
 																								<dt><spring:message code="anotacio.interessat.detalls.camp.adresa"/></dt><dd>${representant.adresa}</dd>
 																								<dt><spring:message code="anotacio.interessat.detalls.camp.codiPostal"/></dt><dd>${representant.cp}</dd>
@@ -775,17 +775,17 @@
 																							</dl>
 																						</div>
 																					</div>
-																				</td>						
+																				</td>
 																			</tr>
 																		</tbody>
 																	</table>
 																</div>
 															</c:if>
 														</div>
-													</td>						
+													</td>
 												</tr>
-												<!-- Detall interessats -->												
-											</c:forEach>											
+												<!-- Detall interessats -->
+											</c:forEach>
 										</tbody>
 									</table>
 							</c:when>
@@ -794,7 +794,7 @@
 							</c:otherwise>
 							</c:choose>
 						</div>
-	
+
 						<%-- Annexos --%>
 						<div id="document_${detall.documentStoreId}_antotacio_${anotacio.id}_annexos" class="tab-pane docAnnex">
 							<c:choose>
@@ -803,7 +803,7 @@
 
 										<script type="text/javascript">
 											$(document).ready(function() {
-											    $("#collapse-registre-firmes-annex-${status.index}-anotacio-${anotacio.id}-document-${detall.documentStoreId}").on('show.bs.collapse', function(data){  	
+											    $("#collapse-registre-firmes-annex-${status.index}-anotacio-${anotacio.id}-document-${detall.documentStoreId}").on('show.bs.collapse', function(data){
 												    if (!$(this).data("loaded")) {
 												        var annexId = $(this).data("annexId");
 												        $(this).append("<div style='text-align: center; margin-bottom: 60px; margin-top: 60px;''><span class='fa fa-circle-o-notch fa-spin fa-3x' title='<spring:message code="anotacio.annex.detalls.annex.firmes.consultant" />'/></div>");
@@ -813,7 +813,7 @@
 											    });
 										 	});
 										</script>
-									
+
 										<div class="panel panel-default">
 											<div class="panel-heading">
 												<h3 class="panel-title">
@@ -825,10 +825,10 @@
 												</h3>
 											</div>
 				 							<div id="collapse-annex-${status.index}-anotacio-${anotacio.id}-document-${detall.documentStoreId}" class="panel-collapse collapse collapse-annex" role="tabpanel" aria-labelledby="dadesAnnex${status.index}-anotacio-${anotacio.id}-document-${detall.documentStoreId}" data-registre-id="${anotacio.id}"  data-fitxer-arxiu-uuid="${annex.uuid}">
-								
+
 												<div>
 													<c:if test="${annex.estat == 'PENDENT' && not empty annex.error}">
-													
+
 														<div class="alert well-sm alert-danger alert-dismissable" style="margin-bottom: 0px;">
 															<span class="fa fa-exclamation-triangle"></span>
 															<spring:message code="anotacio.annex.detalls.annex.processament.error" />
@@ -840,7 +840,7 @@
 													</c:if>
 												</div>
 												<table class="table table-bordered table-striped">
-												<tbody>														
+												<tbody>
 													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.eni.data.captura"/></strong></td> 	<td><c:if test="${not empty annex.ntiFechaCaptura}"><fmt:formatDate value="${annex.ntiFechaCaptura}" pattern="dd/MM/yyyy HH:mm:ss"/></c:if></td>														</tr>
 													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.eni.origen"/></strong></td>			<td><c:if test="${not empty annex.ntiOrigen}">${annex.ntiOrigen}</c:if></td>																															</tr>
 													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.eni.tipus.documental"/></strong></td>	<td><c:if test="${not empty annex.ntiTipoDocumental}"><spring:message code="anotacio.annex.detalls.camp.ntiTipusDocument.${annex.ntiTipoDocumental}"/></c:if></td>										</tr>
@@ -849,7 +849,7 @@
 													<c:if test="${not empty annex.observacions}">
 													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.observacions"/></strong></td>			<td>${annex.observacions}</td>																																											</tr>
 													</c:if>
-													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.fitxer"/></strong></td>				<td>${annex.nom} <a href='<c:url value="/anotacio/${anotacio.id}/annex/${annex.id}/descarregar"></c:url>' class="btn btn-default btn-sm pull-right"> <span class="fa fa-download" title="<spring:message code="anotacio.annex.detalls.camp.fitxer.descarregar"/>"></span></a></td></tr>
+													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.fitxer"/></strong></td>				<td>${annex.nom} <a aria-label="descarregar" href='<c:url value="/anotacio/${anotacio.id}/annex/${annex.id}/descarregar"></c:url>' class="btn btn-default btn-sm pull-right"> <span class="fa fa-download" title="<spring:message code="anotacio.annex.detalls.camp.fitxer.descarregar"/>"></span></a></td></tr>
 													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.estat"/></strong></td>				<td>${annex.estat} <c:if test="${annex.error != null}"><span class="fa fa-exclamation-triangle text-danger" title="${annex.error}"></span></c:if></td>													</tr>
 													<tr><td><strong><spring:message code="anotacio.annex.detalls.camp.estat.arxiu"/></strong></td>			<td>${annex.arxiuEstat} <c:if test="${annex.arxiuEstat == 'ESBORRANY'}"><span class="fa fa-exclamation-triangle text-warning" title="<spring:message code='anotacio.annex.detalls.camp.estat.arxiu.esborrany.avis'></spring:message>"></span></c:if></td></tr>
 													<tr>
@@ -860,7 +860,7 @@
 																	<spring:message code="enum.si"></spring:message>
 																</c:when>
 																<c:when test="${!annex.documentValid }">
-																	<span 
+																	<span
 																		class="fa fa-exclamation-triangle text-danger"></span>
 																	<spring:message code="enum.no"></spring:message>
 																	: ${annex.documentError}
@@ -878,14 +878,14 @@
 																		<button class="btn btn-default btn-xs pull-right" data-toggle="collapse" data-target="#collapse-registre-firmes-annex-${status.index}-anotacio-${anotacio.id}-document-${detall.documentStoreId}"><span class="fa fa-chevron-down"></span></button>
 																	</h3>
 																</div>
-																<div id="collapse-registre-firmes-annex-${status.index}-anotacio-${anotacio.id}-document-${detall.documentStoreId}" class="panel-collapse collapse collapse-annex collapse-registre-firmes" role="tabpanel" data-annex-id="${annex.id}"> 
-																</div> 
+																<div id="collapse-registre-firmes-annex-${status.index}-anotacio-${anotacio.id}-document-${detall.documentStoreId}" class="panel-collapse collapse collapse-annex collapse-registre-firmes" role="tabpanel" data-annex-id="${annex.id}">
+																</div>
 															</div>
 														</td>
 													</tr>
-												
+
 												</table>
-				 							</div> 
+				 							</div>
 										</div>
 									</c:forEach>
 								</c:when>
@@ -896,7 +896,7 @@
 												<div class="alert alert-danger">
 													${annexosErrorMsg}
 												</div>
-											</div>						
+											</div>
 										</c:when>
 										<c:otherwise>
 											<div class="row col-xs-12">
@@ -905,23 +905,23 @@
 												</div>
 											</div>
 										</c:otherwise>
-									</c:choose>				
+									</c:choose>
 								</c:otherwise>
 							</c:choose>
 						</div>
-	
+
 						<%-- Error --%>
 						<div id="document_${detall.documentStoreId}_antotacio_${anotacio.id}_error" class="tab-pane">
 							<dl class="dl-horizontal">
-								
+
 	<%--											<dt><spring:message code="anotacio.detalls.errorNotifacio"/></dt>--%>
 	<%--											<dl>--%>
 	<%--												<a href="<c:url value="/anotacio/${anotacio.id}/reintentarNotificar"/>"--%>
 	<%--												   class="btn btn-xs btn-default pull-right"><span class="fa fa-refresh"></span>--%>
 	<%--													<spring:message code="anotacio.detalls.annex.accio.reintentar" /></a>--%>
 	<%--											</dl>--%>
-								
-								
+
+
 									<dt><spring:message code="anotacio.detalls.errorNotifacio"/></dt>
 									<dd><pre>${anotacio.distibucioErrorNotificacio}</pre></dd>
 							</dl>
@@ -940,10 +940,10 @@
 				</c:choose>
 			</div>
 		</div>
-		
+
 		<%-- PREVISUALITZACIO--%>
 		<div id="contingut-documentDetall-previsualitzacio-${detall.documentStoreId}" class="tab-pane">
-		
+
 			<%-- Depenent del format del document serà previsualització o descàrrega--%>
 			<c:choose>
 				<c:when test="${detall.extensio == 'pdf' or detall.extensio == 'pdt' or detall.extensio == 'docx'}">
@@ -955,7 +955,7 @@
 					<a href="${expedientId}/document/${detall.documentStoreId}/descarregar" class="position-absolute bg-gradient-info shadow-info text-white font-weight-bold pointer">
 						<span class="fa fa-download fa-inverse fa-1x"></span>&nbsp;<spring:message code="expedient.document.descarregar"/></a>
 				</c:otherwise>
-			</c:choose>			
-		
-		</div>			
+			</c:choose>
+
+		</div>
 	</div>

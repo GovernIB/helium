@@ -273,8 +273,8 @@ function actualizarBotonesFiltros(id) {
 	</table>
 	<script id="tableButtonsTemplate" type="text/x-jsrender">
 		<div class="btn-group pull-right">
-			<a class="btn btn-default" href="<c:url value="../informe/${consulta.id}/seleccioTots"/>" data-rdt-link-ajax="true" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
-			<a class="btn btn-default" href="<c:url value="../informe/${consulta.id}/seleccioNetejar"/>" data-rdt-link-ajax="true" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
+			<a class="btn btn-default" href="<c:url value="../informe/${consulta.id}/seleccioTots"/>" data-rdt-link-ajax="true" aria-label="seleccionar-ho tot" title="<spring:message code="expedient.llistat.accio.seleccio.tots"/>"><span class="fa fa-check-square-o"></span></a>
+			<a class="btn btn-default" href="<c:url value="../informe/${consulta.id}/seleccioNetejar"/>" data-rdt-link-ajax="true" aria-label="netejar seleccio" title="<spring:message code="expedient.llistat.accio.seleccio.netejar"/>"><span class="fa fa-square-o"></span></a>
 			<a class="btn btn-default" href="<c:url value="../expedient/massiva?consultaId=${consulta.id}"/>"><spring:message code="expedient.llistat.accio.massiva"/>&nbsp;<span id="tramitacioMassivaCount" class="badge">&nbsp;</span></a>
 		</div>
 		<div id="btn_exportar" class="btn-toolbar pull-right btn_under_taulaDades">

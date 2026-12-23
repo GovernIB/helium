@@ -7,7 +7,7 @@
 <% pageContext.setAttribute("avisos",es.caib.helium.back.helper.AvisHelper.getAvisos(request));%>
 <!DOCTYPE html>
 <%-- Capçalera reduïda (compacta) segons la preferència de l'usuari (El meu perfil o botó sota els logos) --%>
-<html lang="es"<c:if test="${preferenciesUsuari.cabeceraReducida}"> class="capcalera-compacta"</c:if>>
+<html lang="ca"<c:if test="${preferenciesUsuari.cabeceraReducida}"> class="capcalera-compacta"</c:if>>
 <head>
 	<meta charset="utf-8">
 	<spring:message code="decorator.titol.default" var="titolDefault"/>
@@ -616,17 +616,25 @@
 			</div>
 		</div>
 	</div>
-    <div class="container container-v3 container-foot">
-    	<div class="pull-left app-version"><p>Helium ${versioNom} <span style="color:rgba(0,0,0,0);">(${versioData})</span></p></div>
-        <div class="pull-right govern-footer">
-        	<p>
-	        	<img src="<c:url value="/img/govern-logo-neg.png"/>" hspace="5" height="30" alt="<spring:message code='decorator.logo.govern'/>" />
-	        	<img src="<c:url value="/img/una_manera.png"/>" 	 hspace="5" height="30" alt="<spring:message code='decorator.logo.manera'/>" />
-	        	<img src="<c:url value="/img/feder7.png"/>" 	     hspace="5" height="35" alt="<spring:message code='decorator.logo.feder'/>" />
-	        	<img src="<c:url value="/img/uenegroma.png"/>"	     hspace="5" height="50" alt="<spring:message code='decorator.logo.ue'/>" />
-        	</p>
-        </div>
-    </div>
+	<div class="container container-v3 container-foot"
+	     style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+		<div class="app-version">
+			<p style="margin: 0;">Helium ${versioNom} <span style="color:rgba(0,0,0,0);">(${versioData})</span></p>
+		</div>
+
+		<div class="govern-footer" style="flex: 1; text-align: end;">
+			<a style="color: inherit" href="<c:url value="/webMap"/>"><spring:message code='decorator.menu.webMap'/></a>
+		</div>
+
+		<div class="govern-footer">
+			<p style="margin: 0;">
+				<img src="<c:url value="/img/govern-logo-neg.png"/>" hspace="5" height="30" alt="<spring:message code='decorator.logo.govern'/>" />
+				<img src="<c:url value="/img/una_manera.png"/>" 	 hspace="5" height="30" alt="<spring:message code='decorator.logo.manera'/>" />
+				<img src="<c:url value="/img/feder7.png"/>" 	     hspace="5" height="35" alt="<spring:message code='decorator.logo.feder'/>" />
+				<img src="<c:url value="/img/uenegroma.png"/>"	     hspace="5" height="50" alt="<spring:message code='decorator.logo.ue'/>" />
+			</p>
+		</div>
+	</div>
 
 	<div id="topBtn" class="arrow-top" title="<spring:message code="decorator.arrow-top"/>">
 		<span class="fa fa-4 fa-angle-double-up"></span>

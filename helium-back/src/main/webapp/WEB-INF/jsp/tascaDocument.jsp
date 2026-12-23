@@ -84,6 +84,7 @@
 					<label class="control-label col-xs-1 <c:if test="${document.required}">obligatori</c:if>">${document.documentNom}</label>
 		 			<c:if test="${not empty document.arxiuNom and document.arxiuContingutDefinit and tasca.validada and empty document.tokenSignatura}">
 						<a 	class="icon generar_plantilla"
+						  	aria-label="generar document"
 							id="plantilla${document.id}"
 							href="${documentGenerarAction}"
 							<c:if test="${document.plantilla and document.adjuntarAuto}">
@@ -99,11 +100,11 @@
 								<c:choose>
 									<c:when test="${document.ntiCsv != null}">
 										<!--  Url del ConCSV per l'Arxiu -->
-										<a class="icon signature" href="${document.signaturaUrlVerificacio}" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
+										<a aria-label="verificar" class="icon signature" href="${document.signaturaUrlVerificacio}" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
 									</c:when>
 									<c:otherwise>
 										<!-- S'ha de consultar el CSV -->
-										<a class="icon signature" href="<c:url value='/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/signatura/verificarCsv'/>" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
+										<a aria-label="verificar" class="icon signature" href="<c:url value='/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/signatura/verificarCsv'/>" target="_blank"><span class="fa fa-certificate" title="<spring:message code="expedient.document.signat"/>"></span></a>
 									</c:otherwise>
 								</c:choose>
 							</c:when>
@@ -112,17 +113,19 @@
 					<c:if test="${document.registrat}">
 						<a 	data-rdt-link-modal="true"
 							class="icon registre"
+						  	aria-label="verificar"
 							href="<c:url value='/modal/expedient/${tasca.expedientId}/proces/${tasca.processInstanceId}/document/${document.documentStoreId}/registre/verificar'/>">
 							<span class="fa fa-book" title="<spring:message code='expedient.document.registrat' />"></span>
 						</a>
 					</c:if>
 
-					<a title="<spring:message code='comuns.descarregar' />" class="icon <c:if test="${empty document.tokenSignatura}">hide</c:if>" id="downloadUrl${document.id}" href="<c:url value='/tasca/${tasca.id}/document/${document.documentCodi}/descarregar'/>">
+					<a aria-label="descarregar" title="<spring:message code='comuns.descarregar' />" class="icon <c:if test="${empty document.tokenSignatura}">hide</c:if>" id="downloadUrl${document.id}" href="<c:url value='/tasca/${tasca.id}/document/${document.documentCodi}/descarregar'/>">
 						<i class="fa fa-download"></i>
 					</a>
 					<c:if test="${!bloquejarEdicioTasca}">
 						<a 	class="icon <c:if test="${empty document.tokenSignatura or not tasca.validada}">hide</c:if>"
 							id="removeUrl${document.id}"
+					  		aria-label="esborrar"
 							href="${documentBorrarAction}"
 							data-rdt-link-confirm="<spring:message code='expedient.document.confirm_esborrar_proces' />"
 							title="<spring:message code='expedient.massiva.tasca.doc.borrar' />">
@@ -156,6 +159,7 @@
 								data-rdt-link-modal-maximize="false"
 								data-rdt-link-modal-min-height="400"
 								data-rdt-link-callback="callbackModalPortafibTasca(${tasca.id});"
+							  	aria-label="enviar_portasignatures"
 								class="icon enviarPortasignatures">
 									<span class="icon fa ${iconPendentSignaturaBtn} psigna-info" title="<spring:message code='${titlePendentSignaturaBtn}' />"></span>
 							</a>
@@ -169,6 +173,7 @@
 								data-rdt-link-modal-min-height="400"
 								data-rdt-link-callback="callbackModalPortafibTasca(${tasca.id});"
 								class="icon enviarPortasignatures"
+								aria-label="enviar_portasignatures"
 								title="<spring:message code='expedient.document.enviar.portasignatures' />">
 								<span class="fa fa-envelope-o" /></span>
 							</a>

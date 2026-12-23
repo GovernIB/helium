@@ -33,9 +33,8 @@ import es.caib.helium.bpmn.handler.HeliumBpmnHandler;
  */
 public class CatalegHandlersPredefinitsTest {
 
-	/** Handlers del catàleg encara pendents: ConfigurarAmbTerminiHandler (terminis). */
-	private static final Set<String> PENDENTS = Set.of(
-		"ConfigurarAmbTerminiHandler");
+	/** Handlers del catàleg encara pendents d'implementar (cap: ConfigurarAmbTerminiHandler s'ha substituït pel termini de la tasca). */
+	private static final Set<String> PENDENTS = Set.of();
 
 	@Test
 	void totsElsHandlersDelCatalegEstanImplementatsISincronitzats() throws Exception {
@@ -110,7 +109,7 @@ public class CatalegHandlersPredefinitsTest {
 		// Si se n'implementa o se'n treu algun, s'ha de treure de PENDENTS
 		assertTrue(cataleg.containsAll(PENDENTS), "Pendents que ja no són al catàleg: " + PENDENTS);
 		assertFalse(cataleg.isEmpty());
-		assertEquals(42, cataleg.size());
+		assertEquals(41, cataleg.size());
 	}
 
 	private static JsonNode llegirCataleg() throws Exception {

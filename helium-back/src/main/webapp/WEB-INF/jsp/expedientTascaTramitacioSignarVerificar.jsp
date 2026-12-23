@@ -30,7 +30,7 @@
 			<spring:message code='signa.verif.doc_signat' /> &nbsp;
 			<c:url value="/expedient/document/arxiuMostrar" var="downloadUrl"><c:param name="token" value="${signatura.tokenSignatura}"/></c:url>
 			<c:if test="${not empty signatura.tokenSignatura}">
-				<a class="icon" id="downloadUrl${signatura.id}" href="${downloadUrl}">
+				<a aria-label="descarregar" class="icon" id="downloadUrl${signatura.id}" href="${downloadUrl}">
 					<i class="fa fa-download"></i>
 				</a>
 			</c:if>

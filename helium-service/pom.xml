@@ -142,10 +142,6 @@
 					<artifactId>bcprov-jdk15</artifactId>
 					<groupId>org.bouncycastle</groupId>
 				</exclusion>
-				<exclusion>
-					<artifactId>xmlsec</artifactId>
-					<groupId>org.apache.santuario</groupId>
-				</exclusion>
 			</exclusions>
 		</dependency>
 		<dependency>
