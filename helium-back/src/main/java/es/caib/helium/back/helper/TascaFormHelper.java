@@ -362,25 +362,6 @@ public abstract class TascaFormHelper {
 								}
 								((Object[]) valorRegistre)[filaIndex++] = nRegistre;
 							}
-
-
-							// ---
-//							metodeSet.invoke(linia, valent);
-//							List<Object> linies = (List)valor;
-//							int i = 0; // Elements del registre
-//							for (TascaDadaDto campRegistre : camp.getMultipleDades().get(0).getRegistreDades()) {
-//								Method metodeSet = registre.getClass().getMethod(
-//										"set" + campRegistre.getVarCodi().substring(0, 1).toUpperCase() + campRegistre.getVarCodi().substring(1),
-//										campRegistre.getJavaClass());
-//								int l = 0; // linies
-//								for (Object linia: linies) {
-//									List<Object> valin = (List)((List)valor).get(l++);
-//									Object valent = (valin != null && valin.size() > i) ? valin.get(i) : null;
-//									metodeSet.invoke(linia, valent);
-//								}
-//								i++;
-//							}
-//							valorRegistre = linies;
 						} else {
 							valorRegistre = registre;
 							int i = 0;

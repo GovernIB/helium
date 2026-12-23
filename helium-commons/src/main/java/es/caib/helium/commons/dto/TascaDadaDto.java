@@ -135,7 +135,7 @@ public class TascaDadaDto {
 		if (CampTipusDto.STRING.equals(campTipus)) {
 			return String.class;
 		} else if (CampTipusDto.INTEGER.equals(campTipus)) {
-			return Integer.class;
+			return Long.class;
 		} else if (CampTipusDto.FLOAT.equals(campTipus)) {
 			return Double.class;
 		} else if (CampTipusDto.BOOLEAN.equals(campTipus)) {

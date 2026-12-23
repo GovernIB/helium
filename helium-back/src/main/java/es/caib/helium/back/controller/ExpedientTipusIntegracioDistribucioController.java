@@ -174,7 +174,7 @@ public class ExpedientTipusIntegracioDistribucioController extends BaseExpedient
 			ReglaResponse response = client.add(
 					codiEntitat,
 					codiProcediment,
-					null,
+					"", // Codi tràmit
 					tipusRegla,
 					backoffice,
 					presencial);

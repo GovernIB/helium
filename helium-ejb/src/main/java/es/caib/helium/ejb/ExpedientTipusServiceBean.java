@@ -980,6 +980,7 @@ public class ExpedientTipusServiceBean extends AbstractServiceEjb<ExpedientTipus
 	}
 
 	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public PaginaDto<ExpedientTipusDto> findTipologiesByFiltrePaginat(
 			Long entornId,
 			ExpedientTipusFiltreDto filtreDto,

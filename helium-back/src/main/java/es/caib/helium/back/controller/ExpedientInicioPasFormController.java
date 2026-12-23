@@ -71,7 +71,7 @@ public class ExpedientInicioPasFormController extends BaseExpedientIniciControll
 			@PathVariable Long expedientTipusId,
 			@PathVariable Long definicioProcesId,
 			Model model,
-			Map<String, Object> valorsRepro) throws Exception {
+			Map<String, Object> valors) throws Exception {
 		try {
 			Map<String, Object> campsAddicionals = new HashMap<String, Object>();
 			Map<String, Class<?>> campsAddicionalsClasses = new HashMap<String, Class<?>>();
@@ -102,7 +102,7 @@ public class ExpedientInicioPasFormController extends BaseExpedientIniciControll
 							CLAU_SESSIO_FORM_VALORS);
 				}
 			}
-			if (valorsRepro == null || valorsRepro.isEmpty()) {
+			if (valors == null || valors.isEmpty()) {
 				return TascaFormHelper.getCommandForCamps(
 						tascaService.findDadesPerTascaDto(expedientTipusId, tasca),
 						valorsFormulariExtern,
@@ -112,7 +112,7 @@ public class ExpedientInicioPasFormController extends BaseExpedientIniciControll
 			} else {
 				return TascaFormHelper.getCommandForCamps(
 						tascaService.findDadesPerTascaDto(expedientTipusId, tasca),
-						valorsRepro,
+						valors,
 						campsAddicionals,
 						campsAddicionalsClasses,
 						false);
@@ -146,8 +146,8 @@ public class ExpedientInicioPasFormController extends BaseExpedientIniciControll
 		ExpedientTipusDto expedientTipus = dissenyService.getExpedientTipusById(expedientTipusId);
 		if(resultatMapeig!=null && isAnotacioMapeig) {
 			//mapegem les dades de l'anotació a la pantalla d'inici
-			Map<String,Object> variables = resultatMapeig.getDades();
-			model.addAttribute("command", populateCommand(request, expedientTipusId, definicioProcesId, model, variables));
+			Map<String,Object> valorsMapeig = resultatMapeig.getDades();
+			model.addAttribute("command", populateCommand(request, expedientTipusId, definicioProcesId, model, valorsMapeig));
 		}
 		if (!model.containsAttribute("command") || model.asMap().get("command") == null)
 			model.addAttribute("command", populateCommand(request, expedientTipusId, definicioProcesId, model,null));
