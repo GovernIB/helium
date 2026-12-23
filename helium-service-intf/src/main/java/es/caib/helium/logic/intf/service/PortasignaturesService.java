@@ -7,8 +7,9 @@ import es.caib.helium.commons.dto.PortasignaturesDto;
 import es.caib.helium.commons.exception.PermisDenegatException;
 
 public interface PortasignaturesService {
-	PaginaDto<PortasignaturesDto> findAmbFiltrePaginat(PaginacioParamsDto paginacioParams, ConsultesPortafibFiltreDto filtreDto);	
+	PaginaDto<PortasignaturesDto> findAmbFiltrePaginat(PaginacioParamsDto paginacioParams, ConsultesPortafibFiltreDto filtreDto);
 	PortasignaturesDto findById(Long portafirmesId) throws PermisDenegatException;
 	boolean processarDocumentCallbackPortasignatures(Integer id, boolean rebujat, String motiuRebuig);
+	boolean processarDocumentCallbackPortasignatures(Integer id);
 	boolean processarDocumentPendentPortasignatures(Integer id);
 }

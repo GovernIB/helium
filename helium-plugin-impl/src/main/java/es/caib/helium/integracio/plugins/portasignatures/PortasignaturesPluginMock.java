@@ -18,23 +18,23 @@ import es.caib.helium.commons.exception.SistemaExternException;
  * Implementació Mock del plugin de portasignatures.
  * Per simular que guarda el contingut crea el fitxer amb el contingut al directori temporal
  * on s'estigui executant helium.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public class PortasignaturesPluginMock implements PortasignaturesPlugin {
-	
+
 	private static String tempDir = System.getProperty("java.io.tmpdir") + File.separator + "portasignaturesPluginMoch";
 	/**
 	 * Puja un document al Portasignatures i el guarda en memòria.
-	 * 
+	 *
 	 * @param persona
 	 * @param documentDto
 	 * @param expedient
 	 * @param importancia
 	 * @param dataLimit
-	 * 
+	 *
 	 * @return Id del document al Portasignatures
-	 * 
+	 *
 	 * @throws Exception
 	 */
 	public Integer uploadDocument (
@@ -47,15 +47,15 @@ public class PortasignaturesPluginMock implements PortasignaturesPlugin {
 			Date dataLimit,
 			String fluxId,
 			String fluxTipus) throws PortasignaturesPluginException {
-		
+
 		// Calcula un nou id pel document dins custòdia
 		Integer newDocumentId = new Integer(new Long(System.currentTimeMillis()).intValue());
-		
+
 		// Ruta al directori pel fitxer
 		File path = new File(tempDir);
 		path.mkdirs();
 		// Ruta destí a la carpeta selenium del directori temporal
-		String filePath = tempDir + File.separator + newDocumentId.toString();		
+		String filePath = tempDir + File.separator + newDocumentId.toString();
 		// Escriu el contingut a l'arxiu
 		InputStream stream = null;
         OutputStream resStreamOut = null;
@@ -82,13 +82,19 @@ public class PortasignaturesPluginMock implements PortasignaturesPlugin {
 		return newDocumentId;
 	}
 
+	@Override
+	public PortafirmesEstatResposta checkEstat(long documentId) throws PortasignaturesPluginException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
 	/**
 	 * Descarrega un document del Portasignatures
-	 * 
+	 *
 	 * @param documentId
-	 * 
+	 *
 	 * @return document
-	 * 
+	 *
 	 * @throws Exception
 	 */
 	public List<byte[]> obtenirSignaturesDocument(
@@ -96,7 +102,7 @@ public class PortasignaturesPluginMock implements PortasignaturesPlugin {
 		List<byte[]> result = new ArrayList<byte[]>();
 		String filePath = tempDir + File.separator + documentId.toString();
 		File file = new File(filePath);
-		if (file.exists()) 
+		if (file.exists())
 			try {
 				result.add(Files.readAllBytes(file.toPath()));
 			} catch (IOException e) {
@@ -105,7 +111,7 @@ public class PortasignaturesPluginMock implements PortasignaturesPlugin {
 			}
 		return result;
 	}
-	
+
 	public void deleteDocuments (
 			Integer document) throws PortasignaturesPluginException {
 		String filePath = tempDir + File.separator + document.toString();
@@ -157,7 +163,7 @@ public class PortasignaturesPluginMock implements PortasignaturesPlugin {
 	@Override
 	public void tancarTransaccioFlux(String idTransaccio) throws SistemaExternException {
 		// TODO Auto-generated method stub
-		
+
 	}
 
 	@Override

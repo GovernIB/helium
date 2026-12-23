@@ -8,6 +8,7 @@ import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 
+import es.caib.helium.logic.intf.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
 
@@ -18,10 +19,6 @@ import es.caib.helium.commons.dto.ExpedientDto;
 import es.caib.helium.commons.dto.ExpedientTipusDto;
 import es.caib.helium.commons.dto.ExpedientTipusTipusEnumDto;
 import es.caib.helium.commons.dto.InstanciaProcesDto;
-import es.caib.helium.logic.intf.service.ConsultaPinbalService;
-import es.caib.helium.logic.intf.service.DissenyService;
-import es.caib.helium.logic.intf.service.ExpedientService;
-import es.caib.helium.logic.intf.service.ExpedientTipusService;
 
 /**
  * Controlador base per al llistat d'expedients.
@@ -34,6 +31,7 @@ public class BaseExpedientController extends BaseController {
 	@Autowired protected ExpedientTipusService expedientTipusService;
 	@Autowired protected DissenyService dissenyService;
 	@Autowired protected ConsultaPinbalService consultaPinbalService;
+	@Autowired protected PortasignaturesService portasignaturesService;
 
 	protected String mostrarInformacioExpedientPerPipella(
 			HttpServletRequest request,

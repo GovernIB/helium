@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.List;
 
+import es.caib.helium.integracio.plugins.portasignatures.PortafirmesEstatResposta;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -260,6 +261,14 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 		return false;
 	}
 
+	public boolean processarDocumentCallbackPortasignatures(Integer documentId) {
+		PortafirmesEstatResposta estatResposta = pluginHelper.portafirmesCheckEstat(documentId);
+		return processarDocumentCallbackPortasignatures(
+			documentId,
+			PortafirmesEstatEnum.REBUTJAT.equals(estatResposta.getEstat()),
+			estatResposta.getRejectionReason());
+	}
+
 	@Override
 	public boolean processarDocumentPendentPortasignatures(Integer id) {
 		// TODO Auto-generated method stub
@@ -275,7 +284,7 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 				portasignatures.setDataProcessamentPrimer(new Date());
 			portasignatures.setDataProcessamentDarrer(new Date());
 			DocumentStore documentStore = documentStoreRepository.getReferenceById(portasignatures.getDocumentStoreId());
-			
+
 			// Execució del handler que ha enviat el document. Només es reprèn si està aturada a una receive task
 			// esperant la resposta (com el node d'estat de jBPM).
 			String tokenId = portasignatures.getTokenId();
@@ -413,10 +422,10 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 	}
 
 	/** Recupera el document firmat del portasignatures i el guarda al documentStore
-	 * @param expedient 
+	 * @param expedient
 	 * @param portasignatures
 	 * @param documentStore
-	 * @throws Exception 
+	 * @throws Exception
 	 */
 	private void recuperarGuardarDocument(Expedient expedient, Portasignatures portasignatures, DocumentStore documentStore) throws Exception {
 		if (documentStore != null) {

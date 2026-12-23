@@ -17,6 +17,7 @@ import java.util.Properties;
 
 import javax.annotation.Resource;
 
+import es.caib.helium.integracio.plugins.portasignatures.*;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang.builder.ToStringBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -103,14 +104,6 @@ import es.caib.helium.integracio.plugins.persones.PersonesPlugin;
 import es.caib.helium.integracio.plugins.persones.PersonesPluginException;
 import es.caib.helium.integracio.plugins.pinbal.DadesConsultaPinbal;
 import es.caib.helium.integracio.plugins.pinbal.PinbalPluginInterface;
-import es.caib.helium.integracio.plugins.portasignatures.DocumentPortasignatures;
-import es.caib.helium.integracio.plugins.portasignatures.PortafirmesCarrec;
-import es.caib.helium.integracio.plugins.portasignatures.PortafirmesFluxBloc;
-import es.caib.helium.integracio.plugins.portasignatures.PortafirmesFluxInfo;
-import es.caib.helium.integracio.plugins.portasignatures.PortafirmesFluxResposta;
-import es.caib.helium.integracio.plugins.portasignatures.PortafirmesIniciFluxResposta;
-import es.caib.helium.integracio.plugins.portasignatures.PortasignaturesPlugin;
-import es.caib.helium.integracio.plugins.portasignatures.PortasignaturesPluginException;
 import es.caib.helium.integracio.plugins.procediment.Procediment;
 import es.caib.helium.integracio.plugins.procediment.ProcedimentPlugin;
 import es.caib.helium.integracio.plugins.procediment.UnitatAdministrativa;
@@ -5014,6 +5007,53 @@ public class PluginHelper {
 					MonitorIntegracioHelper.INTCODI_PFIRMA,
 					"(PORTASIGNATURES. Recuperar url estat Flux de Firma: " + errorDescripcio + ")",
 					ex);
+		}
+		return resposta;
+	}
+
+	public PortafirmesEstatResposta portafirmesCheckEstat(long documentId) {
+		String accioDescripcio = "Consultant estat del document al portafirmes";
+		long t0 = System.currentTimeMillis();
+		PortafirmesEstatResposta resposta;
+		IntegracioParametreDto[] parametres = new IntegracioParametreDto[] {
+			new IntegracioParametreDto(
+				"documentId",
+				documentId)
+		};
+		try {
+			resposta = getPortafirmesPluginPortafibFluxSimple().checkEstat(documentId);
+			monitorIntegracioHelper.addAccioOk(
+				MonitorIntegracioHelper.INTCODI_PFIRMA,
+				accioDescripcio,
+				IntegracioAccioTipusEnumDto.ENVIAMENT,
+				System.currentTimeMillis() - t0,
+				parametres);
+		} catch (Exception ex) {
+			String errorDescripcio = "Error al accedir al plugin de portafirmes";
+			monitorIntegracioHelper.addAccioError(
+				MonitorIntegracioHelper.INTCODI_PFIRMA,
+				accioDescripcio,
+				IntegracioAccioTipusEnumDto.RECEPCIO,
+				System.currentTimeMillis() - t0,
+				errorDescripcio,
+				ex,
+				parametres);
+			logger.error(
+				errorDescripcio,
+				ex);
+			throw SistemaExternException.tractarSistemaExternException(
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				MonitorIntegracioHelper.INTCODI_PFIRMA,
+				"(PORTASIGNATURES. Consultar estat del document: " + errorDescripcio + ")",
+				ex);
 		}
 		return resposta;
 	}

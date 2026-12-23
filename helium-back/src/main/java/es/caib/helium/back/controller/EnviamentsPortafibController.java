@@ -10,6 +10,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 
+import es.caib.helium.logic.intf.service.PortafirmesFluxService;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.poi.common.usermodel.HyperlinkType;
@@ -65,6 +66,7 @@ import es.caib.helium.logic.intf.service.PortasignaturesService;
 public class EnviamentsPortafibController extends BaseExpedientController {
 
 	@Autowired private PortasignaturesService portasignaturesService;
+	@Autowired private PortafirmesFluxService portafirmesFluxService;
 
 	@RequestMapping(method = RequestMethod.GET)
 	public String get(HttpServletRequest request, Model model) {
@@ -135,8 +137,49 @@ public class EnviamentsPortafibController extends BaseExpedientController {
 			HttpServletRequest request,
 			@PathVariable Long peticioPortafibId,
 			Model model) {
-		model.addAttribute("dto", portasignaturesService.findById(peticioPortafibId));
+		PortasignaturesDto psignaPendentActual = portasignaturesService.findById(peticioPortafibId);
+
+		// Es comprova si l'usuari actual te permisos sobre l'expedient
+		expedientService.findAmbIdAmbPermis(psignaPendentActual.getExpedientId());
+
+		if(psignaPendentActual.getDocumentId() != null) {
+			try {
+				String urlMostrarPlantilla = portafirmesFluxService.recuperarUrlViewEstatFluxDeFirmes(psignaPendentActual.getDocumentId());
+				model.addAttribute("urlFluxFirmes", urlMostrarPlantilla);
+			} catch(Exception e) {
+
+			}
+		}
+
+		model.addAttribute("dto", psignaPendentActual);
 		return "consultesPortafibInfo";
+	}
+
+	@RequestMapping(value = "/{peticioPortafibId}/actualitzarEstat", method = RequestMethod.GET)
+	public String actualitzarEstat(
+		HttpServletRequest request,
+		@PathVariable Long peticioPortafibId) {
+		PortasignaturesDto psignaPendent = portasignaturesService.findById(peticioPortafibId);
+
+		// Es comprova si l'usuari actual te permisos sobre l'expedient
+		expedientService.findAmbIdAmbPermis(psignaPendent.getExpedientId());
+
+		// Només es reintenta el processament si el callback ja s'ha rebut però va fallar
+		// (mateixa condició que al modal del document pendent de signar). En la resta de
+		// casos només es torna a carregar el detall, sense tocar l'estat.
+		if ((psignaPendent.isError()
+			&& !"PROCESSAT".equals(psignaPendent.getEstat())
+			&& psignaPendent.getErrorProcessant() != null
+			&& !psignaPendent.getErrorProcessant().isEmpty())
+			|| psignaPendent.isPendent()) {
+			if (portasignaturesService.processarDocumentCallbackPortasignatures(psignaPendent.getDocumentId())) {
+				MissatgesHelper.success(request, getMessage(request, "expedient.psigna.reintentar.ok"));
+			} else {
+				MissatgesHelper.error(request, getMessage(request, "expedient.psigna.reintentar.error"));
+			}
+		}
+
+		return "redirect:/modal/enviamentsPortafib/" + peticioPortafibId + "/info";
 	}
 
 	private ConsultesPortafibFiltreCommand getFiltreCommand(HttpServletRequest request) {

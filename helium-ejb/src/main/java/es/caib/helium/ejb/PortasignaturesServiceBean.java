@@ -42,6 +42,12 @@ public class PortasignaturesServiceBean extends AbstractServiceEjb<Portasignatur
 
 	@Override
 	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
+	public boolean processarDocumentCallbackPortasignatures(Integer id) {
+		return delegateService.processarDocumentCallbackPortasignatures(id);
+	}
+
+	@Override
+	@RolesAllowed({"HEL_ADMIN", "HEL_USER", "TOTHOM", "tothom"})
 	public boolean processarDocumentPendentPortasignatures(Integer id) {
 		return delegateService.processarDocumentPendentPortasignatures(id);
 	}

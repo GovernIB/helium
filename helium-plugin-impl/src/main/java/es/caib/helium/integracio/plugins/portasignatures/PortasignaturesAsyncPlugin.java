@@ -129,6 +129,12 @@ public class PortasignaturesAsyncPlugin implements PortasignaturesPlugin {
 	}
 
 	@Override
+	public PortafirmesEstatResposta checkEstat(long documentId) throws PortasignaturesPluginException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
 	public List<byte[]> obtenirSignaturesDocument(Integer documentId) throws PortasignaturesPluginException {
 		return null;
 	}

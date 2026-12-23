@@ -13,17 +13,7 @@ import javax.xml.ws.BindingProvider;
 
 import es.caib.helium.commons.config.PropertyConfig;
 import org.fundaciobit.apisib.apifirmaasyncsimple.v2.ApiFirmaAsyncSimple;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleAnnex;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleDocumentTypeInformation;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleExternalSigner;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleFile;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleReviser;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleSignature;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleSignatureBlock;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleSignatureRequestInfo;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleSignatureRequestWithSignBlockList;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleSignedFile;
-import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.FirmaAsyncSimpleSigner;
+import org.fundaciobit.apisib.apifirmaasyncsimple.v2.beans.*;
 import org.fundaciobit.apisib.apifirmaasyncsimple.v2.jersey.ApiFirmaAsyncSimpleJersey;
 import org.fundaciobit.apisib.apiflowtemplatesimple.v1.ApiFlowTemplateSimple;
 import org.fundaciobit.apisib.apiflowtemplatesimple.v1.beans.FlowTemplateSimpleBlock;
@@ -167,6 +157,22 @@ public class PortasignaturesPluginPortafibSimple implements PortasignaturesPlugi
 					ex);
 			else
 				throw new PortasignaturesPluginException(errorMessage);
+		}
+	}
+
+	@Override
+	public PortafirmesEstatResposta checkEstat(long documentId) throws PortasignaturesPluginException {
+		try {
+			PortafirmesEstatResposta resposta = new PortafirmesEstatResposta();
+			FirmaAsyncSimpleSignatureRequestInfo requestInfo = new FirmaAsyncSimpleSignatureRequestInfo(documentId, "ca");
+			FirmaAsyncSimpleSignatureRequestState estat = getFirmaAsyncSimpleApi().getSignatureRequestState(requestInfo);
+			resposta.setEstat(estat.getState());
+			resposta.setRejectionReason(estat.getRejectedReason());
+			return resposta;
+		} catch (Exception ex) {
+			throw new PortasignaturesPluginException(
+				"No s'ha pogut consultar l'estat del document del portafirmes (id=" + documentId + ")",
+				ex);
 		}
 	}
 

@@ -5,13 +5,13 @@ import java.util.Date;
 
 /**
  * DTO amb informació d'un document enviat al portasignatures
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public class PortasignaturesDto implements Serializable {
 
 	private static final long serialVersionUID = 2893548848804888891L;
-	
+
 	private Long id;
 	private Integer documentId;
 	private String documentNom;
@@ -42,8 +42,10 @@ public class PortasignaturesDto implements Serializable {
 	private Long tipusExpedientId;
 	private String tipusExpedientCodi;
 	private String tipusExpedientNom;
-	
-	/** En la conversió les peticions processades per la transició de rebutjades es marcaven com a 
+	private Date dataCustodiaIntent;
+	private Date dataCustodiaOk;
+
+	/** En la conversió les peticions processades per la transició de rebutjades es marcaven com a
 	 * error en la llista de pendents. S'informa aquest flag per poder tornar a enviar-les des de la gestió de documents.
 	 */
 	private boolean rebutjadaProcessada = false;
@@ -233,10 +235,10 @@ public class PortasignaturesDto implements Serializable {
 		this.tipusExpedientCodi = tipusExpedientCodi;
 	}
 	public boolean isPendent() {
-		return	PortafirmesEstatEnum.PENDENT.equals(estat) ||
-				PortafirmesEstatEnum.SIGNAT.equals(estat) ||
-				PortafirmesEstatEnum.REBUTJAT.equals(estat) ||
-				PortafirmesEstatEnum.ERROR.equals(estat);
+		return	PortafirmesEstatEnum.PENDENT.name().equals(estat) ||
+				PortafirmesEstatEnum.SIGNAT.name().equals(estat) ||
+				PortafirmesEstatEnum.REBUTJAT.name().equals(estat) ||
+				PortafirmesEstatEnum.ERROR.name().equals(estat);
 	}
 	public boolean isRebutjadaProcessada() {
 		return rebutjadaProcessada;
@@ -258,5 +260,19 @@ public class PortasignaturesDto implements Serializable {
 	}
 	public void setSignaturaUrlVerificacio(String signaturaUrlVerificacio) {
 		this.signaturaUrlVerificacio = signaturaUrlVerificacio;
+	}
+	public Date getDataCustodiaIntent() {
+		return dataCustodiaIntent;
+	}
+	public void setDataCustodiaIntent(Date dataCustodiaIntent) {
+		this.dataCustodiaIntent = dataCustodiaIntent;
+	}
+
+	public Date getDataCustodiaOk() {
+		return dataCustodiaOk;
+	}
+
+	public void setDataCustodiaOk(Date dataCustodiaOk) {
+		this.dataCustodiaOk = dataCustodiaOk;
 	}
 }

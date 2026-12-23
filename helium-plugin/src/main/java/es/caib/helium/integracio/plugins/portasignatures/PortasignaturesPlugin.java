@@ -8,22 +8,22 @@ import es.caib.helium.commons.exception.SistemaExternException;
 
 /**
  * Plugin per a la integració amb portasignatures.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public interface PortasignaturesPlugin {
 
 	/**
 	 * Puja un document al Portasignatures.
-	 * 
+	 *
 	 * @param persona
 	 * @param documentDto
 	 * @param expedient
 	 * @param importancia
 	 * @param dataLimit
-	 * 
+	 *
 	 * @return Id del document al Portasignatures
-	 * 
+	 *
 	 * @throws Exception
 	 */
 	public Integer uploadDocument (
@@ -38,25 +38,36 @@ public interface PortasignaturesPlugin {
 			String fluxTipus) throws PortasignaturesPluginException;
 
 	/**
-	 * Descarrega un document del Portasignatures
-	 * 
+	 * Consulta l'estat actual d'un document al Portasignatures.
+	 *
 	 * @param documentId
-	 * 
+	 * 				Id del document al Portasignatures.
+	 * @return Estat del document al Portasignatures.
+	 * @throws PortasignaturesPluginException
+	 *            Si hi ha hagut algun problema per dur a terme l'acció.
+	 */
+	public PortafirmesEstatResposta checkEstat (long documentId) throws PortasignaturesPluginException;
+
+	/**
+	 * Descarrega un document del Portasignatures
+	 *
+	 * @param documentId
+	 *
 	 * @return document
-	 * 
+	 *
 	 * @throws Exception
 	 */
 	public List<byte[]> obtenirSignaturesDocument(Integer documentId) throws PortasignaturesPluginException;
 
 	/**
 	 * Elimina el document del portasignatures
-	 * 
+	 *
 	 * @param document Referència a la petició al portasignatures.
-	 * 
+	 *
 	 * @throws PortasignaturesPluginException
 	 */
 	public void deleteDocuments (Integer document) throws PortasignaturesPluginException;
-	
+
 	/**
 	 * Inicia un nou flux de firma a partir dels paràmetres d'entrada
 	 * proporcionats.
@@ -97,7 +108,7 @@ public interface PortasignaturesPlugin {
 	 */
 	public PortafirmesFluxResposta recuperarFluxDeFirmaByIdTransaccio(
 			String idTransaccio) throws SistemaExternException;
-	
+
 	/**
 	 * Recupera un llistat de les plantilles disponibles per un usuari aplicació.
 	 *
@@ -107,9 +118,9 @@ public interface PortasignaturesPlugin {
 	 * @throws SistemaExternException
 	 *            Si hi ha hagut algun problema per dur a terme l'acció.
 	 */
-	public List<PortafirmesFluxResposta> recuperarPlantillesDisponibles(String idioma) 
+	public List<PortafirmesFluxResposta> recuperarPlantillesDisponibles(String idioma)
 			throws SistemaExternException;
-	
+
 	/**
 	 * Recupera el detall d'un flux de firma creat (nom + descripció).
 	 *
@@ -124,7 +135,7 @@ public interface PortasignaturesPlugin {
 	public PortafirmesFluxInfo recuperarFluxDeFirmaByIdPlantilla(
 			String idPlantilla,
 			String idioma) throws SistemaExternException;
-	
+
 	/**
 	 * Recupera una url per mostrar/editar la informació de la plantilal de forma gràfica.
 	 *
@@ -143,7 +154,7 @@ public interface PortasignaturesPlugin {
 			String idioma,
 			String urlReturn,
 			boolean edicio) throws SistemaExternException;
-	
+
 	/**
 	 * Recupera una url per mostrar/editar la informació de la plantilal de forma gràfica.
 	 *
@@ -168,11 +179,11 @@ public interface PortasignaturesPlugin {
 	public void tancarTransaccioFlux(
 			String idTransaccio) throws SistemaExternException;
 
-	
+
 	public List<PortafirmesFluxResposta> recuperarPlantillesPerFiltre(
 			String idioma,
 			String descripcio) throws SistemaExternException;
-	
+
 	/**
 	 * Recupera url per visualitzar l'estat d'un flux de firmes d'una petició.
 	 *
@@ -190,16 +201,16 @@ public interface PortasignaturesPlugin {
 
 	/**
 	 * Recupera els càrrecs disponibles per un usuari aplicació
-	 * 
+	 *
 	 * @return Una llista dels càrrecs
 	 * @throws SistemaExternException
 	 * 			Si hi ha hagut algun problema per dur a terme l'acció.
 	 */
 	public List<PortafirmesCarrec> recuperarCarrecs() throws SistemaExternException;
-	
+
 	/**
 	 * Recupera la informació d'un càrrec a partir del seu id
-	 * 
+	 *
 	 * @param carrecId
 	 * 				ID del càrrec a consultar
 	 * @return La informació del càrrec
