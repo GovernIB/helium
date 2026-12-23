@@ -83,6 +83,14 @@
 			<div id="rowScript">
 				<hel:inputTextarea name="script" required="true" textKey="expedient.tipus.accio.form.accio.script" />
 				<hel:inputTextarea name="scriptRetroces" textKey="expedient.tipus.accio.form.accio.scriptRetroces" placeholderKey="expedient.tipus.accio.form.accio.scriptRetroces.comentari"/>
+				<div class="form-group">
+					<div class="col-xs-offset-4 col-xs-8">
+						<a href="#ajudaScriptRetroces" data-toggle="collapse" class="small"><span class="fa fa-question-circle"></span> <spring:message code="expedient.tipus.accio.form.accio.scriptRetroces.ajuda.titol"/></a>
+						<div id="ajudaScriptRetroces" class="collapse well well-sm small" style="margin-top: 6px; margin-bottom: 0">
+							<spring:message code="expedient.tipus.accio.form.accio.scriptRetroces.ajuda"/>
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 
