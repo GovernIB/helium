@@ -23,7 +23,7 @@ import es.caib.helium.commons.dto.PortasignaturesDto;
 import es.caib.helium.commons.exception.PermisDenegatException;
 import es.caib.helium.commons.utils.MessageHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExceptionHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.AuditoriaAccioHelper;
@@ -55,7 +55,7 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 	@Autowired private ConversioTipusHelper conversioTipusHelper;
 	@Autowired private PaginacioHelper paginacioHelper;
 	@Autowired private UsuariActualHelper usuariActualHelper;
-	@Autowired private DocumentHelperV3 documentHelperV3;
+	@Autowired private DocumentHelper documentHelper;
 	@Autowired private ExceptionHelper exceptionHelper;
 	@Autowired private ExpedientTipusService expedientTipusService;
 	@Autowired private AuditoriaAccioHelper auditoriaAccioHelper;
@@ -423,7 +423,7 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 			List<byte[]> signatures = pluginHelper.portasignaturesObtenirSignaturesDocument(expedient, portasignatures.getDocumentId());
 			if (signatures != null && signatures.size() == 1) {
 				// Guarda la firma asociada al document, es dona per fet que és un PDF
-				documentHelperV3.guardarDocumentFirmat(
+				documentHelper.guardarDocumentFirmat(
 						documentStore.getProcessInstanceId(),
 						documentStore.getId(),
 						"document_firmat.pdf",
@@ -459,7 +459,7 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 				"",
 				portasignatures.getExpedient().getEntorn());
 			alerta.setExpedient(portasignatures.getExpedient());
-			DocumentDto document = documentHelperV3.getDocumentSenseContingut(portasignatures.getDocumentStoreId());
+			DocumentDto document = documentHelper.getDocumentSenseContingut(portasignatures.getDocumentStoreId());
 			String causa = null;
 			if (document != null)
 				causa = "Error al processar resposta del portasignatures per al document \"" + document.getDocumentNom() + "\": " + errorCallback;

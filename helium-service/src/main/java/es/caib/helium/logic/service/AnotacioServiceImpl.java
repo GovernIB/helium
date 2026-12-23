@@ -64,7 +64,7 @@ import es.caib.helium.logic.helper.AlertaHelper;
 import es.caib.helium.logic.helper.AnotacioHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.DistribucioHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.EmailHelper;
 import es.caib.helium.logic.helper.EntornHelper;
 import es.caib.helium.logic.helper.ExceptionHelper;
@@ -120,8 +120,8 @@ public class AnotacioServiceImpl implements AnotacioService, ArxiuPluginListener
 	private EntornHelper entornHelper;
 	@Autowired
 	private DistribucioHelper distribucioHelper;
-	@Resource(name = "documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 	@Resource
 	private ExceptionHelper exceptionHelper;
 	@Resource
@@ -150,7 +150,7 @@ public class AnotacioServiceImpl implements AnotacioService, ArxiuPluginListener
 	private PaginacioHelper paginacioHelper;
 	@Resource
 	private MessageHelper messageHelper;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 	@Resource
 	private UsuariActualHelper usuariActualHelper;

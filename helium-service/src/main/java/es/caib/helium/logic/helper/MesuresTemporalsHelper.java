@@ -1,7 +1,7 @@
 /**
  *
  */
-package es.caib.helium.logic.helpers;
+package es.caib.helium.logic.helper;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -93,7 +93,7 @@ import es.caib.helium.commons.utils.GlobalProperties;
 import es.caib.helium.commons.utils.PdfUtils;
 import es.caib.helium.commons.utils.StringUtilsHelium;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.AuditoriaAccioHelper;
@@ -178,8 +178,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	private PluginHelper pluginHelper;
 	@Resource
 	private ExpedientHelper expedientHelper;
-	@Resource(name = "documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 	@Resource
 	private TascaHelper tascaHelper;
 	@Resource
@@ -188,8 +188,6 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	private ConversioTipusHelper conversioTipusHelper;
 	@Resource
 	private AuditoriaAccioHelper auditoriaAccioHelper;
-	@Resource
-	private DocumentHelperV3 documentHelperV3;
 	@Resource
 	private NotificacioHelper notificacioHelper;
 	@Resource
@@ -486,7 +484,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			dadesNotificacioDto.setDocumentArxiuNom(documentStore.getArxiuNom());
 		} else {
 			/* obtenir document com la descàrrega. */
-			ArxiuDto arxiuDto = documentHelperV3.getArxiuPerDocumentStoreId(
+			ArxiuDto arxiuDto = documentHelper.getArxiuPerDocumentStoreId(
 				documentStoreId,
 				false, //per signar
 				true,  //amb segell signatura
@@ -604,7 +602,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		accioAuditoria.setDescripcio(documentStore.isAdjunt() && documentStore.getAdjuntTitol() != null
 				? documentStore.getAdjuntTitol()
 				: documentStore.getCodi());
-		documentHelperV3.esborrarDocument(
+		documentHelper.esborrarDocument(
 				null,
 				procesId,
 				documentStoreId);
@@ -1341,7 +1339,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 		ArxiuDto arxiuDto = arxiuFindAmbDocument(expedientId, processInstanceId, documentStoreId);
 		if ("application/pdf".equals(arxiuDto.getTipusMime()))
 			return arxiuDto;
-		return documentHelperV3.converteixPdf(arxiuDto);
+		return documentHelper.converteixPdf(arxiuDto);
 	}
 
 	/**
@@ -1412,7 +1410,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			}
 		} else {
 			arxiu.setContingut(documentStore.getArxiuContingut());
-			arxiu.setTipusMime(documentHelperV3.getContentType(arxiuNom));
+			arxiu.setTipusMime(documentHelper.getContentType(arxiuNom));
 		}
 		arxiu.setNom(arxiuNom);
 
@@ -2354,7 +2352,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 				arxiu.setTipusMime(documentHelper.getContentType(arxiu.getNom()));
 
 
-			String documentNom = documentHelperV3.inArxiu(expedient.getProcessInstanceId(), "-", arxiu.getNom());
+			String documentNom = documentHelper.inArxiu(expedient.getProcessInstanceId(), "-", arxiu.getNom());
 			String documentDescripcio =  documentStore.isAdjunt() ? documentStore.getAdjuntTitol() :  document.getNom();
 
 			ContingutArxiu contingutArxiu = pluginHelper.arxiuDocumentCrearActualitzar(
@@ -2821,21 +2819,21 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	@Transactional(readOnly = true)
 	public DocumentDto generarIndexExpedient(Long expedientId) throws Exception {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, new Permission[] {ExtendedPermission.READ});
-		return documentHelperV3.generarIndexExpedient(expedient);
+		return documentHelper.generarIndexExpedient(expedient);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public DocumentDto exportarEniDocumentsAmbIndex(Long expedientId) throws Exception {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, new Permission[] {ExtendedPermission.READ});
-		return documentHelperV3.exportarEniDocumentsAmbIndex(expedient);
+		return documentHelper.exportarEniDocumentsAmbIndex(expedient);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public DocumentDto exportarEniExpedient(Long expedientId) throws Exception {
 		Expedient expedient = expedientHelper.getExpedientComprovantPermisos(expedientId, new Permission[] {ExtendedPermission.READ});
-		return documentHelperV3.exportarEniExpedient(expedient);
+		return documentHelper.exportarEniExpedient(expedient);
 	}
 
 	private static void addCurrentlyMigrating(Long expedientId) {
@@ -2860,7 +2858,7 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	@Override
 	@Transactional
 	public void firmaServidor(String processInstanceId, Long documentStoreId, String motiu, byte[] arxiuContingut) {
-		documentHelperV3.firmaServidor(processInstanceId, documentStoreId, motiu, arxiuContingut);
+		documentHelper.firmaServidor(processInstanceId, documentStoreId, motiu, arxiuContingut);
 	}
 
 	private String getExtensioArxiuSignat() {

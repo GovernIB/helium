@@ -47,7 +47,7 @@ import es.caib.helium.logic.intf.service.ExpedientTokenService;
  */
 @Controller
 @RequestMapping("/expedient")
-public class ExpedientTokenV3Controller extends BaseExpedientController {
+public class ExpedientTokenController extends BaseExpedientController {
 
 	@Autowired
 	private ExpedientTokenService expedientTokenService;
@@ -223,6 +223,6 @@ public class ExpedientTokenV3Controller extends BaseExpedientController {
 				new ObjectTypeEditorHelper());
 	}
 
-	private static final Logger logger = LoggerFactory.getLogger(ExpedientTokenV3Controller.class);
+	private static final Logger logger = LoggerFactory.getLogger(ExpedientTokenController.class);
 
 }

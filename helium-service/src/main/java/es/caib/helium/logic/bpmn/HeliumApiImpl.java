@@ -51,7 +51,7 @@ import es.caib.helium.commons.exception.SistemaExternException;
 import es.caib.helium.integracio.plugins.notificacio.RespostaEnviar;
 import es.caib.helium.logic.helper.AlertaHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
@@ -77,7 +77,7 @@ public class HeliumApiImpl implements HeliumApi {
 	private final ExpedientHelper expedientHelper;
 	private final ExpedientDadaHelper expedientDadaHelper;
 	private final ExpedientDocumentHelper expedientDocumentHelper;
-	private final DocumentHelperV3 documentHelperV3;
+	private final DocumentHelper documentHelper;
 	private final PluginHelper pluginHelper;
 	private final AlertaHelper alertaHelper;
 	private final ExpedientInteressatHelper expedientInteressatHelper;
@@ -231,11 +231,11 @@ public class HeliumApiImpl implements HeliumApi {
 			documentCodi);
 
 		if (documentStore != null) {
-			Document documentDisseny = documentHelperV3.findDocumentDisseny(
+			Document documentDisseny = documentHelper.findDocumentDisseny(
 					expedient.getId(),
 					processId,
 					documentCodi);
-			DocumentDto docV3 = documentHelperV3.toDocumentDto(
+			DocumentDto docV3 = documentHelper.toDocumentDto(
 				documentStore.getId(),
 				ambCongingut && !documentStore.isSignat(),
 				ambCongingut && documentStore.isSignat(),
@@ -291,7 +291,7 @@ public class HeliumApiImpl implements HeliumApi {
 		boolean ambFirma,
 		boolean firmaSeparada,
 		byte[] firmaContingut) {
-		DocumentStore documentStore = documentHelperV3.crearActualitzarDocument(
+		DocumentStore documentStore = documentHelper.crearActualitzarDocument(
 			taskId,
 			processIdDocuments(),
 			documentCodi,
@@ -330,7 +330,7 @@ public class HeliumApiImpl implements HeliumApi {
 
 	@Override
 	public void deleteDocument(String documentCodi) {
-		documentHelperV3.esborrarDocument(
+		documentHelper.esborrarDocument(
 				taskId,
 				processIdDocuments(),
 				documentCodi);
@@ -378,7 +378,7 @@ public class HeliumApiImpl implements HeliumApi {
 		}
 		DocumentInfo documentInfo = getDocumentInfo(documentOrigen, true);
 		String adjuntTitol = concatenarTitol ? documentInfo.getTitol() + " " + titol : titol;
-		documentHelperV3.crearDocument(
+		documentHelper.crearDocument(
 				taskId,
 				processIdDocuments(),
 				null, //documentCodi
@@ -392,7 +392,7 @@ public class HeliumApiImpl implements HeliumApi {
 				null,
 				null);
 		if (esborrarDocument) {
-			documentHelperV3.esborrarDocument(
+			documentHelper.esborrarDocument(
 					taskId,
 					processIdDocuments(),
 					documentOrigen);
@@ -924,7 +924,7 @@ public class HeliumApiImpl implements HeliumApi {
 	@Override
 	public DocumentInfo documentGenerar(String documentCodi, Date data) {
 		comprovarCodiDocument(documentCodi);
-		Document document = documentHelperV3.findDocumentDisseny(expedient.getId(), processIdDocuments(), documentCodi);
+		Document document = documentHelper.findDocumentDisseny(expedient.getId(), processIdDocuments(), documentCodi);
 		if (document == null) {
 			throw new HeliumHandlerException("No s'ha trobat el document " + documentCodi);
 		}
@@ -932,7 +932,7 @@ public class HeliumApiImpl implements HeliumApi {
 			throw new HeliumHandlerException("El document " + documentCodi + " no té plantilla");
 		}
 		Date dataDocument = data != null ? data : new Date();
-		ArxiuDto generat = documentHelperV3.generarDocumentAmbPlantillaIConvertir(
+		ArxiuDto generat = documentHelper.generarDocumentAmbPlantillaIConvertir(
 			expedient,
 			document,
 			taskId,
@@ -993,7 +993,7 @@ public class HeliumApiImpl implements HeliumApi {
 			usuariCodi,
 			entitatRegistre != null ? entitatRegistre : dades.getEntitatCodi(),
 			expedient);
-		documentHelperV3.guardarDadesRegistre(
+		documentHelper.guardarDadesRegistre(
 			document.getId(),
 			registreId.getNumero(),
 			registreId.getData(),
@@ -1079,7 +1079,7 @@ public class HeliumApiImpl implements HeliumApi {
 
 	/** Desa una còpia del document (contingut i dades de registre) a la instància de procés indicada. */
 	private void guardarCopiaDocument(String processInstanceId, String documentCodi, DocumentInfo document) {
-		DocumentStore copia = documentHelperV3.crearActualitzarDocument(
+		DocumentStore copia = documentHelper.crearActualitzarDocument(
 			null,
 			processInstanceId,
 			documentCodi,
@@ -1095,7 +1095,7 @@ public class HeliumApiImpl implements HeliumApi {
 			null,
 			null);
 		if (document.isRegistrat()) {
-			documentHelperV3.guardarDadesRegistre(
+			documentHelper.guardarDadesRegistre(
 				copia.getId(),
 				document.getRegistreNumero(),
 				document.getRegistreData(),
@@ -1356,7 +1356,7 @@ public class HeliumApiImpl implements HeliumApi {
 
 	private DocumentDto toPortafirmesDocumentDto(String documentCodi) {
 		DocumentDto document = new DocumentDto();
-		Document documentDisseny = documentHelperV3.findDocumentDisseny(
+		Document documentDisseny = documentHelper.findDocumentDisseny(
 			expedient.getId(),
 			processIdDocuments(),
 			documentCodi);
@@ -1366,7 +1366,7 @@ public class HeliumApiImpl implements HeliumApi {
 			taskId,
 			documentCodi);
 
-		DocumentDto docV3 = documentHelperV3.toDocumentDto(
+		DocumentDto docV3 = documentHelper.toDocumentDto(
 			documentStore.getId(),
 			false,
 			false,
@@ -1420,7 +1420,7 @@ public class HeliumApiImpl implements HeliumApi {
 			taskId,
 			documentCodi);
 		if (documentStore != null) {
-			return documentHelperV3.getArxiuPerDocumentStoreId(
+			return documentHelper.getArxiuPerDocumentStoreId(
 				documentStore.getId(),
 				false,
 				false,

@@ -28,12 +28,12 @@ import com.codahale.metrics.MetricRegistry;
 
 import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.commons.dto.TascaDadaDto;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.AuditoriaAccioHelper;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
+import es.caib.helium.logic.helper.MesuresTemporalsHelper;
 import es.caib.helium.logic.helper.TascaHelper;
 import es.caib.helium.logic.helper.VariableHelper;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
@@ -77,7 +77,7 @@ public class TascaServiceImplCompletarTest {
 	@Mock
 	private ExpedientDadaHelper expedientDadaHelper;
 	@Mock
-	private DocumentHelperV3 documentHelper;
+	private DocumentHelper documentHelper;
 	@Mock
 	private ExpedientDocumentHelper expedientDocumentHelper;
 	@Mock

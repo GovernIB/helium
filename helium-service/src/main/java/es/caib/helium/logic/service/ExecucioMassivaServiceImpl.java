@@ -79,7 +79,7 @@ import es.caib.helium.commons.utils.GlobalProperties;
 import es.caib.helium.commons.utils.MessageHelper;
 import es.caib.helium.commons.utils.ThreadUtilsHelium;
 import es.caib.helium.bpmn.engine.WTaskInstance;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
+import es.caib.helium.logic.helper.MesuresTemporalsHelper;
 import es.caib.helium.logic.intf.service.AnotacioService;
 import es.caib.helium.logic.intf.service.ExecucioMassivaService;
 import es.caib.helium.logic.intf.service.ExpedientDadaService;
@@ -143,7 +143,7 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 	@Resource
 	private PluginHelper pluginHelper;
 	@Resource
-	private DocumentHelperV3 documentHelperV3;
+	private DocumentHelper documentHelper;
 	@Autowired
 	private MetricRegistry metricRegistry;
 	@Autowired
@@ -156,10 +156,8 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 	private ExpedientTipusHelper expedientTipusHelper;
 	@Resource
 	private DefinicioProcesHelper definicioProcesHelper;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
-	@Resource(name = "documentHelperV3")
-	private DocumentHelperV3 documentHelper;
 	@Resource
 	private UsuariActualHelper usuariActualHelper;
 	@Resource
@@ -1838,7 +1836,7 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 			ExpedientDocumentDto doc = null;
 			if (docId != null) {
 				aux = documentRepository.findById(docId).orElse(null);
-				doc = documentHelperV3.findOnePerInstanciaProces(exp.getProcessInstanceId(), aux.getCodi(), exp.isArxiuActiu());
+				doc = documentHelper.findOnePerInstanciaProces(exp.getProcessInstanceId(), aux.getCodi(), exp.isArxiuActiu());
 			}
 			String documentCodi = aux != null ? aux.getCodi() : null;
 			boolean isAdjunt = documentCodi == null;
@@ -1867,7 +1865,7 @@ public class ExecucioMassivaServiceImpl implements ExecucioMassivaService , Arxi
 					if (doc == null) {
 						throw new Exception("Document inexistent: no es pot esborrar");
 					} else if (!doc.isSignat() && !doc.isRegistrat()) {
-						documentHelperV3.esborrarDocument(null, exp.getProcessInstanceId(), aux.getCodi());
+						documentHelper.esborrarDocument(null, exp.getProcessInstanceId(), aux.getCodi());
 					} else if (doc.isSignat()) {
 						throw new Exception("Document signat: no es pot esborrar");
 					} else if (doc.isRegistrat()) {

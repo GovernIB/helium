@@ -126,7 +126,7 @@ import es.caib.helium.logic.helper.ComandaHelper;
 import es.caib.helium.logic.helper.ConsultaHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.DistribucioHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.EntornHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
@@ -143,7 +143,7 @@ import es.caib.helium.logic.helper.PermisosHelper;
 import es.caib.helium.logic.helper.PluginHelper;
 import es.caib.helium.logic.helper.TascaHelper;
 import es.caib.helium.logic.helper.UsuariActualHelper;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
+import es.caib.helium.logic.helper.MesuresTemporalsHelper;
 import es.caib.helium.logic.intf.service.AnotacioService;
 import es.caib.helium.logic.intf.service.ExpedientService;
 import es.caib.helium.logic.intf.service.ParametreService;
@@ -285,15 +285,15 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	private ExpedientTipusHelper expedientTipusHelper;
 	@Resource
 	private WorkflowEngineApi workflowEngineApi;
-	@Resource(name="documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 	@Resource(name="pluginHelperV3")
 	private PluginHelper pluginHelper;
 	@Resource
 	private TascaHelper tascaHelper;
 	@Resource
 	private ConversioTipusHelper conversioTipusHelper;
-	@Resource(name="permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 	@Resource
 	private PaginacioHelper paginacioHelper;

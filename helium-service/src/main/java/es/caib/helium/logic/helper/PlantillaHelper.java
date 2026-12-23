@@ -113,8 +113,8 @@ public class PlantillaHelper {
 	private DominiRepository dominiRepository;
 	@Resource
 	private UnitatOrganitzativaRepository unitatOrganitzativaRepository;
-	@Resource(name="documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 	@Resource
 	private WorkflowEngineApi workflowEngineApi;
 	@Resource

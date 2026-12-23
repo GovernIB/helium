@@ -30,7 +30,7 @@ import es.caib.helium.persistence.repository.ExpedientRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusRepository;
 import es.caib.helium.persistence.repository.ExpedientTipusUnitatOrganitzativaRepository;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientTipusHelper;
 import es.caib.helium.logic.helper.NotificacioHelper;
@@ -55,7 +55,7 @@ public class NotificacioServiceImpl implements NotificacioService, ArxiuPluginLi
 	@Resource private ExpedientHelper expedientHelper;
 	@Resource private ExpedientTipusHelper expedientTipusHelper;
 	@Resource private PaginacioHelper paginacioHelper;
-	@Resource private DocumentHelperV3 documentHelperV3;
+	@Resource private DocumentHelper documentHelper;
 	@Resource private UnitatOrganitzativaHelper unitatOrganitzativaHelper;
 	@Resource private ConversioTipusHelper conversioTipusHelper;
 	@Resource private NotificacioHelper notificacioHelper;

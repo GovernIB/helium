@@ -43,7 +43,7 @@ public class UsuariActualHelper {
 	@Resource
 	private AreaMembreRepository areaMembreRepository;
 
-	@Resource(name="permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 	@Resource
 	private ConversioTipusHelper conversioTipusHelper;

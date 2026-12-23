@@ -40,7 +40,7 @@ public class ConsultaPinbalHelper {
 
 	@Resource private PeticioPinbalRepository peticioPinbalRepository;
 	@Resource private ExceptionHelper exceptionHelper;
-	@Resource private DocumentHelperV3 documentHelperV3;
+	@Resource private DocumentHelper documentHelper;
 	@Resource private PluginHelper pluginHelper;
 	@Resource private WorkflowEngineApi workflowEngineApi;
 	@Resource private ExpedientInteressatHelper expedientInteressatHelper;
@@ -66,7 +66,7 @@ public class ConsultaPinbalHelper {
 		if (consulta.getDocumentCodi() == null) {
 			throw new HeliumHandlerException("No s'ha especificat cap codi de document per associar el justificant de la petició PINBAL");
 		}
-		if (documentHelperV3.findDocumentDisseny(expedient.getId(), processInstanceId, consulta.getDocumentCodi()) == null) {
+		if (documentHelper.findDocumentDisseny(expedient.getId(), processInstanceId, consulta.getDocumentCodi()) == null) {
 			throw new HeliumHandlerException("No s'ha trobat el document " + consulta.getDocumentCodi() + " per desar el justificant de la petició PINBAL");
 		}
 		DadesConsultaPinbal dades = toDadesConsultaPinbal(expedient, consulta);
@@ -134,7 +134,7 @@ public class ConsultaPinbalHelper {
 
 	/** Sempre un document nou: es conserven els justificants de les peticions successives. */
 	private DocumentStore crearJustificant(String processInstanceId, String documentCodi, String arxiuNom, byte[] contingut) {
-		return documentHelperV3.crearDocument(
+		return documentHelper.crearDocument(
 				null,
 				processInstanceId,
 				documentCodi,
@@ -232,7 +232,7 @@ public class ConsultaPinbalHelper {
 			// Consulta l'estat
 			resultat = pluginHelper.consultaEstatPeticioPinbal(pi.getPinbalId());
 			if (PeticioPinbalEstatEnum.TRAMITADA.equals(resultat.getEstatAsincron())) {
-				documentHelperV3.crearActualitzarDocument(
+				documentHelper.crearActualitzarDocument(
 						null,
 						pi.getDocument().getProcessInstanceId(),
 						pi.getDocument().getCodiDocument(),

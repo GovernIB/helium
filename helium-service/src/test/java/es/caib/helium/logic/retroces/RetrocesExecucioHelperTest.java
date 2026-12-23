@@ -48,7 +48,7 @@ import es.caib.helium.commons.dto.RetrocesPrevisualitzacioDto;
 import es.caib.helium.commons.exception.ValidacioException;
 import es.caib.helium.commons.utils.ResumCanvis;
 import es.caib.helium.logic.helper.AlertaHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.AuditoriaAccioHelper;
@@ -99,7 +99,7 @@ public class RetrocesExecucioHelperTest {
 	@Mock
 	private ExpedientDocumentHelper expedientDocumentHelper;
 	@Mock
-	private DocumentHelperV3 documentHelper;
+	private DocumentHelper documentHelper;
 	@Mock
 	private AlertaHelper alertaHelper;
 	@Mock

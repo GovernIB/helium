@@ -40,7 +40,7 @@ import es.caib.helium.commons.exception.NoTrobatException;
 import es.caib.helium.commons.utils.GlobalProperties;
 import es.caib.helium.logic.helper.ConsultaPinbalHelper;
 import es.caib.helium.logic.helper.DistribucioHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.EmailHelper;
 import es.caib.helium.logic.helper.ExceptionHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
@@ -96,8 +96,8 @@ public class TascaProgramadaServiceImpl implements TascaProgramadaService, Arxiu
 	private ExpedientService expedientService;
 	@Autowired
 	private ExpedientDocumentService expedientDocumentService;
-	@Resource(name = "documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 
 
 	@Resource

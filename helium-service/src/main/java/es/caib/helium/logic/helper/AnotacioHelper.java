@@ -87,8 +87,8 @@ public class AnotacioHelper {
 	private DocumentStoreRepository documentStoreRepository;
 	@Autowired
 	private DistribucioHelper distribucioHelper;
-	@Resource(name = "documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 	@Resource
 	private UsuariActualHelper usuariActualHelper;
 	@Resource

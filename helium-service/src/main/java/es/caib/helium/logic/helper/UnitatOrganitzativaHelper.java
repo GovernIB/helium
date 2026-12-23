@@ -55,7 +55,7 @@ public class UnitatOrganitzativaHelper {
 	@Resource
 	private PluginHelper pluginHelper;
 
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 
 	@Resource

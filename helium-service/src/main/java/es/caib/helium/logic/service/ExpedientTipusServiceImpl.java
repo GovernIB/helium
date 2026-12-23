@@ -240,7 +240,7 @@ public class ExpedientTipusServiceImpl implements ExpedientTipusService {
 	private RetrocesConfig retrocesConfig;
 	@Resource
 	private ConversioTipusHelper conversioTipusHelper;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 	@Resource
 	private PaginacioHelper paginacioHelper;

@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 
 import es.caib.helium.commons.dto.IntervalEventDto;
 import es.caib.helium.commons.dto.MesuraTemporalDto;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
 
 /**
  * Helper per a enviament de correus

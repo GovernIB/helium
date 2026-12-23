@@ -69,7 +69,6 @@ import es.caib.helium.bpmn.handler.HeliumBpmnHandler;
 import es.caib.helium.bpmn.handler.ParametresVar;
 import es.caib.helium.logic.bpmn.HeliumHandlerFactory;
 import es.caib.helium.logic.bpmn.HeliumApiFactory;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.logic.security.ExtendedPermission;
 import es.caib.helium.persistence.common.ThreadLocalInfo;
@@ -135,10 +134,10 @@ public class ExpedientHelper {
 
 	@Resource
 	private EntornHelper entornHelper;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
-	@Resource(name="documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 	@Resource
 	private WorkflowEngineApi workflowEngineApi;
 	@Resource
@@ -1040,9 +1039,10 @@ public class ExpedientHelper {
 
 	/**
 	 * Firma en servidor un document individual.
-	 * - Es crida desde ExpedientV3Controller (amb una llista de documents seleccionats manualment)
-	 * - O també desde la funcio anterior "firmarDocumentsPerArxiuFiExpedient" quant es finalitza un exepdient desde handler o finalització massiva,
-	 * 	 en aquest segon cas s'intentarán firmar tots els documents del expedient, no només els seleccionats.
+	 * - Es crida des d'ExpedientController en finalitzar l'expedient (amb una llista de documents seleccionats manualment)
+	 *   i des d'ExpedientDocumentController (un document convertible a PDF que s'ha de firmar en servidor).
+	 * - O també des de la funció anterior "firmarDocumentsPerArxiuFiExpedient" quan es finalitza un expedient des d'un handler o finalització massiva;
+	 *   en aquest segon cas s'intentaran firmar tots els documents de l'expedient, no només els seleccionats.
 	 */
 	@Transactional
 	public void firmarDocumentServidorPerArxiuFiExpedient(Long documentStoreId) {

@@ -23,7 +23,7 @@ import es.caib.helium.commons.dto.ServeiPinbalDto;
 import es.caib.helium.commons.exception.PermisDenegatException;
 import es.caib.helium.logic.helper.ConsultaPinbalHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.PaginacioHelper;
 import es.caib.helium.logic.helper.UsuariActualHelper;
@@ -46,7 +46,7 @@ public class ConsultaPinbalServiceImpl implements ConsultaPinbalService {
 	@Resource private PaginacioHelper paginacioHelper;
 	@Resource private UsuariActualHelper usuariActualHelper;
 	@Resource private ExpedientHelper expedientHelper;
-	@Resource private DocumentHelperV3 documentHelperV3;
+	@Resource private DocumentHelper documentHelper;
 	@Resource private PersonaRepository personaRepository;
 	@Resource  private ConsultaPinbalHelper consultaPinbalHelper;
 

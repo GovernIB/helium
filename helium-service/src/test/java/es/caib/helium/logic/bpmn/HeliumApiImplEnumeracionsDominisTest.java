@@ -21,7 +21,7 @@ import es.caib.helium.bpmn.exception.HeliumHandlerException;
 import es.caib.helium.bpmn.model.FilaResultat;
 import es.caib.helium.bpmn.model.ParellaCodiValor;
 import es.caib.helium.logic.helper.AlertaHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.DominiHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
@@ -82,7 +82,7 @@ public class HeliumApiImplEnumeracionsDominisTest {
 			mock(ExpedientHelper.class),
 			mock(ExpedientDadaHelper.class),
 			mock(ExpedientDocumentHelper.class),
-			mock(DocumentHelperV3.class),
+			mock(DocumentHelper.class),
 			mock(PluginHelper.class),
 			mock(AlertaHelper.class),
 			mock(ExpedientInteressatHelper.class),

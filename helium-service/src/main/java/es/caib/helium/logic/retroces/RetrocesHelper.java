@@ -69,7 +69,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>Cada transacció té un {@link OperacioContext}. La primera fila d'auditoria d'un expedient dins la transacció és
  * l'operació; les que s'hi afegeixin després en pengen ({@code operacio_pare_id}). Els helpers que escriuen dades
- * ({@code ExpedientDadaHelper}, {@code ExpedientDocumentHelper}, {@code DocumentHelperV3}) avisen de cada canvi amb el
+ * ({@code ExpedientDadaHelper}, {@code ExpedientDocumentHelper}, {@code DocumentHelper}) avisen de cada canvi amb el
  * valor anterior, i els camps de l'expedient es comparen amb els que tenia en obrir l'operació. En confirmar la
  * transacció s'escriu una sola fila comprimida a {@code hel_retroces_operacio} (si el tipus té el retrocés actiu) i
  * el resum de canvis a l'auditoria. Si la transacció es desfà, l'intent queda a l'auditoria amb resultat ERROR.</p>

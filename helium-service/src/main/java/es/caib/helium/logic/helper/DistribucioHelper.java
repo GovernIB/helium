@@ -158,8 +158,8 @@ public class DistribucioHelper {
 	@Resource
 	private PaginacioHelper paginacioHelper;
 
-	@Resource(name = "documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 
 	@Resource
 	private AlertaHelper alertaHelper;

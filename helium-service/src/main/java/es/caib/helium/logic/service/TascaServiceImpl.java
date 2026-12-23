@@ -67,7 +67,7 @@ import es.caib.helium.commons.exception.TramitacioHandlerException;
 import es.caib.helium.commons.exception.ValidacioException;
 import es.caib.helium.commons.utils.MessageHelper;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.EntornHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
@@ -85,7 +85,7 @@ import es.caib.helium.logic.helper.TascaSegonPlaHelper;
 import es.caib.helium.logic.helper.TascaSegonPlaHelper.InfoSegonPla;
 import es.caib.helium.logic.helper.UsuariActualHelper;
 import es.caib.helium.logic.helper.VariableHelper;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
+import es.caib.helium.logic.helper.MesuresTemporalsHelper;
 import es.caib.helium.logic.intf.service.TascaService;
 import es.caib.helium.logic.intf.service.WorkflowEngineApi;
 import es.caib.helium.logic.security.ExtendedPermission;
@@ -157,7 +157,7 @@ public class TascaServiceImpl implements TascaService {
 
 	@Autowired
 	private MesuresTemporalsHelper mesuresTemporalsHelper;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 	@Resource
 	private PaginacioHelper paginacioHelper;
@@ -173,8 +173,8 @@ public class TascaServiceImpl implements TascaService {
 	private MessageHelper messageHelper;
 	@Resource
 	private VariableHelper variableHelper;
-	@Resource(name="documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 	@Autowired
 	private ExpedientDadaHelper expedientDadaHelper;
 	@Autowired
@@ -1091,7 +1091,7 @@ public class TascaServiceImpl implements TascaService {
 				null).getId();
 
 		//Al actualitzar un document desde una tasca, s'ha de associar la tasca a la variable JBMP
-		//En cas de crear, no fa falta perque ja s'haurà assignat al metode DocumentHelperV3.postProcessarDocument
+		//En cas de crear, no fa falta perque ja s'haurà assignat al metode DocumentHelper.postProcessarDocument
 		// Registra l'acció
 		if (user == null) {
 			user = SecurityContextHolder.getContext().getAuthentication().getName();

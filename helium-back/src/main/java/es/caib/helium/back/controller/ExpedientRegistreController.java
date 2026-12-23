@@ -52,7 +52,7 @@ import es.caib.helium.logic.intf.service.ExpedientService;
  */
 @Controller
 @RequestMapping("/expedient")
-public class ExpedientRegistreV3Controller extends BaseExpedientController {
+public class ExpedientRegistreController extends BaseExpedientController {
 
 	@Autowired
 	private ExpedientService expedientService;
@@ -499,6 +499,6 @@ public class ExpedientRegistreV3Controller extends BaseExpedientController {
 		return "expedient/logScript";
 	}
 
-	private static final Logger logger = LoggerFactory.getLogger(ExpedientRegistreV3Controller.class);
+	private static final Logger logger = LoggerFactory.getLogger(ExpedientRegistreController.class);
 
 }

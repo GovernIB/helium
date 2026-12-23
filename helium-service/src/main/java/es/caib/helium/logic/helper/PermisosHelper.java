@@ -49,7 +49,7 @@ import es.caib.helium.logic.security.ExtendedPermission;
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
-@Component("permisosHelperV3")
+@Component
 public class PermisosHelper {
 
 	@Resource

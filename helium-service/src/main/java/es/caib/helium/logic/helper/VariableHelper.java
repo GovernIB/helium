@@ -46,7 +46,6 @@ import es.caib.helium.persistence.repository.CampRepository;
 import es.caib.helium.persistence.repository.CampTascaRepository;
 import es.caib.helium.persistence.repository.DefinicioProcesRepository;
 import es.caib.helium.persistence.repository.TascaRepository;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
 
 /**
  * Helper per a gestionar les variables dels expedients.

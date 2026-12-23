@@ -204,7 +204,7 @@ public class PluginHelper {
 	@Autowired
 	private MonitorIntegracioHelper monitorIntegracioHelper;
 	@Resource
-	private DocumentHelperV3 documentHelperV3;
+	private DocumentHelper documentHelper;
 	@Resource
 	private UsuariActualHelper usuariActualHelper;
 	@Resource
@@ -1796,7 +1796,7 @@ public class PluginHelper {
 //				firmaValidacio = validaSignaturaObtenirDetalls(arxiu.getContingut(), null);
 //
 //			if(firmaValidacio != null && !firmaValidacio.isValid()) {
-//				contingut = documentHelperV3.removeSignaturesPdfUsingPdfWriterCopyPdf(contingut, arxiu.getTipusMime());
+//				contingut = documentHelper.removeSignaturesPdfUsingPdfWriterCopyPdf(contingut, arxiu.getTipusMime());
 //			}
 
 			FirmaResposta firmaResposta = getFirmaPlugin().firmar(
@@ -2562,7 +2562,7 @@ public class PluginHelper {
 			ArxiuDetallDto arxiuDetallDto= new ArxiuDetallDto();
 			arxiuDetallDto.setNom(documentInfo.getNom());
 			arxiuDetallDto.setEniVersio(documentInfo.getVersio());
-			arxiuDetallDto.setContingutTipusMime(documentHelperV3.getContentType(documentInfo.getNom()));
+			arxiuDetallDto.setContingutTipusMime(documentHelper.getContentType(documentInfo.getNom()));
 			arxiuDetallDto.setEniDataCaptura(documentInfo.getMetadades() != null ? documentInfo.getMetadades().getDataCaptura() : null);
 			arxiuDetallDto.setEniExtensio(documentInfo.getMetadades() != null ? documentInfo.getMetadades().getExtensio().toString() : null);
 			versionsDocument.add(arxiuDetallDto);
@@ -2915,7 +2915,7 @@ public class PluginHelper {
 			if (resposta.getCertificacioData() != null) {
 				byte[] certificacioContingut = resposta.getCertificacioContingut();
 				// Cetificació Títol: [títol document notificat] - Justificant [NIF interessat]
-				ExpedientDocumentDto expedientDocument = documentHelperV3.findDocumentPerDocumentStoreId(document.getProcessInstanceId(), document.getId(), expedient.isArxiuActiu());
+				ExpedientDocumentDto expedientDocument = documentHelper.findDocumentPerDocumentStoreId(document.getProcessInstanceId(), document.getId(), expedient.isArxiuActiu());
 				String certificacioTitol = expedientDocument.getDocumentNom() + " - Justificant " + notificacio.getTitularNif();
 				String certificacioArxiuExtensio = resposta.getCertificacioTipusMime() != null
 													&& resposta.getCertificacioTipusMime().toLowerCase().contains("xml") ?
@@ -2923,7 +2923,7 @@ public class PluginHelper {
 															: "pdf";
 				String certificacioArxiuNom = "certificacio_" + notificacio.getEnviamentReferencia() + "." + certificacioArxiuExtensio;
 				if (gestioDocumentalId != null && notificacio.getEnviamentCertificacioData().before(DateUtils.truncate(resposta.getCertificacioData(), Calendar.SECOND))) {
-					gestioDocumentalId = documentHelperV3.actualitzarDocument(
+					gestioDocumentalId = documentHelper.actualitzarDocument(
 							gestioDocumentalId,
 							null,
 							expedient.getProcessInstanceId(),
@@ -2936,7 +2936,7 @@ public class PluginHelper {
 							NtiTipoDocumentalEnumDto.CERTIFICAT,
 							null).getId();
 				} else if (gestioDocumentalId == null) {
-					gestioDocumentalId = documentHelperV3.crearDocument(
+					gestioDocumentalId = documentHelper.crearDocument(
 							null,
 							expedient.getProcessInstanceId(),
 							null,

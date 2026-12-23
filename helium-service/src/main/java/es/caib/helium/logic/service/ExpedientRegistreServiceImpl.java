@@ -77,7 +77,7 @@ import es.caib.helium.logic.helper.ConversioTipusHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.logic.helper.TascaHelper;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
+import es.caib.helium.logic.helper.MesuresTemporalsHelper;
 import es.caib.helium.logic.security.ExtendedPermission;
 
 

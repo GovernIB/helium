@@ -23,7 +23,7 @@ import es.caib.helium.bpmn.model.DocumentInfo;
 import es.caib.helium.commons.dto.ArxiuDto;
 import es.caib.helium.logic.helper.AlertaHelper;
 import es.caib.helium.logic.helper.ConsultaPinbalHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
@@ -47,7 +47,7 @@ public class HeliumApiImplDocumentsTest {
 	private Expedient expedient;
 	private ExpedientDadaHelper expedientDadaHelper;
 	private ExpedientDocumentHelper expedientDocumentHelper;
-	private DocumentHelperV3 documentHelperV3;
+	private DocumentHelper documentHelper;
 	private ConsultaPinbalHelper consultaPinbalHelper;
 	private HeliumApiServeis serveis;
 
@@ -58,13 +58,13 @@ public class HeliumApiImplDocumentsTest {
 		expedient.setProcessInstanceId(PROCES_EXPEDIENT);
 		expedientDadaHelper = mock(ExpedientDadaHelper.class);
 		expedientDocumentHelper = mock(ExpedientDocumentHelper.class);
-		documentHelperV3 = mock(DocumentHelperV3.class);
+		documentHelper = mock(DocumentHelper.class);
 		consultaPinbalHelper = mock(ConsultaPinbalHelper.class);
 		serveis = mock(HeliumApiServeis.class);
 		when(serveis.getConsultaPinbalHelper()).thenReturn(consultaPinbalHelper);
 		DocumentStore desat = new DocumentStore();
 		desat.setId(1L);
-		when(documentHelperV3.crearActualitzarDocument(
+		when(documentHelper.crearActualitzarDocument(
 				any(), any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), any(), any(), any(), any()))
 			.thenReturn(desat);
 	}
@@ -74,27 +74,27 @@ public class HeliumApiImplDocumentsTest {
 		HeliumApi api = heliumApi(null);
 
 		api.setDocument("informe", "informe.pdf", new byte[] {1}, new Date(), false, false, null);
-		verify(documentHelperV3).crearActualitzarDocument(
+		verify(documentHelper).crearActualitzarDocument(
 			isNull(), eq(PROCES_EXPEDIENT), eq("informe"), any(), eq("informe.pdf"), any(), isNull(),
 			eq(false), eq(false), isNull(), isNull(), isNull(), isNull(), isNull());
 
 		// Abans es cercava el document només pel codi, sense filtrar per expedient
 		api.deleteDocument("informe");
-		verify(documentHelperV3).esborrarDocument(null, PROCES_EXPEDIENT, "informe");
+		verify(documentHelper).esborrarDocument(null, PROCES_EXPEDIENT, "informe");
 	}
 
 	@Test
 	void enUnExpedientPerEstatsEsGeneraElDocumentAmbPlantilla() {
 		Document document = new Document();
 		document.setPlantilla(true);
-		when(documentHelperV3.findDocumentDisseny(7L, PROCES_EXPEDIENT, "ofici")).thenReturn(document);
-		when(documentHelperV3.generarDocumentAmbPlantillaIConvertir(eq(expedient), eq(document), isNull(), eq(PROCES_EXPEDIENT), any()))
+		when(documentHelper.findDocumentDisseny(7L, PROCES_EXPEDIENT, "ofici")).thenReturn(document);
+		when(documentHelper.generarDocumentAmbPlantillaIConvertir(eq(expedient), eq(document), isNull(), eq(PROCES_EXPEDIENT), any()))
 			.thenReturn(new ArxiuDto("ofici.pdf", new byte[] {1}));
 
 		DocumentInfo generat = heliumApi(null).documentGenerar("ofici", null);
 
 		assertEquals(PROCES_EXPEDIENT, generat.getProcessInstanceId());
-		verify(documentHelperV3).crearActualitzarDocument(
+		verify(documentHelper).crearActualitzarDocument(
 			isNull(), eq(PROCES_EXPEDIENT), eq("ofici"), any(), eq("ofici.pdf"), any(), isNull(),
 			eq(false), eq(false), isNull(), isNull(), isNull(), isNull(), isNull());
 	}
@@ -123,7 +123,7 @@ public class HeliumApiImplDocumentsTest {
 		HeliumApi api = heliumApi(PROCES_SUBPROCES);
 
 		api.deleteDocument("informe");
-		verify(documentHelperV3).esborrarDocument(null, PROCES_SUBPROCES, "informe");
+		verify(documentHelper).esborrarDocument(null, PROCES_SUBPROCES, "informe");
 
 		ExecucioHandler execucio = ExecucioHandler.obrir("execucio-1", PROCES_SUBPROCES);
 		try {
@@ -144,7 +144,7 @@ public class HeliumApiImplDocumentsTest {
 			mock(ExpedientHelper.class),
 			expedientDadaHelper,
 			expedientDocumentHelper,
-			documentHelperV3,
+			documentHelper,
 			mock(PluginHelper.class),
 			mock(AlertaHelper.class),
 			mock(ExpedientInteressatHelper.class),

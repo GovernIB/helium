@@ -33,7 +33,6 @@ import org.apache.tika.mime.MimeType;
 import org.apache.tika.mime.MimeTypeException;
 import org.apache.tika.mime.MimeTypes;
 import org.dom4j.DocumentException;
-import org.dom4j.DocumentHelper;
 import org.dom4j.io.OutputFormat;
 import org.dom4j.io.XMLWriter;
 import org.springframework.http.MediaType;
@@ -119,7 +118,7 @@ import es.caib.pluginsib.arxiu.caib.ArxiuConversioHelper;
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Component
-public class DocumentHelperV3 {
+public class DocumentHelper {
 
 	public static final String VERSIO_NTI = "http://administracionelectronica.gob.es/ENI/XSD/v1.0/expediente-e";
 
@@ -3159,7 +3158,7 @@ public class DocumentHelperV3 {
         format.setSuppressDeclaration(false);
         format.setEncoding("UTF-8");
 
-        org.dom4j.Document document = DocumentHelper.parseText(xmlIn);
+        org.dom4j.Document document = org.dom4j.DocumentHelper.parseText(xmlIn);
         StringWriter sw = new StringWriter();
         XMLWriter writer = new XMLWriter(sw, format);
         writer.write(document);
@@ -3402,7 +3401,7 @@ public class DocumentHelperV3 {
 		}
 	}
 
-	private static final Log logger = LogFactory.getLog(DocumentHelperV3.class);
+	private static final Log logger = LogFactory.getLog(DocumentHelper.class);
 
 
 }

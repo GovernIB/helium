@@ -48,7 +48,7 @@ import es.caib.helium.commons.utils.ResumCanvis;
 import es.caib.helium.bpmn.engine.WProcessInstance;
 import es.caib.helium.bpmn.engine.WTaskInstance;
 import es.caib.helium.logic.helper.AlertaHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientDadaHelper;
 import es.caib.helium.logic.helper.ExpedientDocumentHelper;
 import es.caib.helium.logic.helper.AuditoriaAccioHelper;
@@ -133,7 +133,7 @@ public class RetrocesExecucioHelper {
 	@Resource
 	private ExpedientDocumentHelper expedientDocumentHelper;
 	@Resource
-	private DocumentHelperV3 documentHelper;
+	private DocumentHelper documentHelper;
 	@Resource
 	@Lazy
 	private es.caib.helium.logic.helper.PluginHelper pluginHelper;

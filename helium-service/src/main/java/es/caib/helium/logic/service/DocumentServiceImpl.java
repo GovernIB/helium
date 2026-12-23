@@ -44,7 +44,7 @@ import es.caib.helium.integracio.plugins.pinbal.DadesConsultaPinbal;
 import es.caib.helium.integracio.plugins.pinbal.Funcionari;
 import es.caib.helium.integracio.plugins.pinbal.Titular;
 import es.caib.helium.logic.helper.ConversioTipusHelper;
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.ExpedientHelper;
 import es.caib.helium.logic.helper.ExpedientTipusHelper;
 import es.caib.helium.logic.helper.HerenciaHelper;
@@ -91,7 +91,7 @@ public class DocumentServiceImpl implements DocumentService {
 	@Resource private ExpedientHelper expedientHelper;
 	@Resource private PluginHelper pluginHelper;
 	@Resource private ReglaHelper reglaHelper;
-	@Resource(name = "documentHelperV3") private DocumentHelperV3 documentHelper;
+	@Resource private DocumentHelper documentHelper;
 	@Resource private ServeiPinbalRepository serveiPinbalRepository;
 	@Resource private InteressatRepository interessatRepository;
 	@Resource private UnitatOrganitzativaRepository unitatOrganitzativaRepository;

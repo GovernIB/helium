@@ -54,7 +54,7 @@ public class NotificacioHelper {
 	@Resource
 	private PluginHelper pluginHelper;
 	@Resource
-	private DocumentHelperV3 documentHelperV3;
+	private DocumentHelper documentHelper;
 	@Resource
 	private MonitorIntegracioHelper monitorIntegracioHelper;
 	@Resource
@@ -218,7 +218,7 @@ public class NotificacioHelper {
 		dadesNotificacio.setDocumentId(document.getId());
 		dadesNotificacio.setDocumentArxiuNom(document.getArxiuNom());
 		if (!document.isAdjunt()) {
-			dadesNotificacio.setDocumentNom(documentHelperV3.findDocumentPerDocumentStoreId(document.getProcessInstanceId(), document.getId(),arxiuActiu).getDocumentNom());
+			dadesNotificacio.setDocumentNom(documentHelper.findDocumentPerDocumentStoreId(document.getProcessInstanceId(), document.getId(),arxiuActiu).getDocumentNom());
 		}
 		if (notificacio.getEnviamentCertificacio() != null) {
 			DocumentStore justificant = documentStoreRepository.getReferenceById(notificacio.getEnviamentCertificacio().getId());
@@ -284,7 +284,7 @@ public class NotificacioHelper {
 			List<DocumentStoreDto> documentsContingutsDto = new ArrayList<DocumentStoreDto>();
 			// List<DocumentStore> documentsContinguts = documentHelper.getDocumentsContinguts(notificacio.getDocumentId());
 			for(DocumentStore ds: notificacio.getDocument().getContinguts()) {
-				documentsContingutsDto.add(documentHelperV3.toDocumentStoreDto(ds, false));
+				documentsContingutsDto.add(documentHelper.toDocumentStoreDto(ds, false));
 			}
 			dadesNotificacio.setDocumentsDinsZip(documentsContingutsDto);
 		}
@@ -316,7 +316,7 @@ public class NotificacioHelper {
 			}
 		}
 		if(dto.getDocument()!=null) {
-			DocumentStore document = documentHelperV3.findById(dto.getDocument().getId());
+			DocumentStore document = documentHelper.findById(dto.getDocument().getId());
 			dto.setNomDocument(document.getArxiuNom());
 			dto.setDocumentStoreId(document.getId());
 		}
@@ -338,7 +338,7 @@ public class NotificacioHelper {
 			}
 		}
 		if(dto.getDocument()!=null) {
-			DocumentStore document = documentHelperV3.findById(dto.getDocument().getId());
+			DocumentStore document = documentHelper.findById(dto.getDocument().getId());
 			dto.setNomDocument(document.getArxiuNom());
 			dto.setDocumentStoreId(document.getId());
 		}

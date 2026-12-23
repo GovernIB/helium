@@ -20,7 +20,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import es.caib.helium.logic.helper.DocumentHelperV3;
+import es.caib.helium.logic.helper.DocumentHelper;
 import es.caib.helium.logic.helper.AuditoriaAccioHelper;
 import es.caib.helium.persistence.entity.Expedient;
 import es.caib.helium.persistence.entity.AuditoriaAccio;
@@ -84,7 +84,7 @@ public class RetrocesPurgaHelper {
 	private AuditoriaAccioRepository auditoriaAccioRepository;
 	@Resource
 	@Lazy
-	private DocumentHelperV3 documentHelper;
+	private DocumentHelper documentHelper;
 	@Resource
 	private PlatformTransactionManager transactionManager;
 	@Resource

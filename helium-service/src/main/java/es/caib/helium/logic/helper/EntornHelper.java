@@ -27,7 +27,7 @@ public class EntornHelper {
 
 	@Resource
 	private EntornRepository entornRepository;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 
 

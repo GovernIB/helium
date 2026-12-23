@@ -59,7 +59,7 @@ import es.caib.helium.logic.helper.MonitorDominiHelper;
 import es.caib.helium.logic.helper.MonitorIntegracioHelper;
 import es.caib.helium.logic.helper.PluginHelper;
 import es.caib.helium.logic.helper.UsuariActualHelper;
-import es.caib.helium.logic.helpers.MesuresTemporalsHelper;
+import es.caib.helium.logic.helper.MesuresTemporalsHelper;
 
 /**
  * Servei per gestionar la configuració de l'aplicació.
@@ -438,7 +438,8 @@ public class AdminServiceImpl implements AdminService {
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariDocumentNotificacio(codiActual, codiNou);
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariRepro(codiActual, codiNou);
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariExecucioMassiva(codiActual, codiNou);
-		updatedRows += usuariPreferenciesRepository.updateCodiUsuariAuditoriaAccio(codiActual, codiNou);
+		// L'auditoria (hel_auditoria_accio) no es toca: conserva el codi que tenia l'usuari en aquell moment, i
+		// reescriure-la trencaria els segells encadenats
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariPeticioPinbal(codiActual, codiNou);
 		updatedRows += usuariPreferenciesRepository.updateCodiUsuariAclSid(codiActual, codiNou);
 

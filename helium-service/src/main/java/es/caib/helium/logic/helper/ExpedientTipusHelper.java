@@ -57,7 +57,7 @@ public class ExpedientTipusHelper {
 
 	@Resource
 	private WorkflowEngineApi workflowEngineApi;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 	@Resource
 	private UnitatOrganitzativaHelper unitatOrganitzativaHelper;

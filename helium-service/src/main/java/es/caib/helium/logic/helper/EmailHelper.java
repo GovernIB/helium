@@ -63,7 +63,7 @@ public class EmailHelper {
 	private ProcedimentRepository procedimentRepository;
 	@Resource
 	private PluginHelper pluginHelper;
-	@Resource(name = "permisosHelperV3")
+	@Resource
 	private PermisosHelper permisosHelper;
 	@Resource
 	private UnitatOrganitzativaHelper unitatOrganitzativaHelper;

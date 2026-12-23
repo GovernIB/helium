@@ -57,8 +57,8 @@ public class PdfHelper {
 	@Resource private PluginHelper		pluginHelper;
 	@Resource private MessageHelper		messageHelper;
 	@Resource private ExpedientHelper	expedientHelper;
-	@Resource(name = "documentHelperV3")
-	private DocumentHelperV3 documentHelper;
+	@Resource
+	private DocumentHelper documentHelper;
 
 	public Document inicialitzarDocument(
 			ByteArrayOutputStream out,
