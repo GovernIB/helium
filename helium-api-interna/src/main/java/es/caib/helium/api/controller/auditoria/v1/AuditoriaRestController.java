@@ -82,7 +82,7 @@ public class AuditoriaRestController {
 	public RetrocesPrevisualitzacioDto previsualitzar(
 			@PathVariable Long expedientId,
 			@PathVariable Long accioId,
-			@Parameter(description = "SELECTIU, TEMPORAL o REFER") @RequestParam RetrocesModeEnumDto mode) {
+			@Parameter(description = "SELECTIU (desfer l'operació), TEMPORAL (retrocedir fins aquí), REFER (desfer un retrocés), FLUX (tornar el flux a la tasca que va tramitar l'operació) o PUNT (tornar a un punt de retrocés; accioId = la primera operació posterior al punt)") @RequestParam RetrocesModeEnumDto mode) {
 		return expedientRegistreService.registrePrevisualitzarRetroces(expedientId, accioId, mode);
 	}
 
@@ -92,6 +92,7 @@ public class AuditoriaRestController {
 	public ResponseEntity<Void> retrocedir(
 			@PathVariable Long expedientId,
 			@PathVariable Long accioId,
+			@Parameter(description = "SELECTIU (desfer l'operació), TEMPORAL (retrocedir fins aquí), REFER (desfer un retrocés), FLUX (tornar el flux a la tasca que va tramitar l'operació) o PUNT (tornar a un punt de retrocés; accioId = la primera operació posterior al punt)")
 			@RequestParam RetrocesModeEnumDto mode,
 			@Parameter(description = "Sobreescriure conflictes; amb permís d'administració, travessar bloquejos i ometre compensacions fallides")
 			@RequestParam(defaultValue = "false") boolean forcar,
