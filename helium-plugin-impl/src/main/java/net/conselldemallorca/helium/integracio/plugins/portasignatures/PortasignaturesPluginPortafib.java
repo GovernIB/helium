@@ -431,6 +431,12 @@ public class PortasignaturesPluginPortafib implements PortasignaturesPlugin {
 	}
 
 	@Override
+	public PortafirmesEstatResposta checkEstat(long documentId) throws PortasignaturesPluginException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
 	public List<PortafirmesCarrec> recuperarCarrecs() throws SistemaExternException {
 		// TODO Auto-generated method stub
 		return null;

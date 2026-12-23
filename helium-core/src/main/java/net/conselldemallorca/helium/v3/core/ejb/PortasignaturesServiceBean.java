@@ -10,6 +10,7 @@ import org.springframework.ejb.interceptor.SpringBeanAutowiringInterceptor;
 import net.conselldemallorca.helium.v3.core.api.dto.ConsultesPortafibFiltreDto;
 import net.conselldemallorca.helium.v3.core.api.dto.PaginaDto;
 import net.conselldemallorca.helium.v3.core.api.dto.PaginacioParamsDto;
+import net.conselldemallorca.helium.v3.core.api.dto.PortafirmesEstatEnum;
 import net.conselldemallorca.helium.v3.core.api.dto.PortasignaturesDto;
 import net.conselldemallorca.helium.v3.core.api.exception.PermisDenegatException;
 import net.conselldemallorca.helium.v3.core.api.service.PortasignaturesService;
@@ -31,4 +32,5 @@ public class PortasignaturesServiceBean implements PortasignaturesService {
 	public PortasignaturesDto findById(Long portafirmesId) throws PermisDenegatException {
 		return delegate.findById(portafirmesId);
 	}
+	
 }

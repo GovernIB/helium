@@ -55,6 +55,17 @@ public interface PortasignaturesPlugin {
 	 * @throws PortasignaturesPluginException
 	 */
 	public void deleteDocuments (Integer document) throws PortasignaturesPluginException;
+
+	/**
+	 * Consulta l'estat actual d'un document al Portasignatures.
+	 * 
+	 * @param documentId
+	 * 				Id del document al Portasignatures.
+	 * @return Estat del document al Portasignatures.
+	 * @throws PortasignaturesPluginException
+	 *            Si hi ha hagut algun problema per dur a terme l'acció.
+	 */
+	public PortafirmesEstatResposta checkEstat (long documentId) throws PortasignaturesPluginException;
 	
 	/**
 	 * Inicia un nou flux de firma a partir dels paràmetres d'entrada

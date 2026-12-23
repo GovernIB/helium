@@ -6,6 +6,8 @@ package net.conselldemallorca.helium.core.model.service;
 import java.util.Date;
 import java.util.List;
 
+import javax.annotation.Resource;
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,7 @@ import com.codahale.metrics.MetricRegistry;
 import net.conselldemallorca.helium.core.common.ThreadLocalInfo;
 import net.conselldemallorca.helium.core.helper.ExceptionHelper;
 import net.conselldemallorca.helium.core.helper.ExpedientHelper;
+import net.conselldemallorca.helium.core.helper.PluginHelper;
 import net.conselldemallorca.helium.core.helper.ProcesCallbackHelper;
 import net.conselldemallorca.helium.core.helperv26.DocumentHelper;
 import net.conselldemallorca.helium.core.model.dao.AlertaDao;
@@ -44,6 +47,7 @@ import net.conselldemallorca.helium.core.model.hibernate.Portasignatures.Transic
 import net.conselldemallorca.helium.core.model.hibernate.Usuari;
 import net.conselldemallorca.helium.core.security.AclServiceDao;
 import net.conselldemallorca.helium.core.util.GlobalProperties;
+import net.conselldemallorca.helium.integracio.plugins.portasignatures.PortafirmesEstatResposta;
 import net.conselldemallorca.helium.integracio.plugins.tramitacio.DadesTramit;
 import net.conselldemallorca.helium.integracio.plugins.tramitacio.DadesVistaDocument;
 import net.conselldemallorca.helium.integracio.plugins.tramitacio.ObtenirDadesTramitRequest;
@@ -93,6 +97,8 @@ public class PluginService {
 
 	@Autowired
 	private ExceptionHelper exceptionHelper;
+	@Resource
+	private PluginHelper pluginHelper;
 
 
 	public List<PersonaDto> findPersonaLikeNomSencer(String text) {
@@ -149,6 +155,14 @@ public class PluginService {
 	public void deletePortasignatures(
 			Integer documentId) throws PluginException {
 		pluginPortasignaturesDao.deleteDocument(documentId);
+	}
+	
+	public boolean processarDocumentCallbackPortasignatures(Integer documentId) {
+		PortafirmesEstatResposta estatResposta = pluginHelper.portafirmesCheckEstat(documentId);
+		return processarDocumentCallbackPortasignatures(
+				documentId, 
+				PortafirmesEstatEnum.REBUTJAT.equals(estatResposta.getEstat()), 
+				estatResposta.getRejectionReason());
 	}
 	
 	public boolean processarDocumentCallbackPortasignatures(

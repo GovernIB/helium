@@ -247,10 +247,10 @@ public class PortasignaturesDto implements Serializable {
 		this.tipusExpedientCodi = tipusExpedientCodi;
 	}
 	public boolean isPendent() {
-		return	PortafirmesEstatEnum.PENDENT.equals(estat) ||
-				PortafirmesEstatEnum.SIGNAT.equals(estat) ||
-				PortafirmesEstatEnum.REBUTJAT.equals(estat) ||
-				PortafirmesEstatEnum.ERROR.equals(estat);
+		return	PortafirmesEstatEnum.PENDENT.name().equals(estat) ||
+				PortafirmesEstatEnum.SIGNAT.name().equals(estat) ||
+				PortafirmesEstatEnum.REBUTJAT.name().equals(estat) ||
+				PortafirmesEstatEnum.ERROR.name().equals(estat);
 	}
 	public boolean isRebutjadaProcessada() {
 		return rebutjadaProcessada;

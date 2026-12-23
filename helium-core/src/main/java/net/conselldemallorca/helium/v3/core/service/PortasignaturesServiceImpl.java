@@ -14,9 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 import net.conselldemallorca.helium.core.helper.ConversioTipusHelper;
 import net.conselldemallorca.helium.core.helper.DocumentHelperV3;
 import net.conselldemallorca.helium.core.helper.PaginacioHelper;
+import net.conselldemallorca.helium.core.helper.PluginHelper;
 import net.conselldemallorca.helium.core.helper.UsuariActualHelper;
 import net.conselldemallorca.helium.core.model.hibernate.Expedient;
 import net.conselldemallorca.helium.core.model.hibernate.Portasignatures;
+import net.conselldemallorca.helium.integracio.plugins.portasignatures.PortafirmesEstatResposta;
 import net.conselldemallorca.helium.v3.core.api.dto.ConsultesPortafibFiltreDto;
 import net.conselldemallorca.helium.v3.core.api.dto.ExpedientDocumentDto;
 import net.conselldemallorca.helium.v3.core.api.dto.ExpedientTipusDto;
@@ -190,11 +192,13 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 				expedient.isArxiuActiu());
 		String nom = resultat.getDocumentNom();
 		if (document != null) {
-			nom = document.getDocumentNom();
+			nom = document.getDocumentNom() != null? document.getDocumentNom() : document.getArxiuNom();
+			resultat.setSignaturaUrlVerificacio(document.getSignaturaUrlVerificacio());
+			resultat.setDocumentUUID(document.getArxiuUuid());
 		}
 		resultat.setDocumentNom(nom);
-		resultat.setDocumentUUID(document.getArxiuUuid());
 		
 		return resultat;
 	}
+	
 }

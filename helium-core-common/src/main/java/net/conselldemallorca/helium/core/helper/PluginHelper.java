@@ -89,6 +89,7 @@ import net.conselldemallorca.helium.integracio.plugins.pinbal.DadesConsultaPinba
 import net.conselldemallorca.helium.integracio.plugins.pinbal.PinbalPluginInterface;
 import net.conselldemallorca.helium.integracio.plugins.portasignatures.DocumentPortasignatures;
 import net.conselldemallorca.helium.integracio.plugins.portasignatures.PortafirmesCarrec;
+import net.conselldemallorca.helium.integracio.plugins.portasignatures.PortafirmesEstatResposta;
 import net.conselldemallorca.helium.integracio.plugins.portasignatures.PortafirmesFluxBloc;
 import net.conselldemallorca.helium.integracio.plugins.portasignatures.PortafirmesFluxInfo;
 import net.conselldemallorca.helium.integracio.plugins.portasignatures.PortafirmesFluxResposta;
@@ -5639,6 +5640,53 @@ public class PluginHelper {
 					null, 
 					MonitorIntegracioHelper.INTCODI_PFIRMA,
 					"(PORTASIGNATURES. Recuperar url estat Flux de Firma: " + errorDescripcio + ")",
+					ex);
+		}
+		return resposta;
+	}
+
+	public PortafirmesEstatResposta portafirmesCheckEstat(long documentId) {
+		String accioDescripcio = "Consultant estat del document al portafirmes";
+		long t0 = System.currentTimeMillis();
+		PortafirmesEstatResposta resposta;
+		IntegracioParametreDto[] parametres = new IntegracioParametreDto[] {
+				new IntegracioParametreDto(
+						"documentId",
+						documentId)
+		};
+		try {
+			resposta = getPortafirmesPluginPortafibFluxSimple().checkEstat(documentId);
+			monitorIntegracioHelper.addAccioOk(
+					MonitorIntegracioHelper.INTCODI_PFIRMA,
+					accioDescripcio,
+					IntegracioAccioTipusEnumDto.ENVIAMENT,
+					System.currentTimeMillis() - t0,
+					parametres);
+		} catch (Exception ex) {
+			String errorDescripcio = "Error al accedir al plugin de portafirmes";
+			monitorIntegracioHelper.addAccioError(
+					MonitorIntegracioHelper.INTCODI_PFIRMA,
+					accioDescripcio,
+					IntegracioAccioTipusEnumDto.RECEPCIO,
+					System.currentTimeMillis() - t0,
+					errorDescripcio,
+					ex,
+					parametres);
+			logger.error(
+					errorDescripcio,
+					ex);
+			throw SistemaExternException.tractarSistemaExternException(
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					null,
+					MonitorIntegracioHelper.INTCODI_PFIRMA,
+					"(PORTASIGNATURES. Consultar estat del document: " + errorDescripcio + ")",
 					ex);
 		}
 		return resposta;

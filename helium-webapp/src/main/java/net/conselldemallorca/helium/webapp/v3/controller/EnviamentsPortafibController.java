@@ -40,6 +40,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import net.conselldemallorca.helium.core.helper.UsuariActualHelper;
+import net.conselldemallorca.helium.core.model.service.PluginService;
 import net.conselldemallorca.helium.v3.core.api.dto.ConsultesPortafibFiltreDto;
 import net.conselldemallorca.helium.v3.core.api.dto.DocumentNotificacioDto;
 import net.conselldemallorca.helium.v3.core.api.dto.EntornDto;
@@ -76,6 +77,9 @@ public class EnviamentsPortafibController extends BaseExpedientController {
 	private PortasignaturesService portasignaturesService;
 	@Autowired
 	private PortafirmesFluxService portafirmesFluxService;
+	// TODO: eliminar la referencia al core 2.6 i passar el mètode processarDocumentPendentPortasignatures al pluginHelper
+	@Autowired
+	private PluginService pluginService;
 	
 	@RequestMapping(method = RequestMethod.GET)
 	public String get(HttpServletRequest request, Model model) {
@@ -163,6 +167,33 @@ public class EnviamentsPortafibController extends BaseExpedientController {
 		
 		model.addAttribute("dto", psignaPendentActual);
 		return "v3/consultesPortafibInfo";
+	}
+
+	@RequestMapping(value = "/{peticioPortafibId}/actualitzarEstat", method = RequestMethod.GET)
+	public String actualitzarEstat(
+			HttpServletRequest request,
+			@PathVariable Long peticioPortafibId) {
+		PortasignaturesDto psignaPendent = portasignaturesService.findById(peticioPortafibId);
+
+		// Es comprova si l'usuari actual te permisos sobre l'expedient
+		expedientService.findAmbIdAmbPermis(psignaPendent.getExpedientId());
+		
+		// Només es reintenta el processament si el callback ja s'ha rebut però va fallar
+		// (mateixa condició que al modal del document pendent de signar). En la resta de
+		// casos només es torna a carregar el detall, sense tocar l'estat.
+		if ((psignaPendent.isError()
+			 && !"PROCESSAT".equals(psignaPendent.getEstat())
+			 && psignaPendent.getErrorProcessant() != null
+			 && !psignaPendent.getErrorProcessant().isEmpty())
+			|| psignaPendent.isPendent()) {
+			if (pluginService.processarDocumentCallbackPortasignatures(psignaPendent.getDocumentId())) {
+				MissatgesHelper.success(request, getMessage(request, "expedient.psigna.reintentar.ok"));
+			} else {
+				MissatgesHelper.error(request, getMessage(request, "expedient.psigna.reintentar.error"));
+			}
+		}
+
+		return "redirect:/modal/v3/enviamentsPortafib/" + peticioPortafibId + "/info";
 	}
 	
 	private ConsultesPortafibFiltreCommand getFiltreCommand(HttpServletRequest request) {
