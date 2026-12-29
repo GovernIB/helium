@@ -180,6 +180,7 @@ public class PersonesPluginKeycloak extends KeyCloakUserInformationPlugin implem
 			.llinatge2(ui.getSurname2())
 			.sexe(sexe)
 			.dni(ui.getAdministrationID())
+			.email(ui.getEmail())
 			.build();
 	}
 

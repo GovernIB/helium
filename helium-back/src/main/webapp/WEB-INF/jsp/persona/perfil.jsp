@@ -143,13 +143,6 @@
 					<div class="control-group fila_reducida">
 						<hel:inputText disabled="${esReadOnly}" name="email" textKey="persona.consulta.email" placeholderKey="persona.consulta.email" inline="false"/>
 					</div>
-					<%-- <div class="control-group fila_reducida">
-						<hel:inputSelect disabled="${esReadOnly}" name="hombre" textKey="comuns.sexe" placeholderKey="comuns.sexe" optionItems="${sexes}" optionValueAttribute="codi" optionTextAttribute="valor" inline="false"/>
-					</div> --%>
-					<!--  
-					<div class="pull-right">
-						<input <c:if test="${esReadOnly}">disabled="disabled"</c:if> class="btn btn-primary" type="submit" id="guardar" name="accio" value="Modificar" />
-					</div>	-->			
 				</form:form>			
 			</div>
 		</div>

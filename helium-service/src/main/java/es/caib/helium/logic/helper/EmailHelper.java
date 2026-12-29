@@ -5,14 +5,18 @@ package es.caib.helium.logic.helper;
 
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 import javax.annotation.Resource;
 
-import es.caib.helium.commons.config.PropertyConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +25,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.caib.helium.commons.config.PropertyConfig;
 import es.caib.helium.commons.dto.EmailTipusEnumDto;
 import es.caib.helium.commons.dto.PermisDto;
 import es.caib.helium.commons.dto.PersonaDto;
@@ -238,7 +243,7 @@ public class EmailHelper {
 				". Intent " + anotacioEmail.getNumIntents());
 
 		SimpleMailMessage missatge = new SimpleMailMessage();
-		missatge.setTo(anotacioEmail.getDestinatariEmail());
+		missatge.setTo(normalitzarAdreca(anotacioEmail.getDestinatariEmail()));
 		String fromAddress = GlobalProperties.getInstance().getProperty(PropertyConfig.PROP_CORREU_REMITENT);
 		missatge.setFrom(fromAddress != null ? fromAddress : "HELIUM");
 		//Depenent del tipus tindrem un Assumpte o un altre
@@ -271,7 +276,7 @@ public class EmailHelper {
 
 		SimpleMailMessage missatge = new SimpleMailMessage();
 
-		missatge.setTo(emailDestinatari);
+		missatge.setTo(normalitzarAdreca(emailDestinatari));
 		String fromAddress = GlobalProperties.getInstance().getProperty(PropertyConfig.PROP_CORREU_REMITENT);
 		missatge.setFrom(fromAddress != null ? fromAddress : "HELIUM");
 		missatge.setSubject(getPrefixHelium() + " Emails agrupats");
@@ -402,6 +407,67 @@ public class EmailHelper {
 		return prefix;
 	}
 
+	
+	/** Separadors entre adreces quan un camp de correu en conté més d'una. */
+	private static final Pattern SEPARADOR_ADRECES = Pattern.compile("[;,]");
+	/**
+	 * Format d'una adreça: nom@domini.xxx. La part local admet els caràcters de l'RFC 5322 (com la validació de l'email
+	 * alternatiu de l'usuari); el domini ha de tenir almenys un punt i acabar amb un domini de primer nivell de 2 lletres
+	 * o més.
+	 */
+	private static final Pattern FORMAT_ADRECA = Pattern.compile(
+			"^[a-zA-Z0-9_!#$%&'*+/=?`{|}~^.-]+@[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)*\\.[a-zA-Z]{2,}$");
+
+	/**
+	 * Normalitza els destinataris d'un correu abans d'enviar-lo: separa els camps que contenen diverses adreces (per
+	 * ";" o ","), treu els espais de cada adreça i descarta les buides, les repetides i les que no tenen el format
+	 * nom@domini.xxx. Les incorrectes s'avisen al log i s'afegeixen a adrecesIncorrectes.
+	 *
+	 * P.ex. el correu d'un usuari a LDAP "nom@domini.es, altre@gmail.com" són dues adreces: sense separar-les, JavaMail
+	 * no accepta el missatge i no s'envia a cap destinatari.
+	 *
+	 * @param adreces adreces tal com s'han obtingut (dels usuaris o introduïdes per l'usuari).
+	 * @param adrecesIncorrectes hi afegeix les adreces descartades per format incorrecte.
+	 * @return les adreces vàlides, sense repetir i en l'ordre rebut.
+	 */
+	static List<String> normalitzarAdreces(Collection<String> adreces, List<String> adrecesIncorrectes) {
+		Set<String> valides = new LinkedHashSet<>();
+		if (adreces == null) {
+			return new ArrayList<>(valides);
+		}
+		for (String camp : adreces) {
+			if (camp == null) {
+				continue;
+			}
+			for (String adreca : SEPARADOR_ADRECES.split(camp)) {
+				adreca = adreca.trim();
+				if (adreca.isEmpty()) {
+					continue;
+				}
+				if (FORMAT_ADRECA.matcher(adreca).matches()) {
+					valides.add(adreca);
+				} else {
+					logger.warn("Adreça de correu electrònic incorrecta: no s'hi envia el correu (adreça=\"{}\", camp=\"{}\")", adreca, camp);
+					adrecesIncorrectes.add(adreca);
+				}
+			}
+		}
+		return new ArrayList<>(valides);
+	}
+	
+	/** Normalitza una sola adreça i separa si el text té separadors d'adreces. */
+	static String[] normalitzarAdreca(String adreca) {
+		Set<String> adreces = new HashSet<>();
+		adreces.add(adreca);
+		List<String> adrecesIncorrectes = new ArrayList<>();
+		List<String> valides = normalitzarAdreces(adreces, adrecesIncorrectes);
+		if (valides.isEmpty() ) {
+			// Si no hi ha cap adreça correcta directament es llença excepció
+			throw new RuntimeException("No s'ha enviat el correu electrònic perquè no hi ha cap destinatari correcte. Adreces incorrectes: "
+					+ String.join(", ", adrecesIncorrectes));			
+		}
+		return valides.toArray(new String[0]);
+	}
 
 	private static final Logger logger = LoggerFactory.getLogger(EmailHelper.class);
 

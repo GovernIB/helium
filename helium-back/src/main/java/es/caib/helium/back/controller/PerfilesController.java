@@ -1,15 +1,10 @@
 package es.caib.helium.back.controller;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-import javax.annotation.Resource;
-import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.slf4j.Logger;
@@ -44,7 +39,7 @@ import es.caib.helium.logic.intf.service.DissenyService;
 import es.caib.helium.logic.intf.service.EntornService;
 
 /**
- * Controlador per la gestió d'perfils
+ * Controlador per la gestió de perfils
  *
  * @author Limit Tecnologies <limit@limit.es>
  */
@@ -231,11 +226,10 @@ public class PerfilesController extends BaseController {
 		filtreCommand.setLlinatge2(usuari.getLlinatge2());
 		filtreCommand.setDni(usuari.getDni());
 		filtreCommand.setEmail(usuari.getEmail());
-		filtreCommand.setHombre(usuari.getSexe().equals(Sexe.SEXE_HOME));
 
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 		List<String> rolsUsuari = new ArrayList<String>();
-		if (auth!=null) {
+		if (auth != null && auth.getAuthorities() != null) {
 			Iterator<? extends GrantedAuthority> authorities = auth.getAuthorities().iterator();
 			while(authorities.hasNext()) {
 				String rol = authorities.next().getAuthority();
@@ -244,9 +238,7 @@ public class PerfilesController extends BaseController {
 				}
 			}
 		}
-
 		filtreCommand.setRolsUsuari(rolsUsuari);
-
 		return filtreCommand;
 	}
 
