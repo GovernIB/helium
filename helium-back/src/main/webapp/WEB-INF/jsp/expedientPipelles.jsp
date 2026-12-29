@@ -383,7 +383,7 @@ dd.subproc {
 						<dd>${expedient.titol}</dd>
 					</c:if>
 					<dt><spring:message code="expedient.info.camp.tipus"/></dt>
-					<dd>${expedient.tipus.nom} - ${expedient.tipus.tipus}
+					<dd>${expedient.tipus.nom} <span class="fa ${expedient.tipus.tipus == 'FLOW' ? 'fa-share-alt' : 'fa-tasks'}" title="<spring:message code="expedient.tipus.tipus.enum.${expedient.tipus.tipus}"/>"></span>
 						<c:if test="${expedient.tipus.manualAjudaNom != null}">
 							<c:set var="arxiuUrl">/modal/expedient/${expedient.tipus.id}/documentDownload"</c:set>
 								<a id="descarregarZip"

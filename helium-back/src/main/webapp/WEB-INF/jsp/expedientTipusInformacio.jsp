@@ -52,7 +52,7 @@
 						<dt><spring:message code="expedient.tipus.info.camp.titol"/></dt>
 						<dd>${expedientTipus.nom}</dd>
 						<dt><spring:message code="expedient.tipus.info.camp.tipus"/></dt>
-						<dd><spring:message code="expedient.tipus.tipus.enum.${expedientTipus.tipus}"/></dd>
+						<dd><span class="fa ${expedientTipus.tipus == 'FLOW' ? 'fa-share-alt' : 'fa-tasks'}"></span> <spring:message code="expedient.tipus.tipus.enum.${expedientTipus.tipus}"/></dd>
 						<dt><spring:message code="expedient.tipus.info.camp.ambInfoPropia"/></dt>
 						<dd>
 							<spring:message code="comu.${expedientTipus.ambInfoPropia}"></spring:message>

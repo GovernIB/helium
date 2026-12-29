@@ -325,6 +325,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	}
 
 	@Override
+	@Transactional(rollbackFor = Exception.class)
 	public ExpedientDto create(
 		Long entornId,
 		String usuari,
@@ -417,7 +418,7 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 	/**
 	 * {@inheritDoc}
 	 */
-	@Transactional
+	@Transactional(rollbackFor = Exception.class)
 	public ExpedientDto createExpedient(
 			Long entornId,
 			String usuari,
@@ -473,15 +474,6 @@ public class ExpedientServiceImpl implements ExpedientService, ArxiuPluginListen
 					boolean ambContingut = !expedientTipus.isArxiuActiu();
 					// Extreu documents i variables segons el mapeig sistra
 					resultatMapeig = distribucioHelper.getMapeig(expedientTipus, anotacio, ambContingut);
-
-					for(DadesDocumentDto dd : resultatMapeig.getDocuments()) {
-						dd.setUuid(null);
-					}
-
-					for(DadesDocumentDto dd : resultatMapeig.getAdjunts()) {
-						dd.setUuid(null);
-					}
-
 					if (variables == null) {
 						variables = new HashMap<String, Object>(resultatMapeig.getDades());
 					} else {

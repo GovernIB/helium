@@ -44,9 +44,9 @@
 					<spring:message code="expedient.tipus.llistat.columna.tipus"/>
 						<script id="cellExpedientTipusTipusTemplate" type="text/x-jsrender">
 								{{if tipus == 'FLOW' }}
-									<spring:message code="expedient.tipus.tipus.enum.FLOW"/>
+									<span class="fa fa-share-alt"></span> <spring:message code="expedient.tipus.tipus.enum.FLOW"/>
 								{{else}}
-									<spring:message code="expedient.tipus.tipus.enum.ESTAT"/>
+									<span class="fa fa-tasks"></span> <spring:message code="expedient.tipus.tipus.enum.ESTAT"/>
 								{{/if}}
 						</script>
 					</th>

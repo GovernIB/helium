@@ -583,17 +583,12 @@ public class AnotacioHelper {
 			ExpedientDadaDto dada = null;
 
 			// Extreu variables i documents i annexos segons el mapeig sistra
-			boolean ambContingut = true; // expedient != null ? !expedient.isArxiuActiu() : !expedientTipus.isArxiuActiu();
+			boolean ambContingut = !expedient.isArxiuActiu();
 			resultatMapeig = distribucioHelper.getMapeig(expedientTipus, anotacio, ambContingut);
 			variables = resultatMapeig.getDades();
 			documents = resultatMapeig.getDocuments();
 			annexos = resultatMapeig.getAdjunts();
 			interessats = resultatMapeig.getInteressats();
-
-			for(DadesDocumentDto dd : documents)
-				dd.setUuid(null);
-			for(DadesDocumentDto dd : annexos)
-				dd.setUuid(null);
 
 			if(variables!=null && mapejarVariables) {
 				for (String varCodi : variables.keySet()) {

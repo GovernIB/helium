@@ -80,6 +80,16 @@
 				<th data-col-name="id" data-visible="false"/>
 				<th data-col-name="codi"><spring:message code='expedient.tipus.cercador.tipologies.codi.tipologia'/></th>
 				<th data-col-name="nom"><spring:message code='expedient.tipus.cercador.tipologies.tipus.expedient.titol'/></th>
+				<th data-col-name="tipus" width="5%" data-template="#cellExpedientTipusTipusTemplate">
+					<spring:message code="expedient.tipus.llistat.columna.tipus"/>
+					<script id="cellExpedientTipusTipusTemplate" type="text/x-jsrender">
+						{{if tipus == 'FLOW' }}
+							<div class="text-center"><span class="fa fa-share-alt" title="<spring:message code="expedient.tipus.tipus.enum.FLOW"/>"></span></div>
+						{{else}}
+							<div class="text-center"><span class="fa fa-tasks" title="<spring:message code="expedient.tipus.tipus.enum.ESTAT"/>"></span></div>
+						{{/if}}
+					</script>
+				</th>
 				<th data-col-name="ntiClasificacion"><spring:message code='expedient.tipus.cercador.tipologies.codi.sia.nti'/></th>	
 				<th data-col-name="notibCodiProcediment"><spring:message code='expedient.tipus.cercador.tipologies.codi.sia.notib'/></th>				
 				<th data-col-name="distribucioCodiProcediment"><spring:message code='expedient.tipus.cercador.tipologies.codi.sia.distribucio'/></th>							

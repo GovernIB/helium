@@ -500,7 +500,7 @@ public class DocumentHelperV3 {
 		for(ExpedientDocument expedientDocument : expedientDocuments) {
 			Document document = tipusDocuments.get(expedientDocument.getCodi());
 			ExpedientDocumentDto ed = null;
-			if (expedientDocument.getTipus() == DocumentTipusEnum.DOCUMENT) {
+			if (!expedientDocument.getDocumentStore().isAdjunt()) {
 				if (document != null) {
 					ed = crearDtoPerDocumentExpedient(
 							document,
@@ -534,6 +534,7 @@ public class DocumentHelperV3 {
 				ed.setEstatPinbal(pps.get(0).getEstat());
 			}
 			ed.setNotificable(PdfUtils.isArxiuConvertiblePdf(ed.getArxiuNom()));
+			resposta.add(ed);
 		}
 		return resposta;
 	}
@@ -1423,7 +1424,7 @@ public class DocumentHelperV3 {
 	 * @param expedient
 	 * @return
 	 */
-	private List<Long> getDocumentsNotificats(Expedient expedient) {
+	public List<Long> getDocumentsNotificats(Expedient expedient) {
 		List<Long> documentsNotificats = documentNotificacioRepository.getDocumentsNotificatsIdsPerExpedient(expedient);
 		// Afegeix els documents continguts en els possibles .zips notificats
 		if (!documentsNotificats.isEmpty()) {

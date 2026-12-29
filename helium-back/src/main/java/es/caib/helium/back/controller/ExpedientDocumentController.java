@@ -2336,8 +2336,8 @@ public class ExpedientDocumentController extends BaseExpedientController {
 			byte[] contingut = null;
 			if(annexosPerNotificar!=null && !annexosPerNotificar.isEmpty()) {
 				contingut = expedientService.getZipPerNotificar(expedientId, annexosPerNotificar);
-				String documentCodi = command.getTitol();
-				documentStoreId = expedientDocumentService.guardarDocumentProces(expedient.getProcessInstanceId(), null, new Date(), documentCodi+".zip", contingut, annexosPerNotificar);
+				String arxiuNom = command.getTitol().replaceAll("[\\\\/:*?\"<>|]", "-") + ".zip";
+				documentStoreId = expedientDocumentService.guardarDocumentProces(expedient.getProcessInstanceId(), null, new Date(), arxiuNom, contingut, annexosPerNotificar);
 			}
 			if(documentStoreId != null)
 				return "redirect:/modal/expedient/" + expedientId + "/proces/" + processInstanceId + "/document/" + documentStoreId + "/notificar";

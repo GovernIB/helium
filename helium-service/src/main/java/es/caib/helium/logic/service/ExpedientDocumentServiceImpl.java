@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +122,7 @@ import es.caib.helium.persistence.entity.ExpedientTipus;
 import es.caib.helium.persistence.entity.Interessat;
 import es.caib.helium.persistence.entity.PeticioPinbal;
 import es.caib.helium.persistence.entity.Portasignatures;
+import es.caib.helium.persistence.repository.AnotacioAnnexRepository;
 import es.caib.helium.persistence.repository.AnotacioRepository;
 import es.caib.helium.persistence.repository.DocumentNotificacioRepository;
 import es.caib.helium.persistence.repository.DocumentRepository;
@@ -165,6 +167,8 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 	private PaginacioHelper paginacioHelper;
 	@Resource
 	private AnotacioRepository anotacioRepository;
+	@Resource
+	private AnotacioAnnexRepository anotacioAnnexRepository;
 	@Resource
 	private PeticioPinbalRepository peticioPinbalRepository;
 	@Resource
@@ -2615,21 +2619,40 @@ public class ExpedientDocumentServiceImpl implements ExpedientDocumentService {
 			documentStoreList = expedientDocumentHelper.findByExpedient(expedientId);
 		}
 
+		// Documents i adjunts notificats de l'expedient
+		List<Long> documentsNotificats = documentHelper.getDocumentsNotificats(expedient);
+		// Annexos de les anotacions de registre de l'expedient per id d'annex
+		Map<Long, AnotacioAnnex> annexosAnotacions = new HashMap<Long, AnotacioAnnex>();
+		for (AnotacioAnnex annex : anotacioAnnexRepository.findByAnotacioExpedientId(expedientId))
+			annexosAnotacions.put(annex.getId(), annex);
+
 		for(DocumentStore ds : documentStoreList) {
 			ExpedientDocumentDto expedientDocument = null;
 			for(Document d : documentsTipusExpedient) {
 				if(d.getCodi().equals(ds.getCodi())) {
 					expedientDocument = crearDtoPerDocumentExpedient(d, ds, expedient.isArxiuActiu());
-					List<DocumentNotificacio> notificacios = documentNotificacioRepository.findByExpedientAndDocumentId(expedient, ds.getId());
-					expedientDocument.setNotificat(!notificacios.isEmpty());
 					break;
 				}
 			}
-			if(expedientDocument != null) {
-				resultat.add(expedientDocument);
-			} else {
-				resultat.add(crearDtoPerDocumentExpedient(null, ds, expedient.isArxiuActiu()));
+			if(expedientDocument == null) {
+				expedientDocument = crearDtoPerDocumentExpedient(null, ds, expedient.isArxiuActiu());
 			}
+			expedientDocument.setNotificat(documentsNotificats.contains(ds.getId()));
+			// Informació de l'annex de l'anotació del qual prové el document
+			AnotacioAnnex annex = annexosAnotacions.get(ds.getAnnexId());
+			if (annex != null) {
+				expedientDocument.setAnotacioId(annex.getAnotacio().getId());
+				expedientDocument.setAnotacioIdentificador(annex.getAnotacio().getIdentificador());
+				expedientDocument.setAnotacioAnnexTitol(annex.getTitol());
+			}
+			// Informació de la darrera petició PINBAL
+			List<PeticioPinbal> peticionsPinbal = peticioPinbalRepository.findByExpedientIdAndDocumentIdOrderByDataPeticioDesc(expedientId, ds.getId());
+			if (peticionsPinbal != null && !peticionsPinbal.isEmpty()) {
+				expedientDocument.setPinbal(true);
+				expedientDocument.setEstatPinbal(peticionsPinbal.get(0).getEstat());
+			}
+			expedientDocument.setNotificable(PdfUtils.isArxiuConvertiblePdf(expedientDocument.getArxiuNom()));
+			resultat.add(expedientDocument);
 		}
 		return resultat;
 	}
