@@ -261,18 +261,32 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 		return false;
 	}
 
+	@Override
+	@Transactional
 	public boolean processarDocumentCallbackPortasignatures(Integer documentId) {
+		// Si la petició a Helium està en estat d'error llavors es reintenta el processament
+		Portasignatures portasignatures = portasignaturesRepository.findByDocumentId(documentId);
+		if (portasignatures != null && PortafirmesEstatEnum.ERROR.equals(portasignatures.getEstat())) {
+			return processarDocumentPendentPortasignatures(documentId, portasignatures);
+		}
+		// Altrament es consulta l'estat al portasignatures i si està signat o rebutjat llavors es processa
 		PortafirmesEstatResposta estatResposta = pluginHelper.portafirmesCheckEstat(documentId);
-		return processarDocumentCallbackPortasignatures(
-			documentId,
-			PortafirmesEstatEnum.REBUTJAT.equals(estatResposta.getEstat()),
-			estatResposta.getRejectionReason());
+		if (PortafirmesEstatEnum.SIGNAT.equals(estatResposta.getEstat())
+				|| PortafirmesEstatEnum.REBUTJAT.equals(estatResposta.getEstat()))
+		{
+			return processarDocumentCallbackPortasignatures(
+					documentId,
+					PortafirmesEstatEnum.REBUTJAT.equals(estatResposta.getEstat()),
+					estatResposta.getRejectionReason());				
+		} else {
+			return false;
+		}
 	}
 
 	@Override
+	@Transactional
 	public boolean processarDocumentPendentPortasignatures(Integer id) {
-		// TODO Auto-generated method stub
-		return false;
+		return processarDocumentPendentPortasignatures(id, portasignaturesRepository.findByDocumentId(id));
 	}
 
 	private boolean processarDocumentPendentPortasignatures(
@@ -345,6 +359,7 @@ public class PortasignaturesServiceImpl implements PortasignaturesService {
 							expedientHelper.verificarFinalitzacioExpedient(
 								expedient);
 						}
+						portasignatures.setErrorCallbackProcessant(null);
 						resposta = true;
 					} catch (Exception pex) {
 						errorProcesPsigna(
