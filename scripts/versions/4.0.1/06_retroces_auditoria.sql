@@ -1,8 +1,8 @@
 -- =====================================================================================================================
 -- Helium 4.0.1 · Retrocés de la tramitació i auditoria unificada (docs/proposta-retroaccio-auditoria.md, fases 1 a 6,
 -- i secció 16 de docs/implementacio-retroaccio-auditoria.md)
---   1. Auditoria: HEL_EXPEDIENT_LOG ampliada (una fila per operació, amb les niades enllaçades a l'operació) i
---      segellada (segells encadenats).
+--   1. Auditoria: taula nova HEL_AUDITORIA_ACCIO (una fila per operació, amb les niades enllaçades a l'operació),
+--      segellada (segells encadenats), amb una còpia de les files de HEL_EXPEDIENT_LOG.
 --   2. Informació de retrocés: una fila comprimida per operació, separada de l'auditoria i purgable.
 --   3. Purga programada i segellat: bloqueig entre nodes i dades de la darrera execució.
 --   4. Efectes externs: script de retrocés de les accions (els efectes externs dels handlers es desen al BLOB de
@@ -11,19 +11,32 @@
 --   6. Integritat verificable: estat de cada cadena de segells.
 --   7. Registre de consultes.
 --   8. Paràmetres del retrocés i l'auditoria (globals i per tipus d'expedient).
---   9. Eliminació de HEL_REGISTRE.
+--   9. HEL_EXPEDIENT_LOG i HEL_REGISTRE: es conserven sense cap canvi.
 --  10. Preferència d'usuari de navegació del disseny (no és del retrocés, però va a la mateixa versió).
 -- =====================================================================================================================
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- 1. Auditoria: HEL_EXPEDIENT_LOG
+-- 1. Auditoria: HEL_AUDITORIA_ACCIO (entitat AuditoriaAccio)
+--   Taula nova: HEL_EXPEDIENT_LOG no es modifica, perquè les versions anteriors a la retroacció hi puguin continuar
+--   treballant. Les files existents s'hi copien una sola vegada; a partir d'aquí les dues taules són independents.
 -- ---------------------------------------------------------------------------------------------------------------------
-ALTER TABLE HEL_EXPEDIENT_LOG ADD (
+CREATE TABLE HEL_AUDITORIA_ACCIO (
+	ID						NUMBER(19)			NOT NULL,
+	ACCIO_TIPUS				NUMBER(10)			NOT NULL,
+	ACCIO_PARAMS			VARCHAR2(2048 CHAR),
+	DATA					TIMESTAMP(6)		NOT NULL,
+	PROCESS_INSTANCE_ID		VARCHAR2(64 CHAR),
+	TARGET_ID				VARCHAR2(255 CHAR)	NOT NULL,
+	USUARI					VARCHAR2(255 CHAR)	NOT NULL,
+	-- L'auditoria es conserva quan s'esborra l'expedient: la fila queda sense expedient i amb el número desnormalitzat
+	EXPEDIENT_ID			NUMBER(19),
 	CATEGORIA				VARCHAR2(32 CHAR),
 	ORIGEN					VARCHAR2(32 CHAR),
 	RESULTAT				VARCHAR2(16 CHAR),
 	ERROR					VARCHAR2(1024 CHAR),
 	DESCRIPCIO				VARCHAR2(1024 CHAR),
+	-- Codis (i, si es configura, valors resumits) del que ha canviat cada operació
+	RESUM_CANVIS			CLOB,
 	OPERACIO_PARE_ID		NUMBER(19),
 	EXECUCIO_MASSIVA_ID		NUMBER(19),
 	EXPEDIENT_TIPUS_ID		NUMBER(19),
@@ -39,34 +52,48 @@ ALTER TABLE HEL_EXPEDIENT_LOG ADD (
 	SEGELL_HASH				VARCHAR2(64 CHAR),
 	SEGELL_ALGORISME		VARCHAR2(16 CHAR),
 	RESUM_HASH				VARCHAR2(64 CHAR)
-);
+)
+-- Cada fila es desa sense segell i la tasca segellarAuditoria l'hi afegeix al cap d'un minut (uns 145 bytes sobre 170):
+-- amb el PCTFREE per defecte (10) no hi caben i Oracle les ha de migrar a un altre bloc
+PCTFREE 50
+LOB (RESUM_CANVIS) STORE AS HEL_AUDACC_RESUM_LOB (TABLESPACE HELIUM2_LOB);
 
--- Codis (i, si es configura, valors resumits) del que ha canviat cada operació
-ALTER TABLE HEL_EXPEDIENT_LOG ADD (RESUM_CANVIS CLOB)
-	LOB (RESUM_CANVIS) STORE AS HEL_EXPLOG_RESUM_LOB (TABLESPACE HELIUM2_LOB);
+-- Còpia de les files existents: mateix identificador, amb el tipus, l'entorn i el número desnormalitzats i la cadena de
+-- l'expedient. Queden pendents de segellar (SEGELL_ORDRE nul) i la tasca programada les segella per lots en segon pla.
+INSERT INTO HEL_AUDITORIA_ACCIO (
+	ID, ACCIO_TIPUS, ACCIO_PARAMS, DATA, PROCESS_INSTANCE_ID, TARGET_ID, USUARI, EXPEDIENT_ID,
+	RESULTAT, EXPEDIENT_TIPUS_ID, ENTORN_ID, EXPEDIENT_NUMERO, CADENA)
+SELECT
+	L.ID, L.ACCIO_TIPUS, L.ACCIO_PARAMS, L.DATA, L.PROCESS_INSTANCE_ID, L.TARGET_ID, L.USUARI, L.EXPEDIENT_ID,
+	'OK', E.TIPUS_ID, E.ENTORN_ID, E.NUMERO, 'X' || L.EXPEDIENT_ID
+FROM HEL_EXPEDIENT_LOG L
+LEFT JOIN HEL_EXPEDIENT E ON E.ID = L.EXPEDIENT_ID;
 
--- L'auditoria es conserva quan s'esborra l'expedient: la fila queda sense expedient i amb el número desnormalitzat
-ALTER TABLE HEL_EXPEDIENT_LOG MODIFY (EXPEDIENT_ID NULL);
-
--- Les files existents: tipus, entorn i número desnormalitzats i cadena de l'expedient (fins ara totes en tenien).
--- Queden pendents de segellar (SEGELL_ORDRE nul) i la tasca programada les segella per lots en segon pla.
-UPDATE HEL_EXPEDIENT_LOG L SET
-	(EXPEDIENT_TIPUS_ID, ENTORN_ID, EXPEDIENT_NUMERO) = (
-		SELECT E.TIPUS_ID, E.ENTORN_ID, E.NUMERO FROM HEL_EXPEDIENT E WHERE E.ID = L.EXPEDIENT_ID),
-	RESULTAT = 'OK',
-	CADENA = 'X' || L.EXPEDIENT_ID;
+-- El generador d'identificadors de la taula nova continua des del de HEL_EXPEDIENT_LOG, que es conserva
+INSERT INTO HEL_IDGEN (TAULA, VALOR)
+SELECT 'hel_auditoria_accio', VALOR FROM HEL_IDGEN WHERE TAULA = 'hel_expedient_log';
 COMMIT;
 
-CREATE INDEX HEL_EXPLOG_EXP_DATA_I ON HEL_EXPEDIENT_LOG (EXPEDIENT_ID, DATA);
-CREATE INDEX HEL_EXPLOG_TIPUS_DATA_I ON HEL_EXPEDIENT_LOG (EXPEDIENT_TIPUS_ID, DATA);
-CREATE INDEX HEL_EXPLOG_USUARI_DATA_I ON HEL_EXPEDIENT_LOG (USUARI, DATA);
-CREATE INDEX HEL_EXPLOG_PARE_I ON HEL_EXPEDIENT_LOG (OPERACIO_PARE_ID);
+-- ON DELETE SET NULL: una versió anterior, que no coneix aquesta taula, també pot esborrar l'expedient
+ALTER TABLE HEL_AUDITORIA_ACCIO ADD (
+	PRIMARY KEY (ID),
+	CONSTRAINT HEL_AUDITORIA_ACCIO_EXP_FK FOREIGN KEY (EXPEDIENT_ID) REFERENCES HEL_EXPEDIENT (ID) ON DELETE SET NULL
+);
+
+CREATE INDEX HEL_AUDACC_TARGETID_I ON HEL_AUDITORIA_ACCIO (TARGET_ID);
+CREATE INDEX HEL_AUDACC_EXP_DATA_I ON HEL_AUDITORIA_ACCIO (EXPEDIENT_ID, DATA);
+CREATE INDEX HEL_AUDACC_TIPUS_DATA_I ON HEL_AUDITORIA_ACCIO (EXPEDIENT_TIPUS_ID, DATA);
+CREATE INDEX HEL_AUDACC_USUARI_DATA_I ON HEL_AUDITORIA_ACCIO (USUARI, DATA);
+CREATE INDEX HEL_AUDACC_PARE_I ON HEL_AUDITORIA_ACCIO (OPERACIO_PARE_ID);
 -- Pantalla d'auditoria transversal (per entorn i data)
-CREATE INDEX HEL_EXPLOG_ENTORN_DATA_I ON HEL_EXPEDIENT_LOG (ENTORN_ID, DATA);
--- Files pendents de segellar (SEGELL_ORDRE nul): amb ID a l'índex, Oracle hi indexa també les nul·les
-CREATE INDEX HEL_EXPLOG_SEGELL_I ON HEL_EXPEDIENT_LOG (SEGELL_ORDRE, ID);
+CREATE INDEX HEL_AUDACC_ENTORN_DATA_I ON HEL_AUDITORIA_ACCIO (ENTORN_ID, DATA);
+-- Només les files pendents de segellar (l'expressió dona null a les segellades i Oracle no indexa les claus nul·les).
+-- L'expressió ha de coincidir amb la de AuditoriaAccioRepository.findPendentsSegellar.
+CREATE INDEX HEL_AUDACC_PENDENT_I ON HEL_AUDITORIA_ACCIO (CASE WHEN SEGELL_ORDRE IS NULL THEN ID END);
 -- Verificació d'una cadena
-CREATE INDEX HEL_EXPLOG_CADENA_I ON HEL_EXPEDIENT_LOG (CADENA, SEGELL_ORDRE);
+CREATE INDEX HEL_AUDACC_CADENA_I ON HEL_AUDITORIA_ACCIO (CADENA, SEGELL_ORDRE);
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_ACCIO TO WWW_HELIUM2;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 2. Informació de retrocés: una fila comprimida per operació, separada de l'auditoria i purgable
@@ -213,7 +240,7 @@ GRANT SELECT ON HEL_AUDITORIA_CONSULTA_SEQ TO WWW_HELIUM2;
 --   perquè qui pot escriure a la base de dades no la pugui llegir.
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Activació per tipus d'expedient: AMB_RETROACCIO (ja existia) i AMB_AUDITORIA (per defecte activada). Sense
--- auditoria no es desa cap fila a HEL_EXPEDIENT_LOG dels expedients del tipus ni es registren les consultes, i la
+-- auditoria no es desa cap fila a HEL_AUDITORIA_ACCIO dels expedients del tipus ni es registren les consultes, i la
 -- retroacció no es pot activar (les operacions de retrocés pengen de les files d'auditoria).
 ALTER TABLE HEL_EXPEDIENT_TIPUS ADD (AMB_AUDITORIA NUMBER(1) DEFAULT 1 NOT NULL);
 
@@ -266,39 +293,17 @@ WHEN NOT MATCHED THEN INSERT (TAULA, VALOR) VALUES (S.TAULA, S.VALOR);
 -- Els canvis fets per SQL s'apliquen en un minut com a màxim (els fets per pantalla, a l'instant al mateix node).
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- 9. HEL_REGISTRE (decisió D6): ja no s'escriu ni es llegeix des de la 4.0.1 (la informació és a HEL_EXPEDIENT_LOG).
---    Producció comença sense dades, així que s'elimina.
+-- 9. HEL_EXPEDIENT_LOG i HEL_REGISTRE: aquesta versió ja no les llegeix ni les escriu, però es conserven, amb les dades,
+--    perquè les versions anteriors a la retroacció puguin continuar treballant amb la mateixa base de dades.
+--    Atenció: la clau forana HEL_EXPEDIENT_LOGS_FK impedeix esborrar amb aquesta versió els expedients que tenen files a
+--    HEL_EXPEDIENT_LOG (ORA-02292).
 -- ---------------------------------------------------------------------------------------------------------------------
-DROP TABLE HEL_REGISTRE CASCADE CONSTRAINTS PURGE;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 10. Preferència d'usuari (El meu perfil): navegació de les pantalles de disseny (tipus d'expedient i definició de
 --     procés) amb menú lateral plegable (0 o null, per defecte) o amb pestanyes (1).
 -- ---------------------------------------------------------------------------------------------------------------------
 ALTER TABLE HEL_USUARI_PREFS ADD (DISSENY_PESTANYES NUMBER(1));
-
-
--- =====================================================================================================================
--- Helium 4.0.1 · Auditoria: menys espai i menys manteniment d'índexs a HEL_EXPEDIENT_LOG
---   1. HEL_EXPLOG_EXPID_I (EXPEDIENT_ID) és redundant: HEL_EXPLOG_EXP_DATA_I (EXPEDIENT_ID, DATA) comença per la
---      mateixa columna i serveix les mateixes consultes i la clau forana cap a HEL_EXPEDIENT.
---   2. Les files pendents de segellar es troben amb un índex que només conté aquestes files (l'expressió dona null a
---      les segellades i Oracle no indexa les claus nul·les), en lloc de HEL_EXPLOG_SEGELL_I, que tenia una entrada
---      per cada fila de la taula. L'expressió ha de coincidir amb la de AuditoriaAccioRepository.findPendentsSegellar.
---   3. Cada fila es desa sense segell i la tasca segellarAuditoria l'hi afegeix al cap d'un minut (uns 150 bytes, prop
---      de la meitat de la fila): amb el PCTFREE per defecte (10) no hi caben i Oracle les ha de migrar a un altre bloc
---      (mesurat: el 100% de les files noves). Una fila entra amb uns 170 bytes i en creix 145: cal un PCTFREE de com a
---      mínim 145 / (170 + 145) = 46% (amb 40 encara se'n migrava el 13%).
---      El PCTFREE nou només s'aplica als blocs nous; per als existents, el DBA pot fer un ALTER TABLE ... MOVE (i
---      reconstruir els índexs) en una finestra de manteniment.
--- =====================================================================================================================
-
-DROP INDEX HEL_EXPLOG_EXPID_I;
-
-DROP INDEX HEL_EXPLOG_SEGELL_I;
-CREATE INDEX HEL_EXPLOG_PENDENT_I ON HEL_EXPEDIENT_LOG (CASE WHEN SEGELL_ORDRE IS NULL THEN ID END);
-
-ALTER TABLE HEL_EXPEDIENT_LOG PCTFREE 50;
 
 
 -- =====================================================================================================================
@@ -501,23 +506,3 @@ GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_BLOC TO WWW_HELIUM2;
 GRANT SELECT ON HEL_AUDITORIA_BLOC_SEQ TO WWW_HELIUM2;
 GRANT SELECT, UPDATE, INSERT, DELETE ON HEL_AUDITORIA_MANIFEST TO WWW_HELIUM2;
 GRANT SELECT ON HEL_AUDITORIA_MANIFEST_SEQ TO WWW_HELIUM2;
-
-
--- -----------------------------------------------------------------------------------------------------------------
--- Helium 4.0.1 · Noms: HEL_EXPEDIENT_LOG no és un log, sinó l'auditoria de les accions dels expedients → HEL_AUDITORIA_ACCIO
---     (entitat AuditoriaAccio). Es treuen les columnes del retrocés de jBPM 3 (ESTAT, INI_RETROCES, BPM_LOGID) i les
---     columnes que hi apunten passen de LOG_ID a ACCIO_ID. El generador d'identificadors (HEL_IDGEN) segueix el nom.
--- -----------------------------------------------------------------------------------------------------------------
-ALTER TABLE HEL_EXPEDIENT_LOG RENAME TO HEL_AUDITORIA_ACCIO;
-ALTER TABLE HEL_AUDITORIA_ACCIO DROP (ESTAT, INI_RETROCES, BPM_LOGID);
-ALTER TABLE HEL_AUDITORIA_ACCIO RENAME CONSTRAINT HEL_EXPEDIENT_LOGS_FK TO HEL_AUDITORIA_ACCIO_EXP_FK;
-ALTER INDEX HEL_EXPLOG_TARGETID_I RENAME TO HEL_AUDACC_TARGETID_I;
-ALTER INDEX HEL_EXPLOG_EXP_DATA_I RENAME TO HEL_AUDACC_EXP_DATA_I;
-ALTER INDEX HEL_EXPLOG_TIPUS_DATA_I RENAME TO HEL_AUDACC_TIPUS_DATA_I;
-ALTER INDEX HEL_EXPLOG_USUARI_DATA_I RENAME TO HEL_AUDACC_USUARI_DATA_I;
-ALTER INDEX HEL_EXPLOG_PARE_I RENAME TO HEL_AUDACC_PARE_I;
-ALTER INDEX HEL_EXPLOG_ENTORN_DATA_I RENAME TO HEL_AUDACC_ENTORN_DATA_I;
-ALTER INDEX HEL_EXPLOG_PENDENT_I RENAME TO HEL_AUDACC_PENDENT_I;
-ALTER INDEX HEL_EXPLOG_CADENA_I RENAME TO HEL_AUDACC_CADENA_I;
-UPDATE HEL_IDGEN SET TAULA = 'hel_auditoria_accio' WHERE TAULA = 'hel_expedient_log';
-COMMIT;
